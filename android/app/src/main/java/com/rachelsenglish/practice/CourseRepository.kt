@@ -19,7 +19,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
-data class OpenLesson(val course: Course, val lesson: Lesson, val directory: File?, val offlineFallback: Boolean=false)
+data class OpenLesson(val course: Course, val lesson: Lesson, val directory: File?, val offlineFallback: Boolean=false, val audioUris: Map<String, Uri> = emptyMap())
 class CourseRepository(private val context: Context) {
     // Preserve 1.x cached courses and private preference names during upgrades.
     private val prefs=context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE)
@@ -39,7 +39,7 @@ class CourseRepository(private val context: Context) {
             val courses=(0 until a.length()).map { val c=a.getJSONObject(it)
                 Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),courseSourceUrl(c.getString("id"),c.optString("sourceUrl"))) }
             require(courses.map { it.id }.distinct().size==courses.size)
-            courses.forEach { require(it.id.matches(Regex("[A-Za-z0-9_-]{11}"))&&it.version.matches(Regex("[a-f0-9]{16}"))&&it.sha256.matches(Regex("[a-f0-9]{64}"))&&safePath(it.bundle)&&safePath(it.cover)) }
+            courses.forEach { require(it.id.matches(Regex("[A-Za-z0-9_-]{3,32}"))&&it.version.matches(Regex("[a-f0-9]{16}"))&&it.sha256.matches(Regex("[a-f0-9]{64}"))&&safePath(it.bundle)&&safePath(it.cover)) }
             return courses
         }
     }
@@ -89,7 +89,7 @@ class CourseRepository(private val context: Context) {
         }
     } }
     private fun bundledLesson(c: Course)=OpenLesson(c,Lesson.parse(context.assets.open("site/lessons/${c.id}.json").bufferedReader().use { it.readText() }),null)
-    fun audio(open: OpenLesson,path: String): Uri {require(safePath(path));return open.directory?.let { Uri.fromFile(File(it,path)) }?:Uri.parse("asset:///site/$path")}
+    fun audio(open: OpenLesson,path: String): Uri {open.audioUris[path]?.let {return it};require(safePath(path));return open.directory?.let { Uri.fromFile(File(it,path)) }?:Uri.parse("asset:///site/$path")}
     suspend fun cover(c: Course): Bitmap? = withContext(Dispatchers.IO) {
         cachedCover(c)?.let {return@withContext it}
         runCatching { val f=File(context.filesDir,"covers/${c.version}/${c.cover}")

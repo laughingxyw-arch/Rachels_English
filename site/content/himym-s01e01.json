@@ -15,7 +15,9 @@
             "So, what do you do?"
           ],
           "zh": "你是做什么工作的？",
-          "cues": [],
+          "cues": [
+            "what do you → 连读压缩成 whaddaya（t 变闪音）"
+          ],
           "start": 0.0,
           "end": 1.4258,
           "phrases": [
@@ -24,7 +26,8 @@
               "start": 0.0,
               "end": 1.4258
             }
-          ]
+          ],
+          "spoken": "So, whaddaya do?"
         },
         {
           "parts": [
@@ -64,7 +67,10 @@
             "I do those dumb little fluff pieces at the end of the news."
           ],
           "zh": "嗯，算是记者吧。我做的是新闻结尾那些没什么深度的小花絮。",
-          "cues": [],
+          "cues": [
+            "kind of a → 三词连读 kind-uv-a",
+            "end of the → 弱读连成 en-duv-the"
+          ],
           "start": 3.9473,
           "end": 8.5448,
           "phrases": [
@@ -78,14 +84,18 @@
               "start": 5.8233,
               "end": 8.5448
             }
-          ]
+          ],
+          "spoken": "Well, kind-uv-a reporter. … at the en-duv-the news."
         },
         {
           "parts": [
             "You know, like, um, monkey who can play the ukulele."
           ],
           "zh": "你知道，比如，嗯，会弹尤克里里的猴子。",
-          "cues": [],
+          "cues": [
+            "who → h 省略，剩短滑音 -oo 贴在 monkey 后",
+            "can → 强弱读成 k'n"
+          ],
           "start": 8.5448,
           "end": 11.9517,
           "phrases": [
@@ -94,14 +104,18 @@
               "start": 8.5448,
               "end": 11.9517
             }
-          ]
+          ],
+          "spoken": "… monkey-oo-k'n play the ukulele."
         },
         {
           "parts": [
             "I'm hoping to get some bigger stories soon."
           ],
           "zh": "不过我希望很快能报道些更重要的新闻。",
-          "cues": [],
+          "cues": [
+            "hoping to → 弱读成 hopin' ta",
+            "get some → t 收住不爆破"
+          ],
           "start": 12.9123,
           "end": 14.5531,
           "phrases": [
@@ -110,7 +124,8 @@
               "start": 12.9123,
               "end": 14.5531
             }
-          ]
+          ],
+          "spoken": "(But) I'm hopin' ta ge' some bigger stories soon."
         },
         {
           "parts": [
@@ -149,7 +164,10 @@
             "Oh, your friends don't seem too happy."
           ],
           "zh": "哦，你朋友们看起来不太高兴。",
-          "cues": [],
+          "cues": [
+            "your → 弱读 yer",
+            "don't seem → t 省略直接连入 seem"
+          ],
           "start": 24.0605,
           "end": 25.6218,
           "phrases": [
@@ -158,7 +176,8 @@
               "start": 24.0605,
               "end": 25.6218
             }
-          ]
+          ],
+          "spoken": "Oh, yer friends don' seem too happy."
         },
         {
           "parts": [
@@ -166,7 +185,10 @@
             "so tonight every guy is the enemy."
           ],
           "zh": "是啊，中间那个刚被男朋友甩了，所以今晚所有男人都是敌人。",
-          "cues": [],
+          "cues": [
+            "just got → t 省略",
+            "dumped by her → -ed 吞音，her 的 h 省略连成 by-er"
+          ],
           "start": 25.682,
           "end": 30.0859,
           "phrases": [
@@ -180,7 +202,8 @@
               "start": 27.929,
               "end": 30.0859
             }
-          ]
+          ],
+          "spoken": "… the one-in-the middle jus' got dump' by-er boyfriend …"
         },
         {
           "parts": [
@@ -188,7 +211,11 @@
             "you could throw a drink in my face. I don't mind."
           ],
           "zh": "要是能让你朋友好受一点，你可以把酒泼我脸上，我不介意。",
-          "cues": [],
+          "cues": [
+            "if it'll → 连读 + 闪音 d",
+            "better → 闪音 t",
+            "don't mind → t 省略"
+          ],
           "start": 30.9268,
           "end": 34.0295,
           "phrases": [
@@ -202,7 +229,8 @@
               "start": 32.1929,
               "end": 34.0295
             }
-          ]
+          ],
+          "spoken": "Y'know, if-id'll make yer friend feel bedder, ya could throw a drink in my face. I don' mind."
         },
         {
           "parts": [
@@ -241,7 +269,11 @@
             "Hey, you wanna have dinner with me Saturday night?"
           ],
           "zh": "嘿，周六晚上要不要和我一起吃饭？",
-          "cues": [],
+          "cues": [
+            "you wanna → 极速弱读 ya wanna",
+            "Saturday → 闪音 t 压缩成 Sadderday",
+            "night → 尾 t 收住，句尾升调"
+          ],
           "start": 39.4746,
           "end": 40.9758,
           "phrases": [
@@ -250,14 +282,19 @@
               "start": 39.4746,
               "end": 40.9758
             }
-          ]
+          ],
+          "spoken": "Hey, ya wanna have dinner with me Sadderday night?"
         },
         {
           "parts": [
             "Oh, I can't. I'm going to Orlando for a week on Friday."
           ],
           "zh": "哦，不行，我周五要去奥兰多待一星期。",
-          "cues": [],
+          "cues": [
+            "to Orlando → 加 /w/ 滑音连读",
+            "for a → 弱读连成 fer-a",
+            "week on → 辅音连元音 wee-kon"
+          ],
           "start": 41.407,
           "end": 44.2683,
           "phrases": [
@@ -266,7 +303,8 @@
               "start": 41.407,
               "end": 44.2683
             }
-          ]
+          ],
+          "spoken": "… I'm goin' to-w-Orlando fer-a wee-kon Friday."
         },
         {
           "parts": [
@@ -305,7 +343,10 @@
             "That's gonna take a week?"
           ],
           "zh": "这需要一星期？",
-          "cues": [],
+          "cues": [
+            "gonna → 极速带过",
+            "take a → 连读成 ta-kə，重音在 week 并升调"
+          ],
           "start": 48.5304,
           "end": 49.3507,
           "phrases": [
@@ -314,14 +355,18 @@
               "start": 48.5304,
               "end": 49.3507
             }
-          ]
+          ],
+          "spoken": "That's gonna ta-kə week?"
         },
         {
           "parts": [
             "Yeah, he's gonna eat it, too. It's another record."
           ],
           "zh": "是啊，他还要把它吃掉，那又是一项纪录。",
-          "cues": [],
+          "cues": [
+            "eat it, too → eat 的 t 变闪音，it 与 too 尾 t 合并",
+            "It's another → It's 吞音弱化只剩极轻的 's 贴在 another 前"
+          ],
           "start": 49.5909,
           "end": 51.5918,
           "phrases": [
@@ -330,7 +375,8 @@
               "start": 49.5909,
               "end": 51.5918
             }
-          ]
+          ],
+          "spoken": "Yeah, he's gonna ea-di-too, 's-another record."
         },
         {
           "parts": [
@@ -354,7 +400,10 @@
             "but how about tomorrow night?"
           ],
           "zh": "我知道希望不大，不过明晚怎么样？（long shot 指成功希望很小的尝试。）",
-          "cues": [],
+          "cues": [
+            "this is a → 三词连读 this-iz-a",
+            "how about → 省掉 a- 读成 how 'bout，尾 t 收住"
+          ],
           "start": 55.3937,
           "end": 57.6747,
           "phrases": [
@@ -368,7 +417,8 @@
               "start": 56.45915,
               "end": 57.6747
             }
-          ]
+          ],
+          "spoken": "I know this-iz-a long sho', bu' how 'bout tomorrow night?"
         },
         {
           "parts": [
@@ -439,7 +489,10 @@
             "We're going out tomorrow night."
           ],
           "zh": "我们明晚要出去约会。",
-          "cues": [],
+          "cues": [
+            "going → -ing 弱化为 goin'",
+            "out tomorrow → 两个 t 合并成一个"
+          ],
           "start": 76.8997,
           "end": 77.9604,
           "phrases": [
@@ -448,7 +501,8 @@
               "start": 76.8997,
               "end": 77.9604
             }
-          ]
+          ],
+          "spoken": "We're goin' ou' tomorrow night."
         },
         {
           "parts": [
@@ -471,7 +525,10 @@
             "Yeah, I was never gonna go play laser tag."
           ],
           "zh": "是啊，我本来也没打算去玩激光枪战。",
-          "cues": [],
+          "cues": [
+            "was → 弱读成 wuz",
+            "never gonna → 紧凑连贯，重音在 never"
+          ],
           "start": 80.7629,
           "end": 82.8044,
           "phrases": [
@@ -480,7 +537,8 @@
               "start": 80.7629,
               "end": 82.8044
             }
-          ]
+          ],
+          "spoken": "Yeah, I wuz never gonna go play laser tag."
         },
         {
           "parts": [
@@ -627,7 +685,11 @@
             "How long have you been sitting there? Stupid eye patch."
           ],
           "zh": "你坐那儿多久了？这破眼罩。",
-          "cues": [],
+          "cues": [
+            "long have → h 省略连成 long-uv",
+            "been → 弱读 /bɪn/",
+            "sitting → 闪音 t"
+          ],
           "start": 117.5174,
           "end": 121.1407,
           "phrases": [
@@ -636,7 +698,8 @@
               "start": 117.5174,
               "end": 121.1407
             }
-          ]
+          ],
+          "spoken": "How long-uv you bin siddin' there?"
         },
         {
           "parts": [
@@ -879,7 +942,11 @@
             "And in a weird way, that's what makes them such a great couple."
           ],
           "zh": "奇妙的是，这恰恰让他们成为天生一对。",
-          "cues": [],
+          "cues": [
+            "And in a → d 省略三词连读",
+            "makes them → th 省略成 makes-'em",
+            "such a → 连读 such-a"
+          ],
           "start": 159.7575,
           "end": 161.5384,
           "phrases": [
@@ -888,7 +955,8 @@
               "start": 159.7575,
               "end": 161.5384
             }
-          ]
+          ],
+          "spoken": "An'-in-a weird way, that's wha' makes-'em such-a grea' couple."
         },
         {
           "parts": [
@@ -933,7 +1001,10 @@
             "I could take them off your hands."
           ],
           "zh": "我可以帮你解决掉。（take … off your hands：替你接手不想要的东西。）",
-          "cues": [],
+          "cues": [
+            "take them → th 省略连成 take-'em",
+            "off your → your 弱读 yer"
+          ],
           "start": 170.1029,
           "end": 171.2234,
           "phrases": [
@@ -942,7 +1013,8 @@
               "start": 170.1029,
               "end": 171.2234
             }
-          ]
+          ],
+          "spoken": "I could take-'em off yer hands."
         },
         {
           "parts": [
@@ -1147,7 +1219,10 @@
             "All right, I'll be right there."
           ],
           "zh": "好，我马上过去。",
-          "cues": [],
+          "cues": [
+            "All right → 压缩成 a'right，尾 t 收住",
+            "right there → t 收住不爆破，直接切入 there"
+          ],
           "start": 204.4776,
           "end": 205.5186,
           "phrases": [
@@ -1156,7 +1231,8 @@
               "start": 204.4776,
               "end": 205.5186
             }
-          ]
+          ],
+          "spoken": "A'right, I'll be righ' there."
         },
         {
           "parts": [

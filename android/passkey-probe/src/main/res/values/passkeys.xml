@@ -1,3 +1,0 @@
-<resources>
- <string name="asset_statements" translatable="false">[{\"include\":\"https://rachels-english.pages.dev/.well-known/assetlinks.json\"}]</string>
-</resources>

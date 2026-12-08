@@ -1,8 +1,8 @@
 package com.rachelsenglish.practice
 
 /** One finite listening task, including repetitions and the pauses between clips. */
-class TaskTimeline(private val queue: List<Clip>,drill: Boolean,shadow: Boolean,gap: Float,loop: Boolean=false) {
-    val waits=DoubleArray(queue.size){i -> clipWaitSeconds(queue,i,drill,shadow,gap,loop)}
+class TaskTimeline(private val queue: List<Clip>,drill: Boolean,shadow: Boolean,gap: Float,loop: Boolean=false,speed: Float=1f) {
+    val waits=DoubleArray(queue.size){i -> clipWaitSeconds(queue,i,drill,shadow,gap,loop,speed)}
     private val starts=DoubleArray(queue.size)
     val clipCount: Int get()=queue.size
     val totalSeconds: Double
@@ -30,11 +30,16 @@ class TaskTimeline(private val queue: List<Clip>,drill: Boolean,shadow: Boolean,
     }
 }
 data class TaskPoint(val index: Int,val clipSeconds: Double,val waitSeconds: Double,val waiting: Boolean)
-fun clipWaitSeconds(queue: List<Clip>,index: Int,drill: Boolean,shadow: Boolean,gap: Float,loop: Boolean): Double {
+fun clipWaitSeconds(queue: List<Clip>,index: Int,drill: Boolean,shadow: Boolean,gap: Float,loop: Boolean,speed: Float=1f): Double {
     val clip=queue.getOrNull(index)?:return 0.0
     if(index==queue.lastIndex&&!shadow&&!loop)return 0.0
     val next=queue.getOrNull(index+1)
-    return if(shadow)maxOf(.8,(clip.duration-.2)*gap)
+    val rate=speed.coerceIn(.5f,2f).toDouble()
+    return if(shadow)maxOf(.8,((clip.duration-.2)/rate)*gap)
         else if(drill){if(next?.group==clip.group&&next.repeat>1).7 else 1.2}
         else if(loop).5 else 0.0
+}
+fun reflexPromptSeconds(clip: Clip,speed: Float=1f): Float {
+    val rate=speed.coerceIn(.5f,2f)
+    return ((clip.duration.toFloat()/rate)*.9f).coerceIn(1.6f,5.0f)
 }

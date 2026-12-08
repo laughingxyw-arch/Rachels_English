@@ -15,9 +15,10 @@ import kotlin.math.floor
 
 private data class ReadingStroke(val start: Int,val end: Int,val progress: State<Float>,val opacity: State<Float>)
 
-@Composable fun ReadingText(sentence: Sentence,active: Boolean,source: Double,reduced: Boolean,onFocusLine: ((Int,Int)->Unit)?=null) {
+@Composable fun ReadingText(sentence: Sentence,active: Boolean,sourceProvider: ()->Double,reduced: Boolean,onFocusLine: ((Int,Int)->Unit)?=null) {
     val palette=LocalPracticePalette.current
     val contrast=LocalMaterialStyle.current.highContrast
+    val source=if(active)sourceProvider() else -1.0
     var layout by remember(sentence.id) {mutableStateOf<TextLayoutResult?>(null)}
     val strokes=mutableListOf<ReadingStroke>()
     var spokenOffset=0

@@ -51,5 +51,13 @@ class TaskTimelineTest {
   assertEquals(5.9,t.totalSeconds,.00001)
   assertEquals(1,t.locate(5.3).index);assertTrue(t.locate(5.3).waiting);assertEquals(.6,t.locate(5.3).waitSeconds,.00001)
  }
+ @Test fun slowerSpeedScalesShadowWaitAndReflexPromptStaysBounded(){
+  val q=listOf(clip(0,2.2),clip(1,8.0))
+  val normalWait=clipWaitSeconds(q,0,false,true,1.5f,false,1f)
+  val slowWait=clipWaitSeconds(q,0,false,true,1.5f,false,.65f)
+  assertTrue("Slower speed should allow proportionally more shadow time",slowWait>normalWait)
+  assertEquals(1.6f,reflexPromptSeconds(clip(0,0.8),1f),.01f)
+  assertEquals(5.0f,reflexPromptSeconds(clip(1,8.0),1f),.01f)
+ }
 
 }

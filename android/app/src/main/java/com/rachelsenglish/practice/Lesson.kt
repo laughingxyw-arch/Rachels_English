@@ -13,9 +13,29 @@ fun courseSourceUrl(id: String,source: String?): String {
         uri.scheme=="https"&&!uri.host.isNullOrBlank()&&uri.userInfo==null
     }.getOrDefault(false) }?:fallback
 }
+const val PHRASEBOOK_COURSE_ID = "__phrasebook__"
+
+enum class ReadingMode(val label: String) {
+    TEXT("精听"),
+    BLIND("盲听"),
+    REFLEX("反射")
+}
+
 data class Phrase(val text: String, val start: Double, val end: Double)
-data class Sentence(val id: Int, val audioFile: String, val start: Double, val lead: Double,
-    val duration: Double, val phrases: List<Phrase>, val translation: String, val cues: List<String>)
+data class Sentence(
+    val id: Int,
+    val audioFile: String,
+    val start: Double,
+    val lead: Double,
+    val duration: Double,
+    val phrases: List<Phrase>,
+    val translation: String,
+    val cues: List<String>,
+    val spoken: String = "",
+    val originCourseId: String? = null,
+    val originSentenceId: Int = id,
+    val originCourseTitle: String = ""
+)
 data class DrillBlock(val group: Int, val audioFile: String, val duration: Double, val sourceStart: Double,
     val lead: Double, val whole: Boolean, val repeats: Int)
 data class ContinuousAudio(val audioFile: String,val sourceStart: Double,val duration: Double)
@@ -26,9 +46,17 @@ data class Lesson(val groups: List<Sentence>, val drill: List<DrillBlock>,val co
             val sentences=(0 until groups.length()).map { i ->
                 val g=groups.getJSONObject(i);require(g.getInt("id")==i)
                 val phrases=g.getJSONArray("phrases")
-                Sentence(i,g.getString("audioFile"),g.getDouble("start"),g.getDouble("lead"),g.getDouble("duration"),
-                    (0 until phrases.length()).map { val p=phrases.getJSONObject(it);Phrase(p.getString("text"),p.getDouble("start"),p.getDouble("end")) },
-                    g.optString("zh"),cues?.optJSONArray(i)?.let { a -> (0 until a.length()).map(a::getString) }?:emptyList())
+                Sentence(
+                    id=i,
+                    audioFile=g.getString("audioFile"),
+                    start=g.getDouble("start"),
+                    lead=g.getDouble("lead"),
+                    duration=g.getDouble("duration"),
+                    phrases=(0 until phrases.length()).map { val p=phrases.getJSONObject(it);Phrase(p.getString("text"),p.getDouble("start"),p.getDouble("end")) },
+                    translation=g.optString("zh"),
+                    cues=cues?.optJSONArray(i)?.let { a -> (0 until a.length()).map(a::getString) }?:emptyList(),
+                    spoken=g.optString("spoken")
+                )
             }
             require(sentences.isNotEmpty() && sentences.size<=1000)
             val blocks=json.getJSONArray("drill")
@@ -51,9 +79,30 @@ data class Lesson(val groups: List<Sentence>, val drill: List<DrillBlock>,val co
 fun safePath(path: String)=path.isNotEmpty()&&!path.startsWith('/')&&!path.contains("..")&&!path.contains('\\')&&!path.contains(':')
 data class Clip(val group: Int, val file: String, val duration: Double, val sourceStart: Double,
     val lead: Double, val whole: Boolean, val repeat: Int=1, val total: Int=1)
-fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3): List<Clip> =
-    if(drill) lesson.drill.filter { if(all) it.group>=selected else it.group==selected }.flatMap { b ->
-        (1..repeats.coerceIn(2,5)).map { Clip(b.group,b.audioFile,b.duration,b.sourceStart,b.lead,b.whole,it,repeats.coerceIn(2,5)) }
+private val TRIVIAL_DRILL_PHRASES = setOf(
+    "hi", "hey", "hello", "yeah", "yes", "no", "nope", "uh-huh", "uh huh", "uh-oh", "uh oh",
+    "hmm", "mm", "mm-hmm", "okay", "ok", "oh", "ah", "huh", "clear", "thanks", "thank you",
+    "bye", "bye-bye", "goodbye", "good-bye", "wow", "whoa", "sure", "right", "really", "what"
+)
+
+fun isTrivialDrillSentence(sentence: Sentence): Boolean {
+    if (sentence.duration > 1.75) return false
+    val normalized = sentence.phrases.joinToString(" ") { it.text }
+        .lowercase()
+        .replace(Regex("[^a-z\\s-]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    return normalized.isNotEmpty() && normalized in TRIVIAL_DRILL_PHRASES
+}
+
+fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3, skipFillers: Boolean=false): List<Clip> =
+    if(drill) {
+        val trivialIds = if (all && skipFillers) {
+            lesson.groups.filter { it.id != selected && isTrivialDrillSentence(it) }.map { it.id }.toSet()
+        } else emptySet()
+        lesson.drill.filter { (if(all) it.group>=selected else it.group==selected) && it.group !in trivialIds }.flatMap { b ->
+            (1..repeats.coerceIn(2,5)).map { Clip(b.group,b.audioFile,b.duration,b.sourceStart,b.lead,b.whole,it,repeats.coerceIn(2,5)) }
+        }
     } else lesson.groups.filter { if(all) it.id>=selected else it.id==selected }.map { Clip(it.id,it.audioFile,it.duration,it.start,it.lead,true) }
 
 enum class PracticeLoop(val label: String) { OFF("关闭"), SENTENCE("单句"), LESSON("整集"), ALL_COURSES("全部课程") }
