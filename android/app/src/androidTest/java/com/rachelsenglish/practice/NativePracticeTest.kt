@@ -1174,6 +1174,8 @@ class NativePracticeTest {
    rule.onNodeWithTag("library").performScrollToIndex(0)
    rule.onNodeWithTag("quick-phrasebook").assertTextContains("1 句收藏").performClick()
    rule.waitUntil(15000){model.readingLesson?.course?.id==PHRASEBOOK_COURSE_ID}
+   rule.waitUntil(10000){rule.onAllNodesWithTag("sentence-0").fetchSemanticsNodes().isNotEmpty()}
+   rule.waitForIdle()
    rule.mainClock.autoAdvance=false
    rule.onNodeWithTag("sentence-0").performClick()
    rule.mainClock.advanceTimeBy(32)
