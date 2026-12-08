@@ -16,8 +16,7 @@ fun courseSourceUrl(id: String,source: String?): String {
 const val PHRASEBOOK_COURSE_ID = "__phrasebook__"
 
 enum class ReadingMode(val label: String) {
-    TEXT("精听"),
-    BLIND("盲听"),
+    TEXT("听读"),
     REFLEX("反射")
 }
 
@@ -95,7 +94,7 @@ fun isTrivialDrillSentence(sentence: Sentence): Boolean {
     return normalized.isNotEmpty() && normalized in TRIVIAL_DRILL_PHRASES
 }
 
-fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3, skipFillers: Boolean=false): List<Clip> =
+fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3, skipFillers: Boolean=true): List<Clip> =
     if(drill) {
         val trivialIds = if (all && skipFillers) {
             lesson.groups.filter { it.id != selected && isTrivialDrillSentence(it) }.map { it.id }.toSet()
