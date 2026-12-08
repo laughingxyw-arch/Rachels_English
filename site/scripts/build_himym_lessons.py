@@ -47,7 +47,9 @@ for c in spec['courses']:
   name=f'g{i+1:03}';file,d=exports[name];phrases=[dict(p) for p in r['phrases']]
   end=cd if i==len(c['rows'])-1 else r['end']
   if i==len(c['rows'])-1:phrases[-1]['end']=end
-  groups.append(dict(id=i,start=r['start'],end=end,zh=r['zh'],phrases=phrases,audioFile=file,lead=.08,duration=d))
+  group=dict(id=i,start=r['start'],end=end,zh=r['zh'],phrases=phrases,audioFile=file,lead=.08,duration=d)
+  if r.get('spoken'):group['spoken']=r['spoken']
+  groups.append(group)
   targets=[]
   if len(phrases)>1:
    for j,p in enumerate(phrases):
