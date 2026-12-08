@@ -29,6 +29,8 @@ class StudyStoreInstrumentedTest {
    assertEquals(listOf(firstChunk),store.readSavedChunks())
    assertEquals(2,store.readAllSavedChunks().size)
    assertEquals(3000L,store.readAllSavedChunks().first {it.courseId==secondChunk.courseId}.deletedAt)
+   val parsed=Lesson.parse("""{"groups":[{"id":0,"start":0.0,"end":2.0,"audioFile":"g0.wav","lead":0.08,"duration":2.1,"zh":"怎么会呢？","spoken":"How c'm?","phrases":[{"text":"How come?","start":0.0,"end":2.0}]}],"drill":[{"group":0,"audioFile":"g0.wav","duration_seconds":2.1,"sourceStart":0.0,"lead":0.08,"whole":true,"repeats":3}]}""")
+   assertEquals("How c'm?",parsed.groups.single().spoken)
   }finally{store.close();target.deleteDatabase("sync-test-study-v1.db")}
  }
 }
