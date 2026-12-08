@@ -13,12 +13,13 @@ fun mergeStudy(localDevice: String,local: List<StudyDay>,remote: List<StudyContr
         shards[key]=StudyContribution(localDevice,row.copy(audioMs=maxOf(row.audioMs,previous?.audioMs?:0),shadowMs=maxOf(row.shadowMs,previous?.shadowMs?:0)))}
     return shards.values.groupBy {it.row.day to it.row.course}.map {(key,items)->StudyDay(key.first,key.second,items.sumOf {it.row.audioMs},items.sumOf {it.row.shadowMs})}
 }
-class StudyCloud(private val base: String=BuildConfig.CONTENT_BASE_URL) {
+class StudyCloud(private val base: String=BuildConfig.CONTENT_BASE_URL, private val apiToken: String=BuildConfig.STUDY_API_TOKEN) {
     private fun request(method: String,body: JSONObject?=null,offset: Int=0): JSONObject {
         val connection=URI(base.trimEnd('/')+"/api/study?offset=$offset").toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout=15_000;connection.readTimeout=20_000;connection.instanceFollowRedirects=false
             connection.requestMethod=method
+            if(apiToken.isNotBlank())connection.setRequestProperty("Authorization","Bearer $apiToken")
             if(body!=null){connection.doOutput=true;connection.setRequestProperty("Content-Type","application/json");connection.outputStream.use {it.write(body.toString().toByteArray(Charsets.UTF_8))}}
             check(connection.responseCode==200){"Sync unavailable"}
             return JSONObject(connection.inputStream.bufferedReader().use {it.readText()})

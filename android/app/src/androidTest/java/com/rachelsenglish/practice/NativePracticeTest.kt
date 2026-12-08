@@ -1114,5 +1114,63 @@ class NativePracticeTest {
   Thread.sleep(1000)
   try {saveImage(name,automation.takeScreenshot())}finally {automation.executeShellCommand("cmd statusbar collapse").use {fd->java.io.FileInputStream(fd.fileDescriptor).use {it.readBytes()}}}
  }
+ @Test fun speedModesBookmarksAndQuickContinueWorkEndToEnd(){
+  val model=(rule.activity.application as PracticeApplication).model
+  try {
+   rule.onNodeWithTag("quick-continue").assertIsDisplayed()
+   rule.onNodeWithTag("quick-phrasebook").assertIsDisplayed()
+   showCourse("epfQlb_Tgco");rule.onNodeWithTag("course-epfQlb_Tgco").performClick()
+   rule.waitUntil(15000){model.readingLesson?.course?.id=="epfQlb_Tgco"}
+   rule.waitForIdle()
+   // Verify Transport controls span symmetrically under the header.
+   val dock=rule.onNodeWithTag("player-surface",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+   val prev=rule.onNodeWithContentDescription("上一句").fetchSemanticsNode().boundsInRoot
+   val more=rule.onNodeWithContentDescription("练习设置").fetchSemanticsNode().boundsInRoot
+   assertEquals("Control row must stay horizontally symmetric inside dock",prev.left-dock.left,dock.right-more.right,4f)
+   // Test speed adjustment and indicator cycling.
+   rule.onNodeWithContentDescription("练习设置").performClick()
+   rule.onNodeWithTag("speed-setting").performClick()
+   rule.onNodeWithTag("speed-0.65").performClick()
+   rule.runOnIdle {assertEquals(.65f,model.speed,.01f)}
+   rule.onNodeWithContentDescription("关闭设置").performClick()
+   rule.onNodeWithTag("speed-indicator").assertIsDisplayed().performClick()
+   rule.runOnIdle {assertEquals(.8f,model.speed,.01f)}
+   rule.onNodeWithTag("speed-indicator").performClick()
+   rule.runOnIdle {assertEquals(1f,model.speed,.01f)}
+   rule.onAllNodesWithTag("speed-indicator").assertCountEquals(0)
+   // Test 3-state reading modes (Blind & Reflex + peek).
+   rule.onNodeWithTag("reading-mode-BLIND").performClick()
+   rule.runOnIdle {assertEquals(ReadingMode.BLIND,model.readingMode)}
+   rule.onNodeWithTag("peek-0").assertIsDisplayed().performClick()
+   rule.onNodeWithText("收起原文").assertIsDisplayed()
+   rule.onNodeWithTag("reading-mode-REFLEX").performClick()
+   rule.runOnIdle {assertEquals(ReadingMode.REFLEX,model.readingMode)}
+   rule.onNodeWithTag("peek-0").assertIsDisplayed()
+   screenshot("lesson-reflex-mode")
+   rule.onNodeWithTag("reading-mode-TEXT").performClick()
+   rule.runOnIdle {assertEquals(ReadingMode.TEXT,model.readingMode)}
+   // Bookmark sentence 0, return home, verify phrasebook opens and plays.
+   rule.onNodeWithTag("save-0").performClick()
+   rule.runOnIdle {assertTrue(model.isSaved("epfQlb_Tgco",0))}
+   rule.onNodeWithContentDescription("返回课程").performClick()
+   rule.waitUntil(5000){model.readingLesson==null}
+   rule.onNodeWithTag("quick-phrasebook").assertTextContains("1 句收藏").performClick()
+   rule.waitUntil(15000){model.readingLesson?.course?.id==PHRASEBOOK_COURSE_ID}
+   rule.mainClock.autoAdvance=false
+   rule.onNodeWithTag("sentence-0").performClick()
+   rule.mainClock.advanceTimeBy(32)
+   rule.waitUntil(10000){model.playback.running&&model.playback.progress>.05f}
+   rule.runOnUiThread {model.pause()}
+   rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
+   screenshot("phrasebook-lesson")
+  } finally {
+   rule.mainClock.autoAdvance=true
+   rule.runOnUiThread {
+    model.updateSpeed(1f);model.updateReadingMode(ReadingMode.TEXT)
+    if(model.isSaved("epfQlb_Tgco",0))model.toggleSave("epfQlb_Tgco",0)
+    model.back()
+   }
+  }
+ }
 
 }

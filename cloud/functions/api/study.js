@@ -1,6 +1,12 @@
+import crypto from 'node:crypto';
 import {studyIdentity,tokenFrom,ApiError} from '../../lib/study-auth.js';
 const headers = {'Content-Type':'application/json', 'Cache-Control':'no-store'};
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
+function timingSafeMatch(actual,expected){
+ if(typeof actual!=='string'||typeof expected!=='string'||!actual||!expected)return false;
+ const a=Buffer.from(actual,'utf8'),b=Buffer.from(expected,'utf8');
+ return a.length===b.length&&crypto.timingSafeEqual(a,b);
+}
 export function validate(body) {
  if(!body || !/^[a-f0-9]{32}$/.test(body.device) || !Array.isArray(body.rows) || body.rows.length>100) throw Error('Invalid data');
  const keys=new Set();
@@ -13,9 +19,11 @@ export function validate(body) {
 }
 export async function onRequest({request,env}) {
  const token=tokenFrom(request);
- if(env.SINGLE_USER_STUDY!=='true'&&!token)return reply({error:'Unauthorized'},401);
+ const rawBearer=request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]??null;
+ const single=env.SINGLE_USER_STUDY==='true';
+ if(single&&env.STUDY_API_TOKEN&&!timingSafeMatch(rawBearer,env.STUDY_API_TOKEN))return reply({error:'Unauthorized'},401);
+ if(!single&&!token)return reply({error:'Unauthorized'},401);
  try {
-  const single=env.SINGLE_USER_STUDY==='true';
   const account=single?(await env.STUDY_DB.prepare('SELECT account FROM single_study_profile WHERE id=1').first())?.account:await studyIdentity(env.STUDY_DB,token);
   if(!account)return reply({error:'Study profile unavailable'},503);
   if(request.method==='PUT'){

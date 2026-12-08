@@ -38,14 +38,14 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
 /** A snapshot isolates the calendar from live audio ticks. Pager offsets use lazy placement. */
 @Composable internal fun UtilityPage(model: PracticeModel,back: ()->Unit,preferences: ()->Unit,open: (Course)->Unit) {
     val palette=LocalPracticePalette.current
-    val rows=remember(model,model.studyRevision){model.studySnapshot().filter {it.effectiveMs>0}}
+    val rows=remember(model,model.studyRevision){model.studySnapshot().filter {it.audioMs>0||it.shadowMs>0}}
     Column(Modifier.fillMaxSize().background(palette.background).pointerInput(Unit){detectTapGestures(onTap={})}.testTag("utility-records")) {
-        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
-            GlyphButton("返回课程","back",back)
+        Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+            GlyphButton("返回课程","back",back,edge=Alignment.CenterStart)
             Text("学习记录",fontSize=19.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-            GlyphButton("学习设置","more",preferences)
+            GlyphButton("学习设置","more",preferences,edge=Alignment.CenterEnd)
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=28.dp).padding(bottom=28.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=28.dp)) {
             StudyCalendar(rows,model.courses,open)
         }
     }
@@ -100,9 +100,9 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
     val total=remember(overview,activeMonth){overview.byDay.filterKeys {YearMonth.from(it)==activeMonth}.values.sumOf {it.effectiveMs}}
     Column(Modifier.fillMaxWidth().padding(top=16.dp)) {
         Text(if(activeMonth==currentMonth)"本月练习" else "${activeMonth.year} 年 ${activeMonth.monthValue} 月练习",fontSize=13.sp,color=palette.muted)
-        Row(verticalAlignment=Alignment.Bottom) {
-            Text("${total/60_000}",fontSize=46.sp,fontWeight=FontWeight.Medium,modifier=Modifier.testTag("study-month-minutes"))
-            Text(" 分钟",fontSize=13.sp,color=palette.muted,modifier=Modifier.padding(bottom=10.dp))
+        Row {
+            Text("${total/60_000}",fontSize=46.sp,fontWeight=FontWeight.Medium,modifier=Modifier.alignByBaseline().testTag("study-month-minutes"))
+            Text(" 分钟",fontSize=13.sp,color=palette.muted,modifier=Modifier.alignByBaseline())
         }
     }
     // Current-week and lifetime context stay fixed while browsing calendar history.
@@ -134,9 +134,12 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
                 }}) {
                 val width=size.width/columns;val height=size.height/7
                 val side=minOf(width,height)-3.dp.toPx();val radius=CornerRadius(3.dp.toPx())
+                val inset=1.dp.toPx()
+                val stepX=if(columns>1)(size.width-side-inset*2)/(columns-1) else 0f
+                val stepY=(size.height-side-inset*2)/6f
                 dates.forEach {date->
                     val offset=ChronoUnit.DAYS.between(first,date).toInt()
-                    val x=(offset/7)*width+(width-side)/2;val y=(offset%7)*height+(height-side)/2
+                    val x=inset+(offset/7)*stepX;val y=inset+(offset%7)*stepY
                     drawRoundRect(colors[studyHeatLevel(totals[date]?:0)],Offset(x,y),Size(side,side),radius)
                     if(date==selected)drawRoundRect(palette.ink,Offset(x-1.dp.toPx(),y-1.dp.toPx()),Size(side+2.dp.toPx(),side+2.dp.toPx()),radius,style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                 }
@@ -148,11 +151,11 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
     val rowHeight=with(density){maxOf(56.dp,44.sp.toDp()+12.dp)}
     val breakdownHeight=with(density){maxOf(52.dp,44.sp.toDp()+8.dp)}
     val headerHeight=with(density){maxOf(80.dp,42.sp.toDp()+38.dp)}+breakdownHeight
-    val detailHeight=remember(rows,rowHeight,headerHeight){maxOf(176.dp,headerHeight+rowHeight*(rows.groupBy {it.day}.values.maxOfOrNull {it.size}?:0))}
+    val detailHeight=remember(overview,rowHeight,headerHeight){maxOf(176.dp,headerHeight+rowHeight*(overview.rowsByDay.values.maxOfOrNull {it.size}?:0))}
     HorizontalPager(days,flingBehavior=PagerDefaults.flingBehavior(days,snapAnimationSpec=if(reduced)snap() else spring(1f,600f)),beyondViewportPageCount=1,verticalAlignment=Alignment.Top,modifier=Modifier.fillMaxWidth().height(detailHeight+32.dp).padding(top=32.dp).testTag("study-days")
         .semantics {this[StudySelectedDayKey]=selectedText;customActions=listOf(CustomAccessibilityAction("前一天"){browseDay(-1)},CustomAccessibilityAction("后一天"){browseDay(1)})}) {page->
         val date=remember(page){LocalDate.ofEpochDay(page.toLong())}
-        val dayRows=remember(rows,date){rows.filter {it.day==date.toString()}}
+        val dayRows=overview.rowsByDay[date].orEmpty()
         Column(Modifier.fillMaxWidth()) {
             Text(date.format(DateTimeFormatter.ofPattern("M 月 d 日")),fontSize=16.sp,fontWeight=FontWeight.Medium)
             val dayTotals=overview.byDay[date]?:StudyTotals()
@@ -161,7 +164,10 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
                 .then(if(dayRows.isNotEmpty())Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={expandedDay=if(expanded)null else date.toString()}) else Modifier)
                 .testTag(if(page==days.currentPage)"study-day-summary" else "study-adjacent-day-summary")
                 .semantics {if(dayRows.isNotEmpty()){contentDescription="当日学习时长";stateDescription=if(expanded)"时长构成已展开" else "时长构成已收起"}},verticalAlignment=Alignment.CenterVertically) {
-                Text(if(dayRows.isEmpty())"暂无练习" else studyDuration(dayTotals.effectiveMs),fontSize=13.sp,color=palette.muted,modifier=Modifier.weight(1f))
+                val summaryText=if(dayRows.isNotEmpty())studyDuration(dayTotals.effectiveMs)
+                    else if(date==today&&overview.pendingTodayAudioMs>0)"今日已听 ${overview.pendingTodayAudioMs/1000} 秒 · 满 1 分钟计入"
+                    else "暂无练习"
+                Text(summaryText,fontSize=13.sp,color=palette.muted,modifier=Modifier.weight(1f))
                 if(dayRows.isNotEmpty())Text(if(expanded)"收起 ⌃" else "时长构成 ⌄",fontSize=11.sp,color=palette.muted)
             }
             AnimatedVisibility(expanded,enter=if(reduced)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(140)),exit=if(reduced)ExitTransition.None else shrinkVertically(spring(1f,600f))+fadeOut(tween(100))) {
@@ -172,9 +178,10 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
             }
             dayRows.forEach {row->
                 val course=courseMap[row.course]
+                val rowDuration=row.audioMs+row.shadowMs
                 Row(Modifier.fillMaxWidth().heightIn(min=rowHeight).then(if(course!=null)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,onClick={open(course)}) else Modifier),verticalAlignment=Alignment.CenterVertically) {
                     Text(course?.title?:"已移除的课程",fontSize=15.sp,lineHeight=22.sp,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-                    Text(studyDuration(row.effectiveMs),fontSize=12.sp,color=palette.muted,modifier=Modifier.padding(start=12.dp).testTag("study-course-duration-${row.course}"))
+                    Text(studyDuration(rowDuration),fontSize=12.sp,color=palette.muted,modifier=Modifier.padding(start=12.dp).testTag("study-course-duration-${row.course}"))
                     if(course!=null)Text("›",color=palette.muted,modifier=Modifier.padding(start=8.dp))
                 }
             }

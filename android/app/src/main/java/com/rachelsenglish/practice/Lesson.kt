@@ -13,9 +13,29 @@ fun courseSourceUrl(id: String,source: String?): String {
         uri.scheme=="https"&&!uri.host.isNullOrBlank()&&uri.userInfo==null
     }.getOrDefault(false) }?:fallback
 }
+const val PHRASEBOOK_COURSE_ID = "__phrasebook__"
+
+enum class ReadingMode(val label: String) {
+    TEXT("精听"),
+    BLIND("盲听"),
+    REFLEX("反射")
+}
+
 data class Phrase(val text: String, val start: Double, val end: Double)
-data class Sentence(val id: Int, val audioFile: String, val start: Double, val lead: Double,
-    val duration: Double, val phrases: List<Phrase>, val translation: String, val cues: List<String>)
+data class Sentence(
+    val id: Int,
+    val audioFile: String,
+    val start: Double,
+    val lead: Double,
+    val duration: Double,
+    val phrases: List<Phrase>,
+    val translation: String,
+    val cues: List<String>,
+    val spoken: String = "",
+    val originCourseId: String? = null,
+    val originSentenceId: Int = id,
+    val originCourseTitle: String = ""
+)
 data class DrillBlock(val group: Int, val audioFile: String, val duration: Double, val sourceStart: Double,
     val lead: Double, val whole: Boolean, val repeats: Int)
 data class ContinuousAudio(val audioFile: String,val sourceStart: Double,val duration: Double)
@@ -26,9 +46,17 @@ data class Lesson(val groups: List<Sentence>, val drill: List<DrillBlock>,val co
             val sentences=(0 until groups.length()).map { i ->
                 val g=groups.getJSONObject(i);require(g.getInt("id")==i)
                 val phrases=g.getJSONArray("phrases")
-                Sentence(i,g.getString("audioFile"),g.getDouble("start"),g.getDouble("lead"),g.getDouble("duration"),
-                    (0 until phrases.length()).map { val p=phrases.getJSONObject(it);Phrase(p.getString("text"),p.getDouble("start"),p.getDouble("end")) },
-                    g.optString("zh"),cues?.optJSONArray(i)?.let { a -> (0 until a.length()).map(a::getString) }?:emptyList())
+                Sentence(
+                    id=i,
+                    audioFile=g.getString("audioFile"),
+                    start=g.getDouble("start"),
+                    lead=g.getDouble("lead"),
+                    duration=g.getDouble("duration"),
+                    phrases=(0 until phrases.length()).map { val p=phrases.getJSONObject(it);Phrase(p.getString("text"),p.getDouble("start"),p.getDouble("end")) },
+                    translation=g.optString("zh"),
+                    cues=cues?.optJSONArray(i)?.let { a -> (0 until a.length()).map(a::getString) }?:emptyList(),
+                    spoken=g.optString("spoken")
+                )
             }
             require(sentences.isNotEmpty() && sentences.size<=1000)
             val blocks=json.getJSONArray("drill")

@@ -5,10 +5,29 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** IO only. Local contributions remain separate from downloaded counters. */
-class StudyStore(context: Context): SQLiteOpenHelper(context,"study-v1.db",null,2) {
-    override fun onCreate(db: SQLiteDatabase){createRemote(db);db.execSQL("CREATE TABLE study(day TEXT NOT NULL, course TEXT NOT NULL, audio INTEGER NOT NULL, shadow INTEGER NOT NULL, PRIMARY KEY(day, course))")}
+class StudyStore(context: Context): SQLiteOpenHelper(context,"study-v1.db",null,3) {
+    override fun onCreate(db: SQLiteDatabase){
+        createRemote(db)
+        createSavedChunks(db)
+        db.execSQL("CREATE TABLE study(day TEXT NOT NULL, course TEXT NOT NULL, audio INTEGER NOT NULL, shadow INTEGER NOT NULL, PRIMARY KEY(day, course))")
+    }
     private fun createRemote(db: SQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS remote_owner(secret TEXT)");db.execSQL("CREATE TABLE IF NOT EXISTS remote_study(device TEXT,day TEXT,course TEXT,audio INTEGER,shadow INTEGER,PRIMARY KEY(device,day,course))")}
-    override fun onUpgrade(db: SQLiteDatabase,oldVersion: Int,newVersion: Int){if(oldVersion<2)createRemote(db)}
+    private fun createSavedChunks(db: SQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS saved_chunks(course TEXT NOT NULL, sentence INTEGER NOT NULL, saved_at INTEGER NOT NULL, PRIMARY KEY(course, sentence))")}
+    override fun onUpgrade(db: SQLiteDatabase,oldVersion: Int,newVersion: Int){
+        if(oldVersion<2)createRemote(db)
+        if(oldVersion<3)createSavedChunks(db)
+    }
+    fun readSavedChunks(): List<SavedChunk> = readableDatabase.rawQuery("SELECT course,sentence,saved_at FROM saved_chunks ORDER BY saved_at DESC", null).use { c ->
+        buildList { while(c.moveToNext()) add(SavedChunk(c.getString(0), c.getInt(1), c.getLong(2))) }
+    }
+    fun saveChunk(chunk: SavedChunk) {
+        writableDatabase.compileStatement("INSERT OR REPLACE INTO saved_chunks(course,sentence,saved_at) VALUES(?1,?2,?3)").use { s ->
+            s.bindString(1, chunk.courseId); s.bindLong(2, chunk.sentenceId.toLong()); s.bindLong(3, chunk.savedAt); s.executeInsert()
+        }
+    }
+    fun removeChunk(courseId: String, sentenceId: Int) {
+        writableDatabase.delete("saved_chunks", "course=? AND sentence=?", arrayOf(courseId, sentenceId.toString()))
+    }
     fun readRemote(secret: String): List<StudyContribution> {val owner=readableDatabase.rawQuery("SELECT secret FROM remote_owner",null).use {if(it.moveToFirst())it.getString(0) else null};if(owner!=secret)return emptyList();return readableDatabase.rawQuery("SELECT device,day,course,audio,shadow FROM remote_study",null).use {c->
         buildList {while(c.moveToNext())add(StudyContribution(c.getString(0),StudyDay(c.getString(1),c.getString(2),c.getLong(3),c.getLong(4))))}}}
     fun cacheRemote(secret: String,rows: List<StudyContribution>){val db=writableDatabase;db.beginTransaction()

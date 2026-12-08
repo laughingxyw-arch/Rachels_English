@@ -34,3 +34,15 @@ test('missing fixed profile fails clearly and retired passkey setup cannot alloc
   await f.db.prepare('DELETE FROM single_study_profile').run();assert.equal((await f.get()).status,503);
  }finally{f.db.sql.close();}
 });
+test('optional STUDY_API_TOKEN protects single-user GET, PUT and backup endpoints',async()=>{
+ const f=await fixture();try{
+  f.env.STUDY_API_TOKEN='secret-token-value-123';
+  assert.equal((await f.get()).status,401);
+  assert.equal((await f.get({Authorization:'Bearer wrong-token'})).status,401);
+  assert.equal((await f.get({},'?backup=1')).status,401);
+  assert.equal((await onRequest({env:f.env,request:new Request('https://example.com/api/study',{method:'PUT',body:JSON.stringify({device:'e'.repeat(32),rows:[{day:'2026-11-01',course:'HIMYM010102',audioMs:60000,shadowMs:0}]})})})).status,401);
+  assert.equal((await f.get({Authorization:'Bearer secret-token-value-123'})).status,200);
+  assert.equal((await f.get({Authorization:'Bearer secret-token-value-123'},'?backup=1')).status,200);
+  assert.equal((await onRequest({env:f.env,request:new Request('https://example.com/api/study',{method:'PUT',headers:{Authorization:'Bearer secret-token-value-123'},body:JSON.stringify({device:'e'.repeat(32),rows:[{day:'2026-11-01',course:'HIMYM010102',audioMs:60000,shadowMs:0}]})})})).status,200);
+ }finally{f.db.sql.close();}
+});

@@ -19,7 +19,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
-data class OpenLesson(val course: Course, val lesson: Lesson, val directory: File?, val offlineFallback: Boolean=false)
+data class OpenLesson(val course: Course, val lesson: Lesson, val directory: File?, val offlineFallback: Boolean=false, val audioUris: Map<String, Uri> = emptyMap())
 class CourseRepository(private val context: Context) {
     // Preserve 1.x cached courses and private preference names during upgrades.
     private val prefs=context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE)
@@ -89,7 +89,7 @@ class CourseRepository(private val context: Context) {
         }
     } }
     private fun bundledLesson(c: Course)=OpenLesson(c,Lesson.parse(context.assets.open("site/lessons/${c.id}.json").bufferedReader().use { it.readText() }),null)
-    fun audio(open: OpenLesson,path: String): Uri {require(safePath(path));return open.directory?.let { Uri.fromFile(File(it,path)) }?:Uri.parse("asset:///site/$path")}
+    fun audio(open: OpenLesson,path: String): Uri {open.audioUris[path]?.let {return it};require(safePath(path));return open.directory?.let { Uri.fromFile(File(it,path)) }?:Uri.parse("asset:///site/$path")}
     suspend fun cover(c: Course): Bitmap? = withContext(Dispatchers.IO) {
         cachedCover(c)?.let {return@withContext it}
         runCatching { val f=File(context.filesDir,"covers/${c.version}/${c.cover}")

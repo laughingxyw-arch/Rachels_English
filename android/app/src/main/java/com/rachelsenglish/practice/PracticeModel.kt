@@ -6,8 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Deferred
@@ -23,6 +24,8 @@ import kotlinx.coroutines.channels.Channel
 data class Playback(val selected: Int=0,val running: Boolean=false,val paused: Boolean=false,
     val progress: Float=0f,val source: Double=-1.0,val repeat: Int=0,val total: Int=0,
     val waitSeconds: Float=0f,val waiting: Boolean=false,val whole: Boolean=true,val taskProgress: Float?=null)
+data class PlaybackUi(val selected: Int=0,val running: Boolean=false,val paused: Boolean=false,
+    val waiting: Boolean=false,val repeat: Int=0,val total: Int=0,val whole: Boolean=true)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PracticeModel(application: Application): AndroidViewModel(application) {
     val repository=CourseRepository(application)
@@ -58,12 +61,40 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private val anyLoop: Boolean get()=loopMode!=PracticeLoop.OFF
     var shadow by mutableStateOf(prefs.getBoolean("shadow",false));private set
     var gap by mutableFloatStateOf(prefs.getFloat("gap",1.5f));private set
+    var speed by mutableFloatStateOf(prefs.getFloat("speed",1f).let {s->if(s in listOf(.65f,.8f,1f))s else 1f});private set
+    var readingMode by mutableStateOf(runCatching {ReadingMode.valueOf(prefs.getString("reading-mode","TEXT")?:"TEXT")}.getOrDefault(ReadingMode.TEXT));private set
+    var lastCourseId by mutableStateOf(prefs.getString("last-course",null));private set
+    var savedChunks by mutableStateOf<List<SavedChunk>>(emptyList());private set
+    var savedKeySet by mutableStateOf<Set<Pair<String,Int>>>(emptySet());private set
+    fun savedPosition(courseId: String): Int = prefs.getInt("position.$courseId",0)
+    fun isSaved(courseId: String,sentenceId: Int): Boolean = (courseId to sentenceId) in savedKeySet
+    fun toggleSave(courseId: String,sentenceId: Int) {
+        if(courseId==PHRASEBOOK_COURSE_ID)return
+        val key=courseId to sentenceId
+        if(key in savedKeySet){
+            savedChunks=savedChunks.filterNot {it.courseId==courseId&&it.sentenceId==sentenceId}
+            savedKeySet=savedKeySet-key
+            viewModelScope.launch(Dispatchers.IO){studyStore.removeChunk(courseId,sentenceId)}
+        }else{
+            val chunk=SavedChunk(courseId,sentenceId,System.currentTimeMillis())
+            savedChunks=listOf(chunk)+savedChunks
+            savedKeySet=savedKeySet+key
+            viewModelScope.launch(Dispatchers.IO){studyStore.saveChunk(chunk)}
+        }
+    }
+    var playbackUi by mutableStateOf(PlaybackUi());private set
+    var liveSource by mutableDoubleStateOf(-1.0);private set
+    var liveTaskProgress by mutableStateOf<Float?>(null);private set
+    var liveWaitSeconds by mutableFloatStateOf(0f);private set
     private var playbackState by mutableStateOf(Playback())
     var mediaChanged: (() -> Unit)?=null
     var playback: Playback
         get()=playbackState
         private set(value){
             val old=playbackState;playbackState=value
+            liveSource=value.source;liveTaskProgress=value.taskProgress;liveWaitSeconds=value.waitSeconds
+            val nextUi=PlaybackUi(value.selected,value.running,value.paused,value.waiting,value.repeat,value.total,value.whole)
+            if(playbackUi!=nextUi)playbackUi=nextUi
             // Position is supplied live; do not rebuild the media session on every UI tick.
             if(old.running!=value.running||old.paused!=value.paused||old.selected!=value.selected||old.waiting!=value.waiting)mediaChanged?.invoke()
         }
@@ -103,6 +134,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     private val player=ExoPlayer.Builder(application).build().apply {
         setAudioAttributes(AudioAttributes.DEFAULT,true);setHandleAudioBecomingNoisy(true);setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL)
+        setPlaybackParameters(PlaybackParameters(speed))
     }
     private var continuousActive=false
     internal var audioLoadCount=0;private set
@@ -174,9 +206,12 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 }else studyMeter.reset(player.currentPosition)
             }
             if(audio+follow>0){
-                // Anchor to monotonic elapsed time when the wall clock is adjusted.
-                val end=if(kotlin.math.abs(wall-previousWall-elapsed)<=2000)wall else previousWall+elapsed
-                studyLedger.credit(data.course.id,previousWall,end,audio,follow,java.time.ZoneId.systemDefault());studyDirty=true;if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
+                val creditCourse=data.lesson.groups.getOrNull(clip.group)?.originCourseId?:data.course.id
+                if(creditCourse!=PHRASEBOOK_COURSE_ID){
+                    // Anchor to monotonic elapsed time when the wall clock is adjusted.
+                    val end=if(kotlin.math.abs(wall-previousWall-elapsed)<=2000)wall else previousWall+elapsed
+                    studyLedger.credit(creditCourse,previousWall,end,audio,follow,java.time.ZoneId.systemDefault());studyDirty=true;if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
+                }
             }
         }else{studyMeter.reset();studyWaitRemaining=null}
     }
@@ -185,7 +220,15 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            studyLedger=StudyLedger(withContext(Dispatchers.IO){check(prefs.edit().putString("study-device",studyDevice).remove("study-session").remove("study-account").remove("study-session-expires").commit());studyStore.read()});remoteStudy=withContext(Dispatchers.IO){studyStore.readRemote(studyCacheIdentity)};studyReady=true;studyRevision++;syncStudy()
+            val loadedSaved=withContext(Dispatchers.IO){
+                check(prefs.edit().putString("study-device",studyDevice).remove("study-session").remove("study-account").remove("study-session-expires").commit())
+                studyLedger=StudyLedger(studyStore.read())
+                remoteStudy=studyStore.readRemote(studyCacheIdentity)
+                studyStore.readSavedChunks()
+            }
+            savedChunks=loadedSaved
+            savedKeySet=loadedSaved.map {it.courseId to it.sentenceId}.toSet()
+            studyReady=true;studyRevision++;syncStudy()
             for(rows in studyWrites)withContext(Dispatchers.IO){studyStore.write(rows)}
         }
         viewModelScope.launch {while(true){delay(60_000);syncStudy()}}
@@ -234,6 +277,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun open(course: Course){
+        if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
         if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
             openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null;return
         }
@@ -241,11 +285,38 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val token=++openToken;openJob?.cancel();loadingId=course.id;openJob=viewModelScope.launch {
         try {val result=courseOpener(course);if(token!=openToken)return@launch
             stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+            lastCourseId=course.id;prefs.edit().putString("last-course",course.id).apply()
             setArtwork(result)
             playback=Playback(selected=prefs.getInt("position.${course.id}",0).coerceIn(result.lesson.groups.indices))
             if(result.offlineFallback)notify("已打开本地课程")
         }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
+    fun openPhrasebook(){
+        val snapshot=savedChunks
+        if(snapshot.isEmpty()){notify("在课程中点星标，即可收集常听语块");return}
+        if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&!readingVisible&&hasPlaybackTask&&!courseChanging){
+            openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null;return
+        }
+        val wasChanging=courseChanging;cancelCourseSwitch();if(wasChanging)stopPlayback()
+        val token=++openToken;openJob?.cancel();loadingId=PHRASEBOOK_COURSE_ID;openJob=viewModelScope.launch {
+            try {
+                val courseById=courses.associateBy {it.id}
+                val loaded=mutableMapOf<String,OpenLesson>()
+                for(courseId in snapshot.map {it.courseId}.distinct()){
+                    val c=courseById[courseId]?:continue
+                    runCatching {courseOpener(c)}.getOrNull()?.let {loaded[courseId]=it}
+                }
+                if(token!=openToken)return@launch
+                val virtual=buildPhrasebookLesson(snapshot,loaded,repository::audio)
+                if(virtual==null){notify("暂无可播放的收藏语块",true);return@launch}
+                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=virtual;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+                setArtwork(virtual)
+                playback=Playback(selected=0)
+            }catch(e: kotlinx.coroutines.CancellationException){throw e}
+            catch(e: Exception){notify("加载直觉句库失败，请稍后重试。",true)}
+            finally{if(token==openToken)loadingId=null}
+        }
+    }
     fun back(){openToken++;openJob?.cancel();loadingId=null;stop();readingVisible=false;readingSessionId++;inlineCourseId=null;opened=null;artworkJob?.cancel();mediaArtwork=null;mediaChanged?.invoke()}
     private fun hideReading(){readingVisible=false;readingSessionId++;inlineCourseId=null}
     fun leaveReading(){
@@ -265,6 +336,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private fun navigationCourses(): List<Course> =if(loopMode==PracticeLoop.ALL_COURSES&&playbackCourses.isNotEmpty())playbackCourses else courses
     fun canChangeCourse(direction: Int): Boolean {
         val id=opened?.course?.id?:return false
+        if(id==PHRASEBOOK_COURSE_ID)return false
         val entries=navigationCourses();val at=entries.indexOfFirst {it.id==id}
         return at>=0&&(if(loopMode==PracticeLoop.ALL_COURSES)entries.isNotEmpty() else if(direction>0)at<entries.lastIndex else at>0)
     }
@@ -389,6 +461,16 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         if(playback.running&&continuousActive!=canUseContinuous())restartAtSource(source,paused) else refreshTimeline()
     }
     fun updateGap(v: Float){sampleStudy();gap=v;prefs.edit().putFloat("gap",v).apply();refreshTimeline()}
+    fun updateSpeed(v: Float){
+        val next=if(v in listOf(.65f,.8f,1f))v else v.coerceIn(.65f,1f)
+        if(speed==next)return
+        sampleStudy();speed=next;prefs.edit().putFloat("speed",next).apply()
+        player.setPlaybackParameters(PlaybackParameters(next))
+    }
+    fun updateReadingMode(mode: ReadingMode){
+        if(readingMode==mode)return
+        readingMode=mode;prefs.edit().putString("reading-mode",mode.name).apply()
+    }
     fun start(selected: Int=playback.selected,all: Boolean=true,playWhenReady: Boolean=true,resetFailures: Boolean=true){
         val data=opened?:return
         if(resetFailures){cancelCourseSwitch();unavailableCourses.clear();unavailableNoticeShown=false}
@@ -441,7 +523,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private fun begin(paused: Boolean=false){studyMeter.reset(0);studyWaitRemaining=null;releaseWaitLock();val data=opened?:return;val clip=queue.getOrNull(index)?:return
         if(paused)player.pause()
         playback=Playback(clip.group,true,paused,0f,-1.0,if(drill)clip.repeat else 0,clip.total,whole=clip.whole,taskProgress=taskProgress(0f))
-        prefs.edit().putInt("position.${data.course.id}",clip.group).apply()
+        if(data.course.id!=PHRASEBOOK_COURSE_ID)prefs.edit().putInt("position.${data.course.id}",clip.group).apply()
         if(continuousActive){
             val audio=data.lesson.continuous!!;val position=((clip.sourceStart-audio.sourceStart)*1000).toLong()
             val id="continuous-${data.course.id}-${data.course.version}"
@@ -490,8 +572,10 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         scheduleWait()
     }
     private fun advance(){
-        sampleStudy();val previous=index;index=nextClipIndex(queue,index,loopMode);if(index<=previous)mediaDiscontinuity++;if(index<queue.size){begin();return}
-        if(loopMode==PracticeLoop.ALL_COURSES){changeCourse(1,true);return}
+        sampleStudy();val previous=index
+        val effectiveLoop=if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&loopMode==PracticeLoop.ALL_COURSES)PracticeLoop.LESSON else loopMode
+        index=nextClipIndex(queue,index,effectiveLoop);if(index<=previous)mediaDiscontinuity++;if(index<queue.size){begin();return}
+        if(effectiveLoop==PracticeLoop.ALL_COURSES){changeCourse(1,true);return}
         stop();playback=playback.copy(progress=1f,taskProgress=if(!loop&&timeline.spansSentences)1f else null)
     }
     private fun taskProgress(clipProgress: Float,waitLeft: Float?=null): Float? {

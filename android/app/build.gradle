@@ -17,6 +17,7 @@ android {
   versionCode releaseVersion.getProperty('versionCode').toInteger()
   versionName releaseVersion.getProperty('versionName')
   buildConfigField 'String', 'CONTENT_BASE_URL', '"' + providers.gradleProperty('contentBaseUrl').getOrElse('https://rachels-english.pages.dev/') + '"'
+  buildConfigField 'String', 'STUDY_API_TOKEN', '"' + providers.gradleProperty('studyApiToken').orElse(providers.environmentVariable('STUDY_API_TOKEN')).getOrElse('') + '"'
  }
  signingConfigs {
   release {
@@ -26,7 +27,14 @@ android {
    keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
   }
  }
- buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+ buildTypes {
+  release {
+   signingConfig signingConfigs.release
+   minifyEnabled true
+   shrinkResources true
+   proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+  }
+ }
  testOptions { execution 'ANDROIDX_TEST_ORCHESTRATOR' }
  buildFeatures { buildConfig true; compose true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

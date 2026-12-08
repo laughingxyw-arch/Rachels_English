@@ -53,6 +53,7 @@ jobs:
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          STUDY_API_TOKEN: ${{ secrets.STUDY_API_TOKEN }}
         run: gradle assembleRelease lintRelease testDebugUnitTest assembleDebugAndroidTest --no-daemon
       - name: Enable emulator hardware acceleration
         run: |
@@ -72,7 +73,6 @@ jobs:
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/passkey-probe/build/outputs/apk/release/passkey-probe-release.apk
       - name: Save lint reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,11 +83,6 @@ jobs:
             android/app/build/reports/tests/
             android/app/build/reports/androidTests/
             android/app/build/native-screenshots/
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: passkey-probe-apk
-          path: android/passkey-probe/build/outputs/apk/release/passkey-probe-release.apk
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
