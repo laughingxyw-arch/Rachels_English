@@ -276,6 +276,7 @@ class NativePracticeTest {
   }
   rule.waitForIdle()
   rule.runOnIdle {assertNotNull(model.opened)}
+  rule.onNodeWithTag("dialogue-list").performScrollToIndex(0)
   rule.onNodeWithContentDescription("返回课程").performClick()
   rule.waitUntil(5000){rule.onAllNodesWithTag("library").fetchSemanticsNodes().isNotEmpty()}
  }
@@ -699,11 +700,13 @@ class NativePracticeTest {
   try {
    rule.activity.getSharedPreferences("practice-native",0).edit().putInt("position.epfQlb_Tgco",0).commit()
    scale("1");rule.activityRule.scenario.recreate();rule.waitForIdle()
+   showCourse("4dXbgvm4_7g")
    showCourse("epfQlb_Tgco")
    rule.waitUntil(10000){rule.onAllNodesWithTag("cover-ready-epfQlb_Tgco",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
    val model=(rule.activity.application as PracticeApplication).model
    for(gesture in listOf(false,true))for(target in listOf("epfQlb_Tgco","4dXbgvm4_7g")){
     rule.mainClock.autoAdvance=true
+    showCourse(target)
     val restingTarget=rule.onNodeWithTag("course-$target",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
     showCourse("epfQlb_Tgco")
     rule.onNodeWithTag("course-epfQlb_Tgco").performClick()
@@ -1165,8 +1168,10 @@ class NativePracticeTest {
    // Bookmark sentence 0, return home, verify phrasebook opens and plays.
    rule.onNodeWithTag("save-0").performClick()
    rule.runOnIdle {assertTrue(model.isSaved("epfQlb_Tgco",0))}
+   rule.onNodeWithTag("dialogue-list").performScrollToIndex(0)
    rule.onNodeWithContentDescription("返回课程").performClick()
    rule.waitUntil(5000){model.readingLesson==null}
+   rule.onNodeWithTag("library").performScrollToIndex(0)
    rule.onNodeWithTag("quick-phrasebook").assertTextContains("1 句收藏").performClick()
    rule.waitUntil(15000){model.readingLesson?.course?.id==PHRASEBOOK_COURSE_ID}
    rule.mainClock.autoAdvance=false

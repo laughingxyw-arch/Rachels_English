@@ -519,7 +519,7 @@ private fun formatSpeed(speed: Float): String = when {
         .then(with(shared){Modifier.skipToLookaheadSize()}).fillMaxSize()) {
         LazyColumn(state=list,modifier=Modifier.graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(16.dp,12.dp,16.dp,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             item(key="header") {
-                Column(Modifier.padding(bottom=14.dp)) {
+                Column(Modifier.padding(bottom=10.dp)) {
                     val backColor=Ink
                     Row(Modifier.heightIn(min=48.dp)
                         .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::leaveReading)
@@ -531,7 +531,7 @@ private fun formatSpeed(speed: Float): String = when {
                         })
                         Text("课程",fontSize=13.sp,color=Muted,modifier=Modifier.padding(start=6.dp))
                     }
-                    Row(Modifier.padding(top=6.dp,bottom=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.padding(top=2.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                         if(isPhrasebook) {
                             Box(Modifier.size(76.dp,50.dp).clip(RoundedCornerShape(12.dp)).background(Tint),contentAlignment=Alignment.Center) {
                                 BookmarkIcon(true)
@@ -548,11 +548,11 @@ private fun formatSpeed(speed: Float): String = when {
                             GlyphButton("打开原视频","external",{runCatching {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(open.course.sourceUrl)))}},edge=Alignment.CenterEnd)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(4.dp).selectableGroup().testTag("reading-mode-bar"),
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(3.dp).selectableGroup().testTag("reading-mode-bar"),
                         horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                         ReadingMode.entries.forEach {mode->
                             val chosen=model.readingMode==mode
-                            Box(Modifier.weight(1f).heightIn(min=40.dp).clip(RoundedCornerShape(10.dp)).background(if(chosen)Tint else Color.Transparent)
+                            Box(Modifier.weight(1f).heightIn(min=36.dp).clip(RoundedCornerShape(10.dp)).background(if(chosen)Tint else Color.Transparent)
                                 .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateReadingMode(mode)})
                                 .testTag("reading-mode-${mode.name}"),contentAlignment=Alignment.Center) {
                                 Text(mode.label,fontSize=12.sp,fontWeight=if(chosen)FontWeight.Medium else FontWeight.Normal,color=if(chosen)Accent else Muted)
