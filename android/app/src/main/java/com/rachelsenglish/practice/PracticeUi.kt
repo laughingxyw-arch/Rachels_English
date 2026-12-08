@@ -1,15 +1,10 @@
 @file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.rachelsenglish.practice
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -110,7 +105,6 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     var recordsSeeking by remember {mutableStateOf(false)}
     var recordsToken by remember {mutableIntStateOf(0)}
     var recordsJob by remember {mutableStateOf<kotlinx.coroutines.Job?>(null)}
-    var query by rememberSaveable {mutableStateOf("")}
     var settings by rememberSaveable {mutableStateOf(false)}
     val settingsSheet=rememberModalBottomSheetState(skipPartiallyExpanded=true)
     var sceneSize by remember {mutableStateOf(IntSize.Zero)}
@@ -208,14 +202,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     val shared=this
                     transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                         transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                        if(open==null)Library(model,shared,this,libraryState,query,{query=it},{utilityPage="records"})
+                        if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"})
                         else LessonScreen(model,open,shared,this)
                     }
                 }
-                AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=16.dp).then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
+                AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
                     enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
                     exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
-                    CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.padding(horizontal=16.dp),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
+                    CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
                 }
                 if(utilityPage!=null) {
                     Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop).graphicsLayer {
@@ -276,16 +270,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha=.55f)).padding(5.dp,2.dp))
     }
 }
-@Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,query: String,changeQuery: (String)->Unit,records: ()->Unit) {
+@Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,records: ()->Unit) {
     val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
-    var courseFilter by rememberSaveable {mutableIntStateOf(0)}
-    val courses=remember(model.courses,query,courseFilter){
-        model.courses.filter {c->
-            val matchesQuery="${c.title} ${c.label}".contains(query,true)
-            val matchesFilter=when(courseFilter){1->c.count<=15;2->c.count>15;else->true}
-            matchesQuery&&matchesFilter
-        }
-    }
+    val courses=model.courses
     val today=remember {java.time.LocalDate.now()}
     val overview=remember(model,model.studyRevision,today){studyOverview(model.studySnapshot(),today)}
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
@@ -356,33 +343,28 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     GlyphButton("学习记录","history",records,edge=Alignment.CenterEnd)
                 }
                 if(continueCourse!=null) {
-                    Row(Modifier.fillMaxWidth().padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    val hasSaved=model.savedChunks.isNotEmpty()
+                    Row(Modifier.fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         val isResuming=model.lastCourseId==continueCourse.id
-                        Column(Modifier.weight(1.35f).height(60.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse)})
-                            .testTag("quick-continue").padding(horizontal=14.dp),verticalArrangement=Arrangement.Center) {
-                            Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,color=Accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(continueCourse.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                        val accent=Accent
+                        Row(Modifier.weight(1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
+                            .testTag("quick-continue").padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                                Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(continueCourse.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                            }
+                            Box(Modifier.size(14.dp).drawWithCache {
+                                val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
+                                onDrawBehind {drawPath(path,accent)}
+                            })
                         }
-                        val hasSaved=model.savedChunks.isNotEmpty()
-                        Column(Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(16.dp)).background(if(hasSaved)Tint else Surface)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
-                            .testTag("quick-phrasebook").padding(horizontal=14.dp),verticalArrangement=Arrangement.Center) {
-                            Text("直觉句库",fontSize=11.sp,color=if(hasSaved)Accent else Muted,maxLines=1)
-                            Text(if(hasSaved)"${model.savedChunks.size} 句收藏" else "点书签收藏",fontSize=13.sp,fontWeight=FontWeight.Medium,color=if(hasSaved)Ink else Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                        }
-                    }
-                }
-                if(model.courses.size>=6) {
-                    OutlinedTextField(query,changeQuery,singleLine=true,placeholder={Text("查找课程")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),shape=RoundedCornerShape(16.dp))
-                    Row(Modifier.fillMaxWidth().padding(top=10.dp).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        listOf("全部","短精听","剧集长段").forEachIndexed {idx,label->
-                            val chosen=courseFilter==idx
-                            Box(Modifier.weight(1f).heightIn(min=36.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if(chosen)Tint else Surface)
-                                .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={courseFilter=idx})
-                                .testTag("course-filter-$idx"),contentAlignment=Alignment.Center) {
-                                Text(label,fontSize=12.sp,fontWeight=if(chosen)FontWeight.Medium else FontWeight.Normal,color=if(chosen)Accent else Muted)
+                        if(hasSaved) {
+                            Column(Modifier.weight(.78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
+                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
+                                .testTag("quick-phrasebook").padding(horizontal=14.dp),verticalArrangement=Arrangement.Center) {
+                                Text("收藏",fontSize=11.sp,color=accent,maxLines=1)
+                                Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
                             }
                         }
                     }
@@ -548,17 +530,6 @@ private fun formatSpeed(speed: Float): String = when {
                             GlyphButton("打开原视频","external",{runCatching {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(open.course.sourceUrl)))}},edge=Alignment.CenterEnd)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(3.dp).selectableGroup().testTag("reading-mode-bar"),
-                        horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-                        ReadingMode.entries.forEach {mode->
-                            val chosen=model.readingMode==mode
-                            Box(Modifier.weight(1f).heightIn(min=36.dp).clip(RoundedCornerShape(10.dp)).background(if(chosen)Tint else Color.Transparent)
-                                .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateReadingMode(mode)})
-                                .testTag("reading-mode-${mode.name}"),contentAlignment=Alignment.Center) {
-                                Text(mode.label,fontSize=12.sp,fontWeight=if(chosen)FontWeight.Medium else FontWeight.Normal,color=if(chosen)Accent else Muted)
-                            }
-                        }
-                    }
                 }
             }
             items(open.lesson.groups,key={it.id}) {sentence ->
@@ -567,7 +538,11 @@ private fun formatSpeed(speed: Float): String = when {
                 val originCourseId=sentence.originCourseId?:open.course.id
                 val originSentenceId=sentence.originSentenceId
                 val saved=model.isSaved(originCourseId,originSentenceId)
-                val showEnglish=model.readingMode==ReadingMode.TEXT||peekedId==sentence.id
+                val reflex=model.reflex
+                val reflexRevealed=active&&model.playbackUi.running&&!model.playbackUi.prompting
+                val showReflexAnswer=reflexRevealed||peekedId==sentence.id
+                val expandEnter=if(reduced)EnterTransition.None else expandVertically(spring(1f,520f))+fadeIn(tween(160))
+                val expandExit=if(reduced)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).drawBehind {drawRect(background.value)}
                     .clickable(role=Role.Button,onClick={model.start(sentence.id)}).semantics {contentDescription="第 ${sentence.id+1} 句";stateDescription=if(active&&playing)"正在播放" else if(active)"当前句" else ""}
                     .testTag("sentence-${sentence.id}").padding(start=16.dp,end=6.dp,top=18.dp,bottom=18.dp)) {
@@ -577,52 +552,51 @@ private fun formatSpeed(speed: Float): String = when {
                             if(isPhrasebook&&sentence.originCourseTitle.isNotEmpty()) {
                                 Text(sentence.originCourseTitle,fontSize=10.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=4.dp))
                             }
-                            if(showEnglish) {
+                            if(!reflex) {
                                 ReadingText(sentence,active,{model.liveSource},reduced,onFocusLine=if(active)({top,bottom->focusLine=Triple(sentence.id,top,bottom)}) else null)
-                                if(model.cues&&sentence.spoken.isNotEmpty()) {
-                                    val spokenAlpha=animateFloatAsState(if(active)1f else 0f,if(reduced)snap() else tween(200),label="spoken-focus")
-                                    Text(sentence.spoken,fontSize=13.sp,lineHeight=20.sp,color=Accent,
-                                        modifier=Modifier.padding(top=6.dp).graphicsLayer {alpha=spokenAlpha.value}.then(if(active)Modifier else Modifier.clearAndSetSemantics {}))
+                                AnimatedVisibility(active&&model.cues&&sentence.spoken.isNotEmpty(),enter=expandEnter,exit=expandExit) {
+                                    Text(sentence.spoken,fontSize=13.sp,lineHeight=20.sp,color=Accent,modifier=Modifier.padding(top=6.dp).testTag("spoken-${sentence.id}"))
                                 }
-                                if((model.translation||model.readingMode==ReadingMode.REFLEX)&&sentence.translation.isNotEmpty()) {
+                                if(model.translation&&sentence.translation.isNotEmpty()) {
                                     Text(sentence.translation,fontSize=13.sp,lineHeight=21.sp,color=Muted,modifier=Modifier.padding(top=10.dp))
                                 }
-                                if(model.cues&&sentence.cues.isNotEmpty()){
-                                    val cueAlpha=animateFloatAsState(if(active)1f else 0f,if(reduced)snap() else tween(200),label="cue-focus")
-                                    Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,
-                                        modifier=Modifier.padding(top=10.dp).graphicsLayer {alpha=cueAlpha.value}.then(if(active)Modifier else Modifier.clearAndSetSemantics {}))
-                                }
-                                if(model.readingMode!=ReadingMode.TEXT) {
-                                    Text("收起原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=10.dp)
-                                        .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={peekedId=null})
-                                        .testTag("peek-${sentence.id}"))
-                                }
-                            } else if(model.readingMode==ReadingMode.BLIND) {
-                                Column(Modifier.padding(top=4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.fillMaxWidth(.82f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(LocalPracticePalette.current.track))
-                                    Box(Modifier.fillMaxWidth(.54f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(LocalPracticePalette.current.track.copy(alpha=.7f)))
-                                    if(model.translation&&sentence.translation.isNotEmpty()) {
-                                        Text(sentence.translation,fontSize=13.sp,lineHeight=21.sp,color=Muted,modifier=Modifier.padding(top=4.dp))
-                                    }
-                                    Text("看原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=2.dp)
-                                        .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={peekedId=sentence.id})
-                                        .testTag("peek-${sentence.id}"))
+                                AnimatedVisibility(active&&model.cues&&sentence.cues.isNotEmpty(),enter=expandEnter,exit=expandExit) {
+                                    Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
                                 }
                             } else {
-                                Column {
-                                    Text(sentence.translation.ifEmpty {"先听原声并尝试脱口而出"},fontSize=18.sp,lineHeight=28.sp,color=if(active)Ink else Muted)
-                                    Text("看原文核对",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=10.dp)
+                                Text(sentence.translation.ifEmpty {"先听原声并尝试脱口而出"},fontSize=17.sp,lineHeight=26.sp,color=if(active)Ink else Muted)
+                                AnimatedVisibility(showReflexAnswer,enter=expandEnter,exit=expandExit) {
+                                    Column(Modifier.padding(top=10.dp).testTag("reflex-answer-${sentence.id}")) {
+                                        ReadingText(sentence,active,{model.liveSource},reduced,onFocusLine=if(active)({top,bottom->focusLine=Triple(sentence.id,top,bottom)}) else null)
+                                        if(model.cues&&sentence.spoken.isNotEmpty()) {
+                                            Text(sentence.spoken,fontSize=13.sp,lineHeight=20.sp,color=Accent,modifier=Modifier.padding(top=6.dp).testTag("spoken-${sentence.id}"))
+                                        }
+                                        if(model.cues&&sentence.cues.isNotEmpty()) {
+                                            Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
+                                        }
+                                        if(!reflexRevealed&&peekedId==sentence.id) {
+                                            Text("收起原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=8.dp)
+                                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={peekedId=null})
+                                                .testTag("peek-${sentence.id}"))
+                                        }
+                                    }
+                                }
+                                if(!showReflexAnswer&&active) {
+                                    Text("看原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=8.dp)
                                         .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={peekedId=sentence.id})
                                         .testTag("peek-${sentence.id}"))
                                 }
                             }
                         }
+                        val showBookmark=active||saved
+                        val bookmarkAlpha=animateFloatAsState(if(active)1f else if(saved).55f else 0f,if(reduced)snap() else tween(180),label="bookmark-focus")
                         Box(Modifier.size(40.dp,48.dp)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Checkbox,onClick={model.toggleSave(originCourseId,originSentenceId)})
-                            .testTag("save-${sentence.id}")
-                            .semantics {contentDescription=if(saved)"取消收藏第 ${sentence.id+1} 句" else "收藏第 ${sentence.id+1} 句";stateDescription=if(saved)"已收藏" else "未收藏"},
+                            .then(if(showBookmark)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Checkbox,onClick={model.toggleSave(originCourseId,originSentenceId)})
+                                .testTag("save-${sentence.id}")
+                                .semantics {contentDescription=if(saved)"取消收藏第 ${sentence.id+1} 句" else "收藏第 ${sentence.id+1} 句";stateDescription=if(saved)"已收藏" else "未收藏"}
+                            else Modifier.clearAndSetSemantics {}),
                             contentAlignment=Alignment.TopEnd) {
-                            BookmarkIcon(saved,Modifier.padding(top=4.dp,end=10.dp))
+                            BookmarkIcon(saved,Modifier.padding(top=4.dp,end=10.dp).graphicsLayer {alpha=bookmarkAlpha.value})
                         }
                     }
                 }
@@ -642,11 +616,11 @@ private fun formatSpeed(speed: Float): String = when {
     val measurer=rememberTextMeasurer()
     val textStyle=TextStyle(fontSize=13.sp,fontWeight=FontWeight.Medium,color=Accent)
     val original=remember(measurer,textStyle){measurer.measure(AnnotatedString("原句"),style=textStyle)}
-    val practice=remember(measurer,textStyle){measurer.measure(AnnotatedString("Drill"),style=textStyle)}
+    val practice=remember(measurer,textStyle){measurer.measure(AnnotatedString("复读"),style=textStyle)}
     val windowHeight=with(LocalDensity.current){maxOf(original.size.height,practice.size.height).toDp().coerceAtLeast(20.dp)}
     Box(Modifier.width(52.dp).heightIn(min=48.dp)
         .then(if(interactive)Modifier.clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={step++;onChange(!drill)}) else Modifier.clearAndSetSemantics {})
-        .testTag("mode-toggle").semantics {contentDescription="切换播放模式";stateDescription=if(drill)"Drill" else "原句";this[ModeRollPositionKey]=roll.value},contentAlignment=Alignment.Center) {
+        .testTag("mode-toggle").semantics {contentDescription="切换播放模式";stateDescription=if(drill)"复读" else "原句";this[ModeRollPositionKey]=roll.value},contentAlignment=Alignment.Center) {
         Canvas(Modifier.fillMaxWidth().height(windowHeight).clipToBounds().graphicsLayer {scaleX=pressure.value;scaleY=pressure.value}) {
             val position=roll.value
             val base=kotlin.math.floor(position).toInt()
@@ -673,18 +647,11 @@ private fun formatSpeed(speed: Float): String = when {
 }
 @Composable private fun WaitCaption(model: PracticeModel,p: PlaybackUi) {
     val reduced=LocalReduced.current
-    val echo=model.echoPhase
-    val visible=echo!=EchoPhase.IDLE||(p.running&&p.waiting&&(p.prompting||model.shadow))
-    val highlight=echo!=EchoPhase.IDLE||(p.running&&p.waiting&&p.prompting)
+    val visible=p.running&&p.waiting&&(p.prompting||model.shadow)
+    val highlight=p.running&&p.waiting&&p.prompting
     Box(Modifier.height(20.dp),contentAlignment=Alignment.BottomCenter) {
         androidx.compose.animation.AnimatedVisibility(visible,enter=if(reduced)EnterTransition.None else fadeIn(tween(160)),exit=if(reduced)ExitTransition.None else fadeOut(tween(120))) {
-            val text=when {
-                echo==EchoPhase.RECORDING->"录音中 · 再点麦克风立即对比原声"
-                echo==EchoPhase.PLAYING_ORIGINAL->"原声对比 · 原音…"
-                echo==EchoPhase.PLAYING_USER->"原声对比 · 你的跟读…"
-                p.prompting->"先试着说出英文 · %.1f 秒".format(model.liveWaitSeconds)
-                else->"跟读 · %.1f 秒".format(model.liveWaitSeconds)
-            }
+            val text=if(p.prompting)"先试着说出英文 · %.1f 秒".format(model.liveWaitSeconds) else "跟读 · %.1f 秒".format(model.liveWaitSeconds)
             Text(text,fontSize=11.sp,color=if(highlight)Accent else Muted)
         }
     }
@@ -699,11 +666,12 @@ private fun formatSpeed(speed: Float): String = when {
     // Navigation closes transient choices; returning never resurrects an open tray.
     LaunchedEffect(interactive,home){loopExpanded=false}
     androidx.activity.compose.BackHandler(enabled=loopExpanded&&interactive){loopExpanded=false}
-    Column(modifier.widthIn(max=360.dp).drawWithCache {
-        val edge=28.dp.toPx();val top=-24.dp.toPx()
-        val brush=Brush.verticalGradient(0f to Color.Transparent,.4f to backdrop,1f to backdrop,startY=top,endY=size.height)
-        onDrawBehind {drawRect(brush,topLeft=Offset(-edge,top),size=Size(size.width+edge*2,size.height-top))}
-    },horizontalAlignment=Alignment.CenterHorizontally) {
+    Box(modifier.fillMaxWidth().drawWithCache {
+        val top=-28.dp.toPx()
+        val brush=Brush.verticalGradient(0f to Color.Transparent,.3f to backdrop,1f to backdrop,startY=top,endY=size.height)
+        onDrawBehind {drawRect(brush,topLeft=Offset(0f,top),size=Size(size.width,size.height-top))}
+    }.padding(horizontal=16.dp).padding(bottom=16.dp),contentAlignment=Alignment.BottomCenter) {
+    Column(Modifier.widthIn(max=360.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         // Choices grow upwards from the dock, leaving the transport under the finger.
         // This opaque tray adds no filtered pixels to the glass surface below.
         AnimatedVisibility(loopExpanded&&interactive,
@@ -724,8 +692,9 @@ private fun formatSpeed(speed: Float): String = when {
                 }
             }
         }
-        // Reserve the caption slot so each Drill gap cannot lift/drop the dock.
+        // Reserve the caption slot so each repeat gap cannot lift/drop the dock.
         WaitCaption(model,p)
+    }
     }
 }
 @Composable private fun SettingsSheet(model: PracticeModel,systemContrast: Boolean,sheet: SheetState,measure: (Float)->Unit,dismiss: ()->Unit,generalOnly: Boolean=false) {
@@ -739,17 +708,14 @@ private fun formatSpeed(speed: Float): String = when {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom=14.dp).size(28.dp,3.dp).clip(RoundedCornerShape(2.dp)).background(Muted.copy(alpha=.3f)))
             Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically){Text(if(generalOnly)"设置" else "练习设置",fontSize=17.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f));GlyphButton("关闭设置","close",close,edge=Alignment.CenterEnd)}
             if(!generalOnly) {
-            if(model.drill) {
-                RepeatSetting(model)
-                Setting("跳过短叹词",model.skipTrivialDrill,model::updateSkipTrivialDrill)
-            }
+            if(model.drill)RepeatSetting(model)
             SpeedSetting(model)
-            ReadingModeSetting(model)
             Setting("留白跟读",model.shadow,model::updateShadow)
             if(model.shadow){Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 listOf(1f,1.5f,2f).forEach {factor->Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if(model.gap==factor)Tint else Color.Transparent)
                     .selectable(model.gap==factor,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateGap(factor)}).heightIn(min=48.dp).padding(12.dp),contentAlignment=Alignment.Center){Text("${factor}×",fontSize=13.sp,color=if(model.gap==factor)Accent else Muted)}
             }}}
+            Setting("发音提示",model.cues,model::updateCues)
             Text("长按上一句／下一句可切换课程",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=8.dp,bottom=4.dp))
             Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={moreExpanded=!moreExpanded}).testTag("more-settings").semantics {stateDescription=if(moreExpanded)"已展开" else "已收起"},verticalAlignment=Alignment.CenterVertically) {
                 Text("更多设置",fontSize=15.sp,modifier=Modifier.weight(1f));Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=moreRotation.value})
@@ -757,7 +723,7 @@ private fun formatSpeed(speed: Float): String = when {
             }
             AnimatedVisibility(generalOnly||moreExpanded,enter=if(LocalReduced.current)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(120)),exit=if(LocalReduced.current)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))) {
                 Column(Modifier.testTag("inline-preferences")) {
-                    Setting("发音提示",model.cues,model::updateCues)
+                    if(generalOnly)Setting("发音提示",model.cues,model::updateCues)
                     AppearanceSetting(model,systemContrast)
                     CloudStudySetting(model)
                 }
@@ -773,54 +739,16 @@ private fun formatSpeed(speed: Float): String = when {
     }
 }
 @Composable private fun SpeedSetting(model: PracticeModel) {
-    var expanded by rememberSaveable {mutableStateOf(false)}
-    val reduced=LocalReduced.current
-    val chevron=animateFloatAsState(if(expanded)90f else 0f,if(reduced)snap() else spring(1f,600f),label="speed-chevron")
-    Column {
-        Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={expanded=!expanded}).testTag("speed-setting")
-            .semantics {stateDescription="${formatSpeed(model.speed)} 倍速"},verticalAlignment=Alignment.CenterVertically) {
-            Text("播放倍速",fontSize=15.sp,modifier=Modifier.weight(1f))
-            Text("${formatSpeed(model.speed)}×",fontSize=14.sp,color=if(model.speed!=1f)Accent else Muted,modifier=Modifier.padding(end=6.dp))
-            Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=chevron.value})
-        }
-        AnimatedVisibility(expanded,enter=if(reduced)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(120)),exit=if(reduced)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))) {
-            Row(Modifier.fillMaxWidth().padding(bottom=8.dp).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                listOf(.65f,.8f,1f).forEach {rate->
-                    val chosen=kotlin.math.abs(model.speed-rate)<.01f
-                    Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if(chosen)Tint else Color.Transparent)
-                        .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateSpeed(rate);expanded=false})
-                        .testTag("speed-${formatSpeed(rate)}"),contentAlignment=Alignment.Center) {
-                        Text("${formatSpeed(rate)}×",fontSize=14.sp,color=if(chosen)Accent else Muted)
-                    }
-                }
-            }
-        }
-    }
-}
-@Composable private fun ReadingModeSetting(model: PracticeModel) {
-    var expanded by rememberSaveable {mutableStateOf(false)}
-    val reduced=LocalReduced.current
-    val chevron=animateFloatAsState(if(expanded)90f else 0f,if(reduced)snap() else spring(1f,600f),label="reading-mode-chevron")
-    Column {
-        Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={expanded=!expanded}).testTag("reading-mode-setting")
-            .semantics {stateDescription=model.readingMode.label},verticalAlignment=Alignment.CenterVertically) {
-            Text("练习显示",fontSize=15.sp,modifier=Modifier.weight(1f))
-            Text(model.readingMode.label,fontSize=13.sp,color=if(model.readingMode!=ReadingMode.TEXT)Accent else Muted,modifier=Modifier.padding(end=6.dp))
-            Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=chevron.value})
-        }
-        AnimatedVisibility(expanded,enter=if(reduced)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(120)),exit=if(reduced)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))) {
-            Row(Modifier.fillMaxWidth().padding(bottom=8.dp).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                ReadingMode.entries.forEach {mode->
-                    val chosen=model.readingMode==mode
-                    Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if(chosen)Tint else Color.Transparent)
-                        .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateReadingMode(mode);expanded=false})
-                        .testTag("setting-mode-${mode.name}"),contentAlignment=Alignment.Center) {
-                        Text(mode.label,fontSize=13.sp,color=if(chosen)Accent else Muted)
-                    }
+    Column(Modifier.padding(top=4.dp,bottom=6.dp).testTag("speed-setting")) {
+        Text("播放倍速",fontSize=15.sp,modifier=Modifier.padding(bottom=8.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            listOf(.65f,.8f,1f).forEach {rate->
+                val chosen=kotlin.math.abs(model.speed-rate)<.01f
+                Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if(chosen)Tint else Backdrop)
+                    .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={model.updateSpeed(rate)})
+                    .testTag("speed-${formatSpeed(rate)}"),contentAlignment=Alignment.Center) {
+                    Text("${formatSpeed(rate)}×",fontSize=14.sp,fontWeight=if(chosen)FontWeight.Medium else FontWeight.Normal,color=if(chosen)Accent else Muted)
                 }
             }
         }
@@ -958,49 +886,6 @@ private fun formatSpeed(speed: Float): String = when {
     }
 }
 
-@Composable private fun EchoMicButton(model: PracticeModel,interactive: Boolean) {
-    val context=LocalContext.current
-    val phase=model.echoPhase
-    val accent=Accent;val muted=Muted
-    val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {granted->
-        if(granted)model.toggleVoiceEcho() else model.notify("需要麦克风权限才能对比跟读发音",true)
-    }
-    val onTap: ()->Unit={
-        if(phase!=EchoPhase.IDLE)model.toggleVoiceEcho()
-        else if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)model.toggleVoiceEcho()
-        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-    }
-    val desc=when(phase){
-        EchoPhase.RECORDING->"停止录音并对比原声"
-        EchoPhase.PLAYING_ORIGINAL,EchoPhase.PLAYING_USER->"停止跟读对比"
-        EchoPhase.IDLE->"录音对比原声"
-    }
-    Box(Modifier.width(44.dp).heightIn(min=48.dp).testTag("voice-echo")
-        .then(if(interactive)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=onTap) else Modifier)
-        .semantics {contentDescription=desc;stateDescription=phase.name},contentAlignment=Alignment.Center) {
-        val color=if(phase==EchoPhase.IDLE)muted else accent
-        Box(Modifier.size(16.dp).drawWithCache {
-            val w=size.width;val h=size.height;val stroke=Stroke(1.5.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
-            onDrawBehind {
-                when(phase){
-                    EchoPhase.RECORDING->drawRoundRect(color,Offset(w*.22f,h*.22f),Size(w*.56f,h*.56f),androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
-                    EchoPhase.PLAYING_ORIGINAL,EchoPhase.PLAYING_USER->{
-                        listOf(.38f,.78f,.54f).forEachIndexed {i,bar->
-                            val x=w*(.22f+.28f*i)
-                            drawLine(color,Offset(x,h*(1f-bar)/2f),Offset(x,h*(1f+bar)/2f),1.7.dp.toPx(),StrokeCap.Round)
-                        }
-                    }
-                    EchoPhase.IDLE->{
-                        drawRoundRect(color,Offset(w*.33f,h*.1f),Size(w*.34f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.17f),style=stroke)
-                        drawArc(color,0f,180f,false,Offset(w*.18f,h*.28f),Size(w*.64f,h*.48f),style=stroke)
-                        drawLine(color,Offset(w*.5f,h*.76f),Offset(w*.5f,h*.92f),1.5.dp.toPx(),StrokeCap.Round)
-                    }
-                }
-            }
-        })
-    }
-}
-
 @Composable private fun TransportHeader(model: PracticeModel,interactive: Boolean,home: Boolean,expanded: Boolean,toggleLoop: ()->Unit) {
     val reduced=LocalReduced.current
     val chevron=animateFloatAsState(if(expanded)180f else 0f,if(reduced)snap() else spring(1f,520f),label="loop-chevron")
@@ -1012,7 +897,6 @@ private fun formatSpeed(speed: Float): String = when {
             }
             if(home)Text("›",fontSize=16.sp,color=Muted,modifier=Modifier.padding(horizontal=6.dp))
         }
-        if(!home)EchoMicButton(model,interactive)
         if(model.speed!=1f) {
             Box(Modifier.heightIn(min=48.dp).padding(horizontal=4.dp).testTag("speed-indicator")
                 .then(if(interactive)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={
@@ -1023,12 +907,22 @@ private fun formatSpeed(speed: Float): String = when {
                 Text("${formatSpeed(model.speed)}×",fontSize=11.sp,fontWeight=FontWeight.Medium,color=Accent)
             }
         }
-        Box(Modifier.width(48.dp).heightIn(min=48.dp).testTag("translation-quick")
-            .then(if(interactive)Modifier.toggleable(model.translation,role=Role.Switch,interactionSource=remember {MutableInteractionSource()},indication=null,onValueChange=model::updateTranslation) else Modifier)
-            .semantics {contentDescription="中文翻译";stateDescription=if(model.translation)"开启" else "关闭"}) {
-            // Keep label vertically centered with neighboring controls; pin indicator line below.
-            Text("中文",fontSize=11.sp,color=if(model.translation)Accent else Muted,modifier=Modifier.align(Alignment.Center))
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom=11.dp).size(12.dp,1.dp).background(if(model.translation)Accent else Color.Transparent))
+        if(!home) {
+            Box(Modifier.width(48.dp).heightIn(min=48.dp).testTag("reflex-quick")
+                .then(if(interactive)Modifier.toggleable(model.reflex,role=Role.Switch,interactionSource=remember {MutableInteractionSource()},indication=null,onValueChange=model::updateReflex) else Modifier)
+                .semantics {contentDescription="反射模式";stateDescription=if(model.reflex)"开启" else "关闭"}) {
+                Text("反射",fontSize=11.sp,color=if(model.reflex)Accent else Muted,modifier=Modifier.align(Alignment.Center))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom=11.dp).size(12.dp,1.dp).background(if(model.reflex)Accent else Color.Transparent))
+            }
+        }
+        if(home||!model.reflex) {
+            Box(Modifier.width(48.dp).heightIn(min=48.dp).testTag("translation-quick")
+                .then(if(interactive)Modifier.toggleable(model.translation,role=Role.Switch,interactionSource=remember {MutableInteractionSource()},indication=null,onValueChange=model::updateTranslation) else Modifier)
+                .semantics {contentDescription="中文翻译";stateDescription=if(model.translation)"开启" else "关闭"}) {
+                // Keep label vertically centered with neighboring controls; pin indicator line below.
+                Text("中文",fontSize=11.sp,color=if(model.translation)Accent else Muted,modifier=Modifier.align(Alignment.Center))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom=11.dp).size(12.dp,1.dp).background(if(model.translation)Accent else Color.Transparent))
+            }
         }
         Row(Modifier.width(74.dp).heightIn(min=48.dp).testTag("loop-setting")
             .then(if(interactive)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=toggleLoop) else Modifier)

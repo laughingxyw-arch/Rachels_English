@@ -479,8 +479,9 @@ class NativePracticeTest {
    repeat(30){rule.mainClock.advanceTimeByFrame()}
    assertFalse(model.playback.waiting)
    assertEquals("Crossing a sentence must not prepare a new audio file",load,model.audioLoadCount)
-   assertEquals(firstHeight,rule.onNodeWithTag("sentence-0").fetchSemanticsNode().boundsInRoot.height,.5f)
-   assertEquals(secondHeight,rule.onNodeWithTag("sentence-1").fetchSemanticsNode().boundsInRoot.height,.5f)
+   if(lesson.groups[0].cues.isNotEmpty()){
+    assertTrue("Inactive sentence must collapse cues without leaving blank height",rule.onNodeWithTag("sentence-0").fetchSemanticsNode().boundsInRoot.height<firstHeight-.5f)
+   }
    val target=model.mediaDurationMs/2
    rule.runOnUiThread {model.seekMedia(target)}
    rule.waitUntil(5000){model.playback.paused&&kotlin.math.abs(model.mediaPositionMs-target)<50}
@@ -1121,26 +1122,22 @@ class NativePracticeTest {
   val model=(rule.activity.application as PracticeApplication).model
   try {
    rule.onNodeWithTag("quick-continue").assertIsDisplayed()
-   rule.onNodeWithTag("quick-phrasebook").assertIsDisplayed()
-   // Verify home length filter chips.
-   if(model.courses.size>=6){
-    rule.onNodeWithTag("course-filter-1").performClick()
-    rule.onAllNodesWithTag("course-HIMYM010402").assertCountEquals(0)
-    rule.onNodeWithTag("course-filter-0").performClick()
-   }
+   // Empty phrasebook stays hidden until the user saves a sentence.
+   rule.onAllNodesWithTag("quick-phrasebook").assertCountEquals(0)
    showCourse("epfQlb_Tgco");rule.onNodeWithTag("course-epfQlb_Tgco").performClick()
    rule.waitUntil(15000){model.readingLesson?.course?.id=="epfQlb_Tgco"}
    rule.waitForIdle()
-   // Verify Transport controls span symmetrically under the header and echo mic exists on reading screen.
+   // Verify Transport controls span symmetrically under the header and reflex quick toggle sits in header.
    val dock=rule.onNodeWithTag("player-surface",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    val prev=rule.onNodeWithContentDescription("上一句").fetchSemanticsNode().boundsInRoot
    val more=rule.onNodeWithContentDescription("练习设置").fetchSemanticsNode().boundsInRoot
    assertEquals("Control row must stay horizontally symmetric inside dock",prev.left-dock.left,dock.right-more.right,4f)
-   rule.onNodeWithTag("voice-echo").assertIsDisplayed()
-   // Test speed adjustment and indicator cycling.
+   rule.onNodeWithTag("reflex-quick").assertIsDisplayed()
+   rule.onAllNodesWithTag("voice-echo").assertCountEquals(0)
+   rule.onAllNodesWithTag("reading-mode-bar").assertCountEquals(0)
+   // Test flat one-tap speed adjustment and indicator cycling.
    rule.onNodeWithContentDescription("练习设置").performClick()
-   rule.onNodeWithTag("speed-setting").performClick()
-   rule.onNodeWithTag("speed-0.65").performClick()
+   rule.onNodeWithTag("speed-0.65").assertIsDisplayed().performClick()
    rule.runOnIdle {assertEquals(.65f,model.speed,.01f)}
    rule.onNodeWithContentDescription("关闭设置").performClick()
    rule.onNodeWithTag("speed-indicator").assertIsDisplayed().performClick()
@@ -1148,31 +1145,37 @@ class NativePracticeTest {
    rule.onNodeWithTag("speed-indicator").performClick()
    rule.runOnIdle {assertEquals(1f,model.speed,.01f)}
    rule.onAllNodesWithTag("speed-indicator").assertCountEquals(0)
-   // Test 3-state reading modes (Blind & Reflex think-first prompt + peek).
-   rule.onNodeWithTag("reading-mode-BLIND").performClick()
-   rule.runOnIdle {assertEquals(ReadingMode.BLIND,model.readingMode)}
+   // Test Reflex quick toggle, manual peek, and automatic answer reveal when audio starts.
+   rule.onNodeWithTag("reflex-quick").performClick()
+   rule.runOnIdle {assertTrue(model.reflex)}
+   rule.onAllNodesWithTag("translation-quick").assertCountEquals(0)
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.onNodeWithTag("peek-0").assertIsDisplayed().performClick()
-   rule.onNodeWithText("收起原文").assertIsDisplayed()
-   rule.onNodeWithTag("reading-mode-REFLEX").performClick()
-   rule.runOnIdle {assertEquals(ReadingMode.REFLEX,model.readingMode)}
-   rule.onNodeWithTag("peek-0").assertIsDisplayed()
+   rule.onNodeWithTag("reflex-answer-0",useUnmergedTree=true).assertIsDisplayed()
+   rule.onNodeWithTag("peek-0").performClick()
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.mainClock.autoAdvance=false
    rule.runOnUiThread {model.start(0)}
    rule.waitUntil(3000){model.playback.running&&model.playback.prompting&&model.playback.waiting}
+   rule.mainClock.advanceTimeBy(32)
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.waitUntil(8000){model.playback.running&&!model.playback.prompting&&model.playback.progress>.05f}
    rule.runOnUiThread {model.pause()}
-   rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
+   rule.mainClock.advanceTimeBy(300);rule.mainClock.autoAdvance=true
+   rule.waitForIdle()
+   rule.onNodeWithTag("reflex-answer-0",useUnmergedTree=true).assertIsDisplayed()
    screenshot("lesson-reflex-mode")
-   rule.onNodeWithTag("reading-mode-TEXT").performClick()
-   rule.runOnIdle {assertEquals(ReadingMode.TEXT,model.readingMode)}
-   // Bookmark sentence 0, return home, verify phrasebook opens and plays.
+   rule.onNodeWithTag("reflex-quick").performClick()
+   rule.runOnIdle {assertFalse(model.reflex)}
+   rule.onNodeWithTag("translation-quick").assertIsDisplayed()
+   // Bookmark active sentence 0, return home, verify phrasebook appears and plays.
    rule.onNodeWithTag("save-0").performClick()
    rule.runOnIdle {assertTrue(model.isSaved("epfQlb_Tgco",0))}
    rule.onNodeWithTag("dialogue-list").performScrollToIndex(0)
    rule.onNodeWithContentDescription("返回课程").performClick()
    rule.waitUntil(5000){model.readingLesson==null}
    rule.onNodeWithTag("library").performScrollToIndex(0)
-   rule.onNodeWithTag("quick-phrasebook").assertTextContains("1 句收藏").performClick()
+   rule.onNodeWithTag("quick-phrasebook").assertTextContains("1 句").performClick()
    rule.waitUntil(15000){model.readingLesson?.course?.id==PHRASEBOOK_COURSE_ID}
    rule.waitUntil(10000){rule.onAllNodesWithTag("sentence-0").fetchSemanticsNodes().isNotEmpty()}
    rule.waitForIdle()
@@ -1183,10 +1186,19 @@ class NativePracticeTest {
    rule.runOnUiThread {model.pause()}
    rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
    screenshot("phrasebook-lesson")
+   // Return home and verify quick-continue opens and auto-plays in one tap.
+   rule.runOnUiThread {model.back()}
+   rule.waitUntil(5000){model.readingLesson==null}
+   rule.onNodeWithTag("library").performScrollToIndex(0)
+   rule.mainClock.autoAdvance=false
+   rule.onNodeWithTag("quick-continue").performClick()
+   rule.waitUntil(15000){model.readingLesson?.course?.id=="epfQlb_Tgco"&&model.playback.running&&!model.playback.paused}
+   rule.runOnUiThread {model.pause()}
+   rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
   } finally {
    rule.mainClock.autoAdvance=true
    rule.runOnUiThread {
-    model.updateSpeed(1f);model.updateReadingMode(ReadingMode.TEXT);model.updateSkipTrivialDrill(false)
+    model.updateSpeed(1f);model.updateReadingMode(ReadingMode.TEXT)
     if(model.isSaved("epfQlb_Tgco",0))model.toggleSave("epfQlb_Tgco",0)
     model.back()
    }

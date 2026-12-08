@@ -62,7 +62,7 @@ private class PracticeSessionPlayer(private val model: PracticeModel,private val
             playlist=if(data==null||duration<=0)emptyList() else {
                 val text=data.lesson.groups[p.selected].phrases.joinToString(" "){it.text}
                 val metadata=MediaMetadata.Builder().setTitle(text)
-                    .setArtist("${data.course.title} · ${if(model.drill)"Drill · ${model.repeatCount}×" else "原句"}")
+                    .setArtist("${data.course.title} · ${if(model.drill)"复读 · ${model.repeatCount}×" else "原句"}")
                     .setAlbumTitle(data.course.title)
                     .setArtworkData(model.mediaArtwork,MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
                 // One system track represents one complete task. Clip/repeat changes
