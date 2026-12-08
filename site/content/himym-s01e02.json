@@ -20,7 +20,10 @@
             "So, what do we think of Ted?"
           ],
           "zh": "那么，你觉得泰德怎么样？",
-          "cues": [],
+          "cues": [
+            "what do → 弱读连成 whadda",
+            "think of → of 弱读成 -a"
+          ],
           "start": 0.0,
           "end": 2.075,
           "phrases": [
@@ -29,7 +32,8 @@
               "start": 0.0,
               "end": 2.075
             }
-          ]
+          ],
+          "spoken": "So, whadda we think-a Ted?"
         },
         {
           "parts": [
@@ -74,7 +78,10 @@
             "Comes on a little strong."
           ],
           "zh": "他有点太热情、太主动了。（come on strong 指示好过于主动，让人感到压力。）",
-          "cues": [],
+          "cues": [
+            "Comes on → 连读成 comes-on",
+            "little → t 变闪音成 liddle"
+          ],
           "start": 11.41,
           "end": 12.5305,
           "phrases": [
@@ -83,7 +90,8 @@
               "start": 11.41,
               "end": 12.5305
             }
-          ]
+          ],
+          "spoken": "Comes-on a liddle strong."
         },
         {
           "parts": [
@@ -106,7 +114,9 @@
             "But that's part of his charm."
           ],
           "zh": "但这正是他的魅力之一。",
-          "cues": [],
+          "cues": [
+            "part of his → t 闪音 + his 省 h，三词连读成 pard-uv-is"
+          ],
           "start": 15.455,
           "end": 17.0725,
           "phrases": [
@@ -115,7 +125,8 @@
               "start": 15.455,
               "end": 17.0725
             }
-          ]
+          ],
+          "spoken": "Bu' that's pard-uv-is charm."
         },
         {
           "parts": [
@@ -123,7 +134,10 @@
             "He's just looking for something a little bit more serious than I am."
           ],
           "zh": "当然，他很体贴，也很有魅力。只是他想要的关系比我现在想要的更认真一点。",
-          "cues": [],
+          "cues": [
+            "looking for → lookin' fer",
+            "little bit → liddle bi'（t 收住）"
+          ],
           "start": 17.255,
           "end": 22.575,
           "phrases": [
@@ -137,7 +151,8 @@
               "start": 19.7187,
               "end": 22.575
             }
-          ]
+          ],
+          "spoken": "… lookin' fer somethin' a liddle bi' more serious than I am."
         },
         {
           "parts": [
@@ -247,7 +262,10 @@
             "But you don't get there unless you play the game."
           ],
           "zh": "我本想直接跳到结局，从此幸福地生活在一起。但不先玩这场游戏，就到不了那一步。",
-          "cues": [],
+          "cues": [
+            "wanted to → 弱化成 wanned ta",
+            "get there → t 收住不爆破"
+          ],
           "start": 43.655,
           "end": 48.5349,
           "phrases": [
@@ -261,14 +279,18 @@
               "start": 46.30905,
               "end": 48.5349
             }
-          ]
+          ],
+          "spoken": "I wanned ta skip ta the end … bu' ya don't ge' there …"
         },
         {
           "parts": [
             "So, are you gonna ask her out?"
           ],
           "zh": "所以，你要约她出去吗？",
-          "cues": [],
+          "cues": [
+            "are you → 极轻缩成 ya",
+            "ask her → h 省掉连读成 ask-er"
+          ],
           "start": 48.9451,
           "end": 50.1055,
           "phrases": [
@@ -277,7 +299,8 @@
               "start": 48.9451,
               "end": 50.1055
             }
-          ]
+          ],
+          "spoken": "So, ya gonna ask-er out?"
         },
         {
           "parts": [
@@ -306,7 +329,10 @@
             "So how do I ask her out without asking her out?"
           ],
           "zh": "那怎么才能不显得在约她，又把她约出来呢？",
-          "cues": [],
+          "cues": [
+            "how do → 弱读 howda；ask her → ask-er",
+            "without asking → t 闪音连读成 withoud-askin'"
+          ],
           "start": 55.615,
           "end": 59.0689,
           "phrases": [
@@ -315,7 +341,8 @@
               "start": 55.615,
               "end": 59.0689
             }
-          ]
+          ],
+          "spoken": "So howda I ask-er out withoud-askin' her out?"
         },
         {
           "parts": [
@@ -339,7 +366,10 @@
             "I invite her to our party next Friday."
           ],
           "zh": "有了，我不约她出去，我请她参加我们下周五的派对。",
-          "cues": [],
+          "cues": [
+            "got it → t 闪音成 god-it",
+            "ask her / invite her → h 省掉连读"
+          ],
           "start": 65.455,
           "end": 71.1135,
           "phrases": [
@@ -353,7 +383,8 @@
               "start": 67.8573,
               "end": 71.1135
             }
-          ]
+          ],
+          "spoken": "I god-it. I don't ask-er out. I invide-er …"
         },
         {
           "parts": [
@@ -393,7 +424,10 @@
             "like inviting a hundred people over just to mack on one girl."
           ],
           "zh": "是啊，为了勾搭一个姑娘，把一百个人请来，多随意啊。（mack on 是美式俚语，指搭讪、勾搭。）",
-          "cues": [],
+          "cues": [
+            "just to → t 吞音弱读成 jus' ta",
+            "mack on → 连读成 mack-on"
+          ],
           "start": 75.375,
           "end": 79.415,
           "phrases": [
@@ -407,7 +441,8 @@
               "start": 76.6706,
               "end": 79.415
             }
-          ]
+          ],
+          "spoken": "… inviding a hundred people-over jus' ta mack-on one girl."
         },
         {
           "parts": [
@@ -446,7 +481,9 @@
             "All right, so call her up."
           ],
           "zh": "那好，给她打电话吧。",
-          "cues": [],
+          "cues": [
+            "call her up → h 省略，三词连成 call-er up"
+          ],
           "start": 86.435,
           "end": 88.315,
           "phrases": [
@@ -455,14 +492,18 @@
               "start": 86.435,
               "end": 88.315
             }
-          ]
+          ],
+          "spoken": "All righ', so call-er up."
         },
         {
           "parts": [
             "No, calling's not casual. I just gotta bump into her somewhere."
           ],
           "zh": "不，打电话就不随意了，我得在什么地方碰巧遇见她。",
-          "cues": [],
+          "cues": [
+            "just gotta → t 吞音连成 jus' godda",
+            "into her → h 省略连成 into-er"
+          ],
           "start": 88.5106,
           "end": 91.8119,
           "phrases": [
@@ -471,7 +512,8 @@
               "start": 88.5106,
               "end": 91.8119
             }
-          ]
+          ],
+          "spoken": "… I jus' godda bump-into-er somewhere."
         },
         {
           "parts": [
@@ -576,7 +618,10 @@
             "Kind of makes wearing other stuff seem wrong. Like my shirt."
           ],
           "zh": "感觉再穿别的东西就不太对了，比如这件上衣。",
-          "cues": [],
+          "cues": [
+            "Kind of → 美音口语缩读成 kinda",
+            "wearing → -ing 弱成 wearin'"
+          ],
           "start": 122.9565,
           "end": 127.5715,
           "phrases": [
@@ -585,14 +630,18 @@
               "start": 122.9565,
               "end": 127.5715
             }
-          ]
+          ],
+          "spoken": "Kinda makes wearin' other stuff seem wrong."
         },
         {
           "parts": [
             "Kind of don't wanna wear my shirt anymore. Or my underwear."
           ],
           "zh": "有点不想穿上衣了，还有内裤。",
-          "cues": [],
+          "cues": [
+            "Kind of → kinda",
+            "shirt anymore → t 变闪音连读"
+          ],
           "start": 128.5755,
           "end": 134.0532,
           "phrases": [
@@ -601,7 +650,8 @@
               "start": 128.5755,
               "end": 134.0532
             }
-          ]
+          ],
+          "spoken": "Kinda don't wanna wear my shird-anymore."
         },
         {
           "parts": [
@@ -828,7 +878,9 @@
             "Robin! Wow, what are the odds?"
           ],
           "zh": "罗宾！哇，这也太巧了吧？（what are the odds 常用来感叹巧合，不一定是在问概率。）",
-          "cues": [],
+          "cues": [
+            "what are → t 变闪音缩读成 whadder"
+          ],
           "start": 181.3927,
           "end": 184.1291,
           "phrases": [
@@ -837,14 +889,18 @@
               "start": 181.3927,
               "end": 184.1291
             }
-          ]
+          ],
+          "spoken": "Robin! Wow, whadder the odds?"
         },
         {
           "parts": [
             "What are you doing here?"
           ],
           "zh": "你怎么在这里？",
-          "cues": [],
+          "cues": [
+            "What are you → 连读压缩成 whaddaya",
+            "doing → 弱成 doin'"
+          ],
           "start": 184.215,
           "end": 185.115,
           "phrases": [
@@ -853,7 +909,8 @@
               "start": 184.215,
               "end": 185.115
             }
-          ]
+          ],
+          "spoken": "Whaddaya doin' here?"
         },
         {
           "parts": [
@@ -914,7 +971,10 @@
             "Yeah, kid stuck in a crane machine. How sweet of you to call it news."
           ],
           "zh": "对，小孩卡在抓娃娃机里。你还肯管这叫新闻，真体贴。",
-          "cues": [],
+          "cues": [
+            "stuck in a → 连读成 stuck-inna",
+            "sweet of you to → 弱连成 sweed-a ya ta"
+          ],
           "start": 196.855,
           "end": 200.5499,
           "phrases": [
@@ -923,7 +983,8 @@
               "start": 196.855,
               "end": 200.5499
             }
-          ]
+          ],
+          "spoken": "… stuck-inna crane machine. How sweed-a ya ta call-it news."
         },
         {
           "parts": [
@@ -931,7 +992,10 @@
             "You just had to have that toy, didn't you?"
           ],
           "zh": "哇，小孩钻进抓娃娃机里。你非要拿到那个玩具，是不是？",
-          "cues": [],
+          "cues": [
+            "had to → 缩成 hadda",
+            "didn't you → 连读成 didn'tcha"
+          ],
           "start": 200.935,
           "end": 205.315,
           "phrases": [
@@ -945,7 +1009,8 @@
               "start": 203.27605,
               "end": 205.315
             }
-          ]
+          ],
+          "spoken": "… kidd-inna crane machine. Ya jus' hadda have tha' toy, didn'tcha?"
         },
         {
           "parts": [
@@ -1001,7 +1066,10 @@
             "if you feel like swinging by. But, you know, whatever."
           ],
           "zh": "我们下周五有个派对，你要是愿意可以过来坐坐。不过，随意啦。（swing by 指顺便来一下、短暂拜访。）",
-          "cues": [],
+          "cues": [
+            "party / whatever → t 变闪音",
+            "next Friday → t 吞音"
+          ],
           "start": 212.746,
           "end": 217.4483,
           "phrases": [
@@ -1015,7 +1083,8 @@
               "start": 214.1924,
               "end": 217.4483
             }
-          ]
+          ],
+          "spoken": "… havin' a pardy nex' Friday … swingin' by … whadever."
         },
         {
           "parts": [
@@ -1141,7 +1210,10 @@
             "We're throwing a party in two hours. Okay, bye."
           ],
           "zh": "那你和莉莉最好穿上衣服，我们两小时后要办派对。好了，拜拜。",
-          "cues": [],
+          "cues": [
+            "might / put → t 收住不爆破",
+            "clothes on → 连读成 clothes-on；party → pardy"
+          ],
           "start": 244.705,
           "end": 250.4,
           "phrases": [
@@ -1155,7 +1227,8 @@
               "start": 247.73715,
               "end": 250.4
             }
-          ]
+          ],
+          "spoken": "… you 'n' Lily migh' wanna pu' some clothes-on. We're throwin' a pardy in two hours."
         }
       ],
       "artwork": {
@@ -1189,7 +1262,10 @@
             "So, Gatsby, what are you gonna do when Robin shows up?"
           ],
           "zh": "那么，盖茨比，罗宾来了之后你打算怎么办？",
-          "cues": [],
+          "cues": [
+            "what are you → 连读压缩成 whaddaya",
+            "shows up → 连读成 shows-up"
+          ],
           "start": 0.0,
           "end": 2.725,
           "phrases": [
@@ -1198,14 +1274,18 @@
               "start": 0.0,
               "end": 2.725
             }
-          ]
+          ],
+          "spoken": "So, Gatsby, whaddaya gonna do when Robin shows-up?"
         },
         {
           "parts": [
             "Okay, I got it all planned out."
           ],
           "zh": "我都计划好了。",
-          "cues": [],
+          "cues": [
+            "got it all → 两次 t 闪音三词连成 god-id-all",
+            "planned out → 连读成 planned-out"
+          ],
           "start": 2.8459,
           "end": 5.0665,
           "phrases": [
@@ -1214,7 +1294,8 @@
               "start": 2.8459,
               "end": 5.0665
             }
-          ]
+          ],
+          "spoken": "Okay, I god-id-all planned-out."
         },
         {
           "parts": [
@@ -1266,7 +1347,10 @@
             "and I casually give her one of these: Hey, what's up?"
           ],
           "zh": "罗宾走过来，我随意地招呼一句：嗨，怎么样？",
-          "cues": [],
+          "cues": [
+            "give her → h 省掉连成 give-er",
+            "one of → of 弱读成 -a"
+          ],
           "start": 17.745,
           "end": 23.265,
           "phrases": [
@@ -1280,7 +1364,8 @@
               "start": 19.3658,
               "end": 23.265
             }
-          ]
+          ],
+          "spoken": "… give-er one-a these: Hey, what's-up?"
         },
         {
           "parts": [
@@ -1304,7 +1389,10 @@
             "and I casually return to my conversation."
           ],
           "zh": "然后我说，别客气，就当自己家，再随意地接着跟别人聊天。",
-          "cues": [],
+          "cues": [
+            "at home → t 闪音 + h 极轻，连成 ad-home",
+            "to → 弱读成 ta"
+          ],
           "start": 27.655,
           "end": 33.595,
           "phrases": [
@@ -1318,7 +1406,8 @@
               "start": 31.05925,
               "end": 33.595
             }
-          ]
+          ],
+          "spoken": "… make yerself ad-home … return ta my conversation."
         },
         {
           "parts": [
@@ -1379,7 +1468,10 @@
             "Get her up to the roof, and the roof takes care of the rest."
           ],
           "zh": "把她带上屋顶，剩下的交给屋顶就好了。",
-          "cues": [],
+          "cues": [
+            "Get her → t 闪音 + h 省掉成 gedder",
+            "care of → of 弱读成 -a"
+          ],
           "start": 50.235,
           "end": 52.9295,
           "phrases": [
@@ -1388,7 +1480,8 @@
               "start": 50.235,
               "end": 52.9295
             }
-          ]
+          ],
+          "spoken": "Gedder up ta the roof, 'n' the roof takes care-a the rest."
         },
         {
           "parts": [
@@ -1427,7 +1520,10 @@
             "You can't not fall in love on that roof."
           ],
           "zh": "在那个屋顶上，想不坠入爱河都难。（can’t not + 动词表示无法不……、忍不住……。）",
-          "cues": [],
+          "cues": [
+            "can't not / that roof → 尾音 t 均收住不爆破",
+            "fall in → 连读成 fall-in"
+          ],
           "start": 58.445,
           "end": 60.495,
           "phrases": [
@@ -1436,14 +1532,17 @@
               "start": 58.445,
               "end": 60.495
             }
-          ]
+          ],
+          "spoken": "Ya can' no' fall-in love on tha' roof."
         },
         {
           "parts": [
             "We do it up there sometimes."
           ],
           "zh": "我们有时也在上面做。",
-          "cues": [],
+          "cues": [
+            "do it up → t 闪音连成 do-id-up"
+          ],
           "start": 62.065,
           "end": 63.7368,
           "phrases": [
@@ -1452,7 +1551,8 @@
               "start": 62.065,
               "end": 63.7368
             }
-          ]
+          ],
+          "spoken": "We do-id-up there sometimes."
         },
         {
           "parts": [
@@ -1509,7 +1609,10 @@
             "Crazy monkey style. That's not the plan."
           ],
           "zh": "把你搭讪的那个漂亮姑娘带上屋顶，跟她来场狂野的性爱。这可不是我的计划。",
-          "cues": [],
+          "cues": [
+            "chatting up → t 闪音连读成 chadding-up",
+            "with her → h 省掉连成 with-er"
+          ],
           "start": 71.465,
           "end": 76.7503,
           "phrases": [
@@ -1528,7 +1631,8 @@
               "start": 74.92355,
               "end": 76.7503
             }
-          ]
+          ],
+          "spoken": "… chadding-up, take her up ta the roof 'n' have sex with-er."
         },
         {
           "parts": [
@@ -1536,7 +1640,9 @@
             "I mean, look at her. Ted, look at her. She's smoking!"
           ],
           "zh": "那就该改成这个计划。看看她啊，泰德，她多性感！（smoking 形容人时可指性感、迷人。）",
-          "cues": [],
+          "cues": [
+            "look at her → t 闪音 + h 省略连读成 look-adder"
+          ],
           "start": 76.8305,
           "end": 81.0948,
           "phrases": [
@@ -1550,7 +1656,8 @@
               "start": 78.13685,
               "end": 81.0948
             }
-          ]
+          ],
+          "spoken": "… look-adder. Ted, look-adder. She's smokin'!"
         },
         {
           "parts": [
@@ -1590,7 +1697,10 @@
             "there's always a girl who has no idea whose party she's at."
           ],
           "zh": "有条规律：纽约的每场派对上，总有个姑娘根本不知道是谁办的派对。",
-          "cues": [],
+          "cues": [
+            "party → t 闪音成 pardy",
+            "who has → h 极轻连成 who-as"
+          ],
           "start": 88.1809,
           "end": 92.485,
           "phrases": [
@@ -1604,7 +1714,8 @@
               "start": 89.8873,
               "end": 92.485
             }
-          ]
+          ],
+          "spoken": "… New York pardy, there's always a girl who-as no idea whose pardy she's-at."
         },
         {
           "parts": [
@@ -1676,7 +1787,10 @@
             "I like to call: Have you met Ted?"
           ],
           "zh": "锁定目标！现在该玩我所谓的那个小游戏了：你认识泰德吗？",
-          "cues": [],
+          "cues": [
+            "Target acquired → t 闪音连读；like to → like ta",
+            "met Ted → 双 t 合并"
+          ],
           "start": 107.7982,
           "end": 112.9795,
           "phrases": [
@@ -1690,7 +1804,8 @@
               "start": 111.0568,
               "end": 112.9795
             }
-          ]
+          ],
+          "spoken": "Targed-acquired! … play a liddle game I like ta call: Have ya me' Ted?"
         },
         {
           "parts": [
@@ -1745,7 +1860,10 @@
             "Do you know anyone at this party?"
           ],
           "zh": "这派对上你有认识的人吗？",
-          "cues": [],
+          "cues": [
+            "Do you → 弱读缩成 d'ya",
+            "party → t 闪音成 pardy"
+          ],
           "start": 119.365,
           "end": 120.9928,
           "phrases": [
@@ -1754,7 +1872,8 @@
               "start": 119.365,
               "end": 120.9928
             }
-          ]
+          ],
+          "spoken": "D'ya know anyone at this pardy?"
         },
         {
           "parts": [
@@ -1841,7 +1960,10 @@
             "Excuse me. Can I show you the roof? It's magical up there."
           ],
           "zh": "打扰一下，我带你去看看屋顶？上面可神奇了。",
-          "cues": [],
+          "cues": [
+            "Excuse → 吞首音成 'Scuse",
+            "Can I → 弱读连成 c'n-I"
+          ],
           "start": 134.6674,
           "end": 138.0709,
           "phrases": [
@@ -1850,7 +1972,8 @@
               "start": 134.6674,
               "end": 138.0709
             }
-          ]
+          ],
+          "spoken": "'Scuse me. C'n-I show ya the roof? It's magical-up there."
         },
         {
           "parts": [
@@ -1985,7 +2108,10 @@
             "No, no, no, not right away. Gotta seem casual."
           ],
           "zh": "不，不能马上接，得显得随意点。",
-          "cues": [],
+          "cues": [
+            "right away → t 闪音连读成 righd-away",
+            "Gotta → t 闪音成 godda"
+          ],
           "start": 165.82,
           "end": 167.8448,
           "phrases": [
@@ -1994,7 +2120,8 @@
               "start": 165.82,
               "end": 167.8448
             }
-          ]
+          ],
+          "spoken": "… no' righd-away. Godda seem casual."
         },
         {
           "parts": [
@@ -2082,7 +2209,10 @@
             "But they finally got that kid out of the crane machine."
           ],
           "zh": "对，我工作脱不开身。不过，他们总算把那小孩从抓娃娃机里弄出来了。",
-          "cues": [],
+          "cues": [
+            "got stuck / got that → t 收住不爆破",
+            "kid out of → 缩连成 kidd-oudda"
+          ],
           "start": 181.365,
           "end": 185.1627,
           "phrases": [
@@ -2096,14 +2226,18 @@
               "start": 182.65455,
               "end": 185.1627
             }
-          ]
+          ],
+          "spoken": "… go' stuck-at work. … go' tha' kidd-oudda the crane machine."
         },
         {
           "parts": [
             "Did he get to keep the purple giraffe?"
           ],
           "zh": "那个紫色长颈鹿最后归他了吗？",
-          "cues": [],
+          "cues": [
+            "Did he → h 省掉连成 did-ee",
+            "get to → t 闪音弱读成 gedda"
+          ],
           "start": 185.185,
           "end": 186.8849,
           "phrases": [
@@ -2112,7 +2246,8 @@
               "start": 185.185,
               "end": 186.8849
             }
-          ]
+          ],
+          "spoken": "Did-ee gedda keep the purple giraffe?"
         },
         {
           "parts": [
@@ -2121,7 +2256,10 @@
             "and little kids have small bladders."
           ],
           "zh": "对，他们让他把所有玩具都带走了。他在里面待太久，小孩子又憋不住尿。",
-          "cues": [],
+          "cues": [
+            "let him → t 闪音 + h 省掉成 ledd-im",
+            "little → liddle"
+          ],
           "start": 186.985,
           "end": 192.4584,
           "phrases": [
@@ -2140,7 +2278,8 @@
               "start": 190.963,
               "end": 192.4584
             }
-          ]
+          ],
+          "spoken": "Yeah, they ledd-im keep all the toys. … 'n' liddle kids have small bladders."
         },
         {
           "parts": [
@@ -2228,7 +2367,10 @@
             "I got a paper to write! I know. I'm sorry. It's terrible."
           ],
           "zh": "兄弟，你这是要整死我吗？我还得写论文呢！我知道，对不起，太糟糕了。",
-          "cues": [],
+          "cues": [
+            "What are you doing to → whaddaya doin' ta",
+            "got a → t 闪音连成 godda"
+          ],
           "start": 215.0993,
           "end": 218.8182,
           "phrases": [
@@ -2242,7 +2384,8 @@
               "start": 216.5297,
               "end": 218.8182
             }
-          ]
+          ],
+          "spoken": "Whaddaya doin' ta me, man? I godda paper ta write!"
         },
         {
           "parts": [
