@@ -1149,20 +1149,21 @@ class NativePracticeTest {
    rule.onNodeWithTag("reflex-quick").performClick()
    rule.runOnIdle {assertTrue(model.reflex)}
    rule.onAllNodesWithTag("translation-quick").assertCountEquals(0)
-   rule.onAllNodesWithTag("reflex-answer-0").assertCountEquals(0)
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.onNodeWithTag("peek-0").assertIsDisplayed().performClick()
-   rule.onNodeWithTag("reflex-answer-0").assertIsDisplayed()
+   rule.onNodeWithTag("reflex-answer-0",useUnmergedTree=true).assertIsDisplayed()
    rule.onNodeWithTag("peek-0").performClick()
-   rule.onAllNodesWithTag("reflex-answer-0").assertCountEquals(0)
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.mainClock.autoAdvance=false
    rule.runOnUiThread {model.start(0)}
    rule.waitUntil(3000){model.playback.running&&model.playback.prompting&&model.playback.waiting}
    rule.mainClock.advanceTimeBy(32)
-   rule.onAllNodesWithTag("reflex-answer-0").assertCountEquals(0)
+   rule.onAllNodesWithTag("reflex-answer-0",useUnmergedTree=true).assertCountEquals(0)
    rule.waitUntil(8000){model.playback.running&&!model.playback.prompting&&model.playback.progress>.05f}
    rule.runOnUiThread {model.pause()}
    rule.mainClock.advanceTimeBy(300);rule.mainClock.autoAdvance=true
-   rule.onNodeWithTag("reflex-answer-0").assertIsDisplayed()
+   rule.waitForIdle()
+   rule.onNodeWithTag("reflex-answer-0",useUnmergedTree=true).assertIsDisplayed()
    screenshot("lesson-reflex-mode")
    rule.onNodeWithTag("reflex-quick").performClick()
    rule.runOnIdle {assertFalse(model.reflex)}
