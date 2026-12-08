@@ -43,4 +43,18 @@ class PracticeQueueTest {
   }
  }
  @Test fun cachePathsCannotEscape(){listOf("../x","/x","https://x","a\\b","a/../../b").forEach {assertFalse(safePath(it))};assertTrue(safePath("audio/course/g01.wav"))}
+ @Test fun trivialDrillSkipSkipsShortInterjectionsUnlessExplicitlySelected(){
+  val s0=Sentence(0,"g0.wav",0.0,.08,2.4,listOf(Phrase("How come nobody told me?",0.0,2.2)),"怎么没人告诉我？",emptyList())
+  val s1=Sentence(1,"g1.wav",2.5,.08,0.8,listOf(Phrase("Uh-huh.",2.5,3.1)),"嗯哼。",emptyList())
+  val s2=Sentence(2,"g2.wav",3.5,.08,2.1,listOf(Phrase("Self-respect is overrated.",3.5,5.4)),"自尊被看得太重了。",emptyList())
+  val mixed=Lesson(listOf(s0,s1,s2),listOf(
+   DrillBlock(0,"g0.wav",2.4,0.0,.08,true,3),
+   DrillBlock(1,"g1.wav",0.8,2.5,.08,true,3),
+   DrillBlock(2,"g2.wav",2.1,3.5,.08,true,3)))
+  assertTrue(isTrivialDrillSentence(s1))
+  assertFalse(isTrivialDrillSentence(s0))
+  assertEquals(listOf(0,2),practiceQueue(mixed,0,drill=true,all=true,repeats=2,skipFillers=true).map {it.group}.distinct())
+  assertEquals(listOf(1,2),practiceQueue(mixed,1,drill=true,all=true,repeats=2,skipFillers=true).map {it.group}.distinct())
+  assertEquals(listOf(0,1,2),practiceQueue(mixed,0,drill=true,all=true,repeats=2,skipFillers=false).map {it.group}.distinct())
+ }
 }

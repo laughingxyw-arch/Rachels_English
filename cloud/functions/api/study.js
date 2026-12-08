@@ -11,7 +11,7 @@ export function validate(body) {
  if(!body || !/^[a-f0-9]{32}$/.test(body.device) || !Array.isArray(body.rows) || body.rows.length>100) throw Error('Invalid data');
  const keys=new Set();
  for(const r of body.rows){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||new Date(r.day+'T00:00:00Z').toISOString().slice(0,10)!==r.day || !/^[\w-]{11}$/.test(r.course))throw Error('Invalid row');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||new Date(r.day+'T00:00:00Z').toISOString().slice(0,10)!==r.day || !/^[\w-]{3,32}$/.test(r.course))throw Error('Invalid row');
   for(const k of ['audioMs','shadowMs'])if(!Number.isSafeInteger(r[k])||r[k]<0||r[k]>86400000)throw Error('Invalid duration');
   const key=r.day+'|'+r.course;if(keys.has(key))throw Error('Duplicate row');keys.add(key);
  }

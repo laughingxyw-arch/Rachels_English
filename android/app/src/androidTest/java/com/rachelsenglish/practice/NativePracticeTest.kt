@@ -1119,14 +1119,21 @@ class NativePracticeTest {
   try {
    rule.onNodeWithTag("quick-continue").assertIsDisplayed()
    rule.onNodeWithTag("quick-phrasebook").assertIsDisplayed()
+   // Verify home length filter chips.
+   if(model.courses.size>=6){
+    rule.onNodeWithTag("course-filter-1").performClick()
+    rule.onAllNodesWithTag("course-HIMYM010402").assertCountEquals(0)
+    rule.onNodeWithTag("course-filter-0").performClick()
+   }
    showCourse("epfQlb_Tgco");rule.onNodeWithTag("course-epfQlb_Tgco").performClick()
    rule.waitUntil(15000){model.readingLesson?.course?.id=="epfQlb_Tgco"}
    rule.waitForIdle()
-   // Verify Transport controls span symmetrically under the header.
+   // Verify Transport controls span symmetrically under the header and echo mic exists on reading screen.
    val dock=rule.onNodeWithTag("player-surface",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    val prev=rule.onNodeWithContentDescription("上一句").fetchSemanticsNode().boundsInRoot
    val more=rule.onNodeWithContentDescription("练习设置").fetchSemanticsNode().boundsInRoot
    assertEquals("Control row must stay horizontally symmetric inside dock",prev.left-dock.left,dock.right-more.right,4f)
+   rule.onNodeWithTag("voice-echo").assertIsDisplayed()
    // Test speed adjustment and indicator cycling.
    rule.onNodeWithContentDescription("练习设置").performClick()
    rule.onNodeWithTag("speed-setting").performClick()
@@ -1138,7 +1145,7 @@ class NativePracticeTest {
    rule.onNodeWithTag("speed-indicator").performClick()
    rule.runOnIdle {assertEquals(1f,model.speed,.01f)}
    rule.onAllNodesWithTag("speed-indicator").assertCountEquals(0)
-   // Test 3-state reading modes (Blind & Reflex + peek).
+   // Test 3-state reading modes (Blind & Reflex think-first prompt + peek).
    rule.onNodeWithTag("reading-mode-BLIND").performClick()
    rule.runOnIdle {assertEquals(ReadingMode.BLIND,model.readingMode)}
    rule.onNodeWithTag("peek-0").assertIsDisplayed().performClick()
@@ -1146,6 +1153,12 @@ class NativePracticeTest {
    rule.onNodeWithTag("reading-mode-REFLEX").performClick()
    rule.runOnIdle {assertEquals(ReadingMode.REFLEX,model.readingMode)}
    rule.onNodeWithTag("peek-0").assertIsDisplayed()
+   rule.mainClock.autoAdvance=false
+   rule.runOnUiThread {model.start(0)}
+   rule.waitUntil(3000){model.playback.running&&model.playback.prompting&&model.playback.waiting}
+   rule.waitUntil(8000){model.playback.running&&!model.playback.prompting&&model.playback.progress>.05f}
+   rule.runOnUiThread {model.pause()}
+   rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
    screenshot("lesson-reflex-mode")
    rule.onNodeWithTag("reading-mode-TEXT").performClick()
    rule.runOnIdle {assertEquals(ReadingMode.TEXT,model.readingMode)}
@@ -1166,7 +1179,7 @@ class NativePracticeTest {
   } finally {
    rule.mainClock.autoAdvance=true
    rule.runOnUiThread {
-    model.updateSpeed(1f);model.updateReadingMode(ReadingMode.TEXT)
+    model.updateSpeed(1f);model.updateReadingMode(ReadingMode.TEXT);model.updateSkipTrivialDrill(false)
     if(model.isSaved("epfQlb_Tgco",0))model.toggleSave("epfQlb_Tgco",0)
     model.back()
    }

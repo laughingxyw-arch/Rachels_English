@@ -79,9 +79,30 @@ data class Lesson(val groups: List<Sentence>, val drill: List<DrillBlock>,val co
 fun safePath(path: String)=path.isNotEmpty()&&!path.startsWith('/')&&!path.contains("..")&&!path.contains('\\')&&!path.contains(':')
 data class Clip(val group: Int, val file: String, val duration: Double, val sourceStart: Double,
     val lead: Double, val whole: Boolean, val repeat: Int=1, val total: Int=1)
-fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3): List<Clip> =
-    if(drill) lesson.drill.filter { if(all) it.group>=selected else it.group==selected }.flatMap { b ->
-        (1..repeats.coerceIn(2,5)).map { Clip(b.group,b.audioFile,b.duration,b.sourceStart,b.lead,b.whole,it,repeats.coerceIn(2,5)) }
+private val TRIVIAL_DRILL_PHRASES = setOf(
+    "hi", "hey", "hello", "yeah", "yes", "no", "nope", "uh-huh", "uh huh", "uh-oh", "uh oh",
+    "hmm", "mm", "mm-hmm", "okay", "ok", "oh", "ah", "huh", "clear", "thanks", "thank you",
+    "bye", "bye-bye", "goodbye", "good-bye", "wow", "whoa", "sure", "right", "really", "what"
+)
+
+fun isTrivialDrillSentence(sentence: Sentence): Boolean {
+    if (sentence.duration > 1.75) return false
+    val normalized = sentence.phrases.joinToString(" ") { it.text }
+        .lowercase()
+        .replace(Regex("[^a-z\\s-]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    return normalized.isNotEmpty() && normalized in TRIVIAL_DRILL_PHRASES
+}
+
+fun practiceQueue(lesson: Lesson, selected: Int, drill: Boolean, all: Boolean, repeats: Int=3, skipFillers: Boolean=false): List<Clip> =
+    if(drill) {
+        val trivialIds = if (all && skipFillers) {
+            lesson.groups.filter { it.id != selected && isTrivialDrillSentence(it) }.map { it.id }.toSet()
+        } else emptySet()
+        lesson.drill.filter { (if(all) it.group>=selected else it.group==selected) && it.group !in trivialIds }.flatMap { b ->
+            (1..repeats.coerceIn(2,5)).map { Clip(b.group,b.audioFile,b.duration,b.sourceStart,b.lead,b.whole,it,repeats.coerceIn(2,5)) }
+        }
     } else lesson.groups.filter { if(all) it.id>=selected else it.id==selected }.map { Clip(it.id,it.audioFile,it.duration,it.start,it.lead,true) }
 
 enum class PracticeLoop(val label: String) { OFF("关闭"), SENTENCE("单句"), LESSON("整集"), ALL_COURSES("全部课程") }

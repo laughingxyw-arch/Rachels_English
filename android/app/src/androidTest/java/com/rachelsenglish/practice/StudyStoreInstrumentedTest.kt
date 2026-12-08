@@ -25,8 +25,10 @@ class StudyStoreInstrumentedTest {
    val secondChunk=SavedChunk("epfQlb_Tgco",0,2000L)
    store.saveChunk(firstChunk);store.saveChunk(secondChunk)
    assertEquals(listOf(secondChunk,firstChunk),store.readSavedChunks())
-   store.removeChunk(secondChunk.courseId,secondChunk.sentenceId)
+   store.removeChunk(secondChunk.courseId,secondChunk.sentenceId,deletedAt=3000L)
    assertEquals(listOf(firstChunk),store.readSavedChunks())
+   assertEquals(2,store.readAllSavedChunks().size)
+   assertEquals(3000L,store.readAllSavedChunks().first {it.courseId==secondChunk.courseId}.deletedAt)
   }finally{store.close();target.deleteDatabase("sync-test-study-v1.db")}
  }
 }

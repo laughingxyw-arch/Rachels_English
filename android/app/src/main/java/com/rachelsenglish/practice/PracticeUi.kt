@@ -1,10 +1,15 @@
 @file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.rachelsenglish.practice
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -273,7 +278,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
 }
 @Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,query: String,changeQuery: (String)->Unit,records: ()->Unit) {
     val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
-    val courses=remember(model.courses,query){model.courses.filter { "${it.title} ${it.label}".contains(query,true) }}
+    var courseFilter by rememberSaveable {mutableIntStateOf(0)}
+    val courses=remember(model.courses,query,courseFilter){
+        model.courses.filter {c->
+            val matchesQuery="${c.title} ${c.label}".contains(query,true)
+            val matchesFilter=when(courseFilter){1->c.count<=15;2->c.count>15;else->true}
+            matchesQuery&&matchesFilter
+        }
+    }
     val today=remember {java.time.LocalDate.now()}
     val overview=remember(model,model.studyRevision,today){studyOverview(model.studySnapshot(),today)}
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
@@ -361,7 +373,20 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }
                     }
                 }
-                if(model.courses.size>=6) OutlinedTextField(query,changeQuery,singleLine=true,placeholder={Text("查找课程")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),shape=RoundedCornerShape(16.dp))
+                if(model.courses.size>=6) {
+                    OutlinedTextField(query,changeQuery,singleLine=true,placeholder={Text("查找课程")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),shape=RoundedCornerShape(16.dp))
+                    Row(Modifier.fillMaxWidth().padding(top=10.dp).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        listOf("全部","短精听","剧集长段").forEachIndexed {idx,label->
+                            val chosen=courseFilter==idx
+                            Box(Modifier.weight(1f).heightIn(min=36.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if(chosen)Tint else Surface)
+                                .selectable(chosen,interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.RadioButton,onClick={courseFilter=idx})
+                                .testTag("course-filter-$idx"),contentAlignment=Alignment.Center) {
+                                Text(label,fontSize=12.sp,fontWeight=if(chosen)FontWeight.Medium else FontWeight.Normal,color=if(chosen)Accent else Muted)
+                            }
+                        }
+                    }
+                }
             }
         }
         items(courses,key={it.id}) {course ->
@@ -646,11 +671,21 @@ private fun formatSpeed(speed: Float): String = when {
         onDrawBehind {drawRect(brush,size=androidx.compose.ui.geometry.Size(size.width*progress.value,size.height))}
     })
 }
-@Composable private fun WaitCaption(model: PracticeModel,waiting: Boolean) {
+@Composable private fun WaitCaption(model: PracticeModel,p: PlaybackUi) {
     val reduced=LocalReduced.current
+    val echo=model.echoPhase
+    val visible=echo!=EchoPhase.IDLE||(p.running&&p.waiting&&(p.prompting||model.shadow))
+    val highlight=echo!=EchoPhase.IDLE||(p.running&&p.waiting&&p.prompting)
     Box(Modifier.height(20.dp),contentAlignment=Alignment.BottomCenter) {
-        androidx.compose.animation.AnimatedVisibility(waiting,enter=if(reduced)EnterTransition.None else fadeIn(tween(160)),exit=if(reduced)ExitTransition.None else fadeOut(tween(120))) {
-            Text("跟读 · %.1f 秒".format(model.liveWaitSeconds),fontSize=11.sp,color=Muted)
+        androidx.compose.animation.AnimatedVisibility(visible,enter=if(reduced)EnterTransition.None else fadeIn(tween(160)),exit=if(reduced)ExitTransition.None else fadeOut(tween(120))) {
+            val text=when {
+                echo==EchoPhase.RECORDING->"录音中 · 再点麦克风立即对比原声"
+                echo==EchoPhase.PLAYING_ORIGINAL->"原声对比 · 原音…"
+                echo==EchoPhase.PLAYING_USER->"原声对比 · 你的跟读…"
+                p.prompting->"先试着说出英文 · %.1f 秒".format(model.liveWaitSeconds)
+                else->"跟读 · %.1f 秒".format(model.liveWaitSeconds)
+            }
+            Text(text,fontSize=11.sp,color=if(highlight)Accent else Muted)
         }
     }
 }
@@ -690,7 +725,7 @@ private fun formatSpeed(speed: Float): String = when {
             }
         }
         // Reserve the caption slot so each Drill gap cannot lift/drop the dock.
-        WaitCaption(model,p.running&&p.waiting&&model.shadow)
+        WaitCaption(model,p)
     }
 }
 @Composable private fun SettingsSheet(model: PracticeModel,systemContrast: Boolean,sheet: SheetState,measure: (Float)->Unit,dismiss: ()->Unit,generalOnly: Boolean=false) {
@@ -704,7 +739,10 @@ private fun formatSpeed(speed: Float): String = when {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom=14.dp).size(28.dp,3.dp).clip(RoundedCornerShape(2.dp)).background(Muted.copy(alpha=.3f)))
             Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically){Text(if(generalOnly)"设置" else "练习设置",fontSize=17.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f));GlyphButton("关闭设置","close",close,edge=Alignment.CenterEnd)}
             if(!generalOnly) {
-            if(model.drill) RepeatSetting(model)
+            if(model.drill) {
+                RepeatSetting(model)
+                Setting("跳过短叹词",model.skipTrivialDrill,model::updateSkipTrivialDrill)
+            }
             SpeedSetting(model)
             ReadingModeSetting(model)
             Setting("留白跟读",model.shadow,model::updateShadow)
@@ -920,6 +958,49 @@ private fun formatSpeed(speed: Float): String = when {
     }
 }
 
+@Composable private fun EchoMicButton(model: PracticeModel,interactive: Boolean) {
+    val context=LocalContext.current
+    val phase=model.echoPhase
+    val accent=Accent;val muted=Muted
+    val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {granted->
+        if(granted)model.toggleVoiceEcho() else model.notify("需要麦克风权限才能对比跟读发音",true)
+    }
+    val onTap: ()->Unit={
+        if(phase!=EchoPhase.IDLE)model.toggleVoiceEcho()
+        else if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)model.toggleVoiceEcho()
+        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    val desc=when(phase){
+        EchoPhase.RECORDING->"停止录音并对比原声"
+        EchoPhase.PLAYING_ORIGINAL,EchoPhase.PLAYING_USER->"停止跟读对比"
+        EchoPhase.IDLE->"录音对比原声"
+    }
+    Box(Modifier.width(44.dp).heightIn(min=48.dp).testTag("voice-echo")
+        .then(if(interactive)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=onTap) else Modifier)
+        .semantics {contentDescription=desc;stateDescription=phase.name},contentAlignment=Alignment.Center) {
+        val color=if(phase==EchoPhase.IDLE)muted else accent
+        Box(Modifier.size(16.dp).drawWithCache {
+            val w=size.width;val h=size.height;val stroke=Stroke(1.5.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
+            onDrawBehind {
+                when(phase){
+                    EchoPhase.RECORDING->drawRoundRect(color,Offset(w*.22f,h*.22f),Size(w*.56f,h*.56f),androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                    EchoPhase.PLAYING_ORIGINAL,EchoPhase.PLAYING_USER->{
+                        listOf(.38f,.78f,.54f).forEachIndexed {i,bar->
+                            val x=w*(.22f+.28f*i)
+                            drawLine(color,Offset(x,h*(1f-bar)/2f),Offset(x,h*(1f+bar)/2f),1.7.dp.toPx(),StrokeCap.Round)
+                        }
+                    }
+                    EchoPhase.IDLE->{
+                        drawRoundRect(color,Offset(w*.33f,h*.1f),Size(w*.34f,h*.5f),androidx.compose.ui.geometry.CornerRadius(w*.17f),style=stroke)
+                        drawArc(color,0f,180f,false,Offset(w*.18f,h*.28f),Size(w*.64f,h*.48f),style=stroke)
+                        drawLine(color,Offset(w*.5f,h*.76f),Offset(w*.5f,h*.92f),1.5.dp.toPx(),StrokeCap.Round)
+                    }
+                }
+            }
+        })
+    }
+}
+
 @Composable private fun TransportHeader(model: PracticeModel,interactive: Boolean,home: Boolean,expanded: Boolean,toggleLoop: ()->Unit) {
     val reduced=LocalReduced.current
     val chevron=animateFloatAsState(if(expanded)180f else 0f,if(reduced)snap() else spring(1f,520f),label="loop-chevron")
@@ -931,6 +1012,7 @@ private fun formatSpeed(speed: Float): String = when {
             }
             if(home)Text("›",fontSize=16.sp,color=Muted,modifier=Modifier.padding(horizontal=6.dp))
         }
+        if(!home)EchoMicButton(model,interactive)
         if(model.speed!=1f) {
             Box(Modifier.heightIn(min=48.dp).padding(horizontal=4.dp).testTag("speed-indicator")
                 .then(if(interactive)Modifier.clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={

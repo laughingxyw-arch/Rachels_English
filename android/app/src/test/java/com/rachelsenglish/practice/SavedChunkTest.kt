@@ -53,4 +53,22 @@ class SavedChunkTest {
         assertEquals(1, open2.lesson.groups.size)
         assertEquals(4, saved.size)
     }
+
+    @Test fun mergeSavedChunksUsesLastWriteWinsTombstones() {
+        val local = listOf(
+            SavedChunk("HIMYM010102", 4, savedAt = 1000L, deletedAt = 0L),
+            SavedChunk("epfQlb_Tgco", 0, savedAt = 500L, deletedAt = 2500L)
+        )
+        val remote = listOf(
+            SavedChunk("HIMYM010102", 4, savedAt = 1000L, deletedAt = 2000L),
+            SavedChunk("epfQlb_Tgco", 0, savedAt = 3000L, deletedAt = 0L),
+            SavedChunk("4dXbgvm4_7g", 2, savedAt = 1500L, deletedAt = 0L)
+        )
+        val merged = mergeSavedChunks(local, remote)
+        assertEquals(3, merged.size)
+        val byKey = merged.associateBy { it.courseId to it.sentenceId }
+        assertFalse("Deleted remotely later must stay deleted", byKey["HIMYM010102" to 4]!!.active)
+        assertTrue("Re-saved remotely later must become active", byKey["epfQlb_Tgco" to 0]!!.active)
+        assertTrue("Remote-only chunk must be preserved", byKey["4dXbgvm4_7g" to 2]!!.active)
+    }
 }

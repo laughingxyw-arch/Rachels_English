@@ -2,20 +2,41 @@ package com.rachelsenglish.practice
 
 import android.net.Uri
 
-data class SavedChunk(val courseId: String, val sentenceId: Int, val savedAt: Long)
+data class SavedChunk(val courseId: String, val sentenceId: Int, val savedAt: Long, val deletedAt: Long = 0L) {
+    val active: Boolean get() = savedAt > deletedAt
+}
+
+/** Last-write-wins merge across devices using monotonic savedAt / deletedAt timestamps. */
+fun mergeSavedChunks(local: List<SavedChunk>, remote: List<SavedChunk>): List<SavedChunk> {
+    val merged = linkedMapOf<Pair<String, Int>, SavedChunk>()
+    fun ingest(item: SavedChunk) {
+        val key = item.courseId to item.sentenceId
+        val prev = merged[key]
+        merged[key] = if (prev == null) item else SavedChunk(
+            courseId = item.courseId,
+            sentenceId = item.sentenceId,
+            savedAt = maxOf(prev.savedAt, item.savedAt),
+            deletedAt = maxOf(prev.deletedAt, item.deletedAt)
+        )
+    }
+    remote.forEach(::ingest)
+    local.forEach(::ingest)
+    return merged.values.sortedByDescending { it.savedAt }
+}
 
 fun buildPhrasebookLesson(
     saved: List<SavedChunk>,
     loaded: Map<String, OpenLesson>,
     resolveAudio: (OpenLesson, String) -> Uri
 ): OpenLesson? {
-    if (saved.isEmpty()) return null
+    val activeSaved = saved.filter { it.active }
+    if (activeSaved.isEmpty()) return null
     val sentences = mutableListOf<Sentence>()
     val drillBlocks = mutableListOf<DrillBlock>()
     val audioUris = mutableMapOf<String, Uri>()
     var totalSeconds = 0.0
 
-    for (chunk in saved) {
+    for (chunk in activeSaved) {
         val open = loaded[chunk.courseId] ?: continue
         val original = open.lesson.groups.getOrNull(chunk.sentenceId) ?: continue
         val newId = sentences.size
