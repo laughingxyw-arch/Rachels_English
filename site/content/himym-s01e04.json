@@ -68,7 +68,9 @@
             "This is crazy. I haven't talked to her in, like, three years."
           ],
           "zh": "真不可思议，我差不多三年没跟她说过话了。",
-          "cues": [],
+          "cues": [
+            "talked to her → 缩连成 talk' ta-er"
+          ],
           "start": 10.005,
           "end": 12.405,
           "phrases": [
@@ -77,7 +79,8 @@
               "start": 10.005,
               "end": 12.405
             }
-          ]
+          ],
+          "spoken": "… I haven' talk' ta-er in, like, three years."
         },
         {
           "parts": [
@@ -164,7 +167,10 @@
             "Why would Natalie hang up on you? I don't know."
           ],
           "zh": "娜塔莉为什么挂你电话？我不知道。",
-          "cues": [],
+          "cues": [
+            "hang up → 连读 hang-up",
+            "I don't know → 口语缩读成 I dunno"
+          ],
           "start": 32.585,
           "end": 35.875,
           "phrases": [
@@ -173,14 +179,18 @@
               "start": 32.585,
               "end": 35.875
             }
-          ]
+          ],
+          "spoken": "Why would Nad-alie hang-up on ya? I dunno."
         },
         {
           "parts": [
             "Did you sleep with her sister? No."
           ],
           "zh": "你跟她姐姐或妹妹上过床？没有。",
-          "cues": [],
+          "cues": [
+            "Did you → 连读成 didja",
+            "with her → h 省掉连成 with-er"
+          ],
           "start": 35.995,
           "end": 37.995,
           "phrases": [
@@ -189,7 +199,8 @@
               "start": 35.995,
               "end": 37.995
             }
-          ]
+          ],
+          "spoken": "Didja sleep with-er sister?"
         },
         {
           "parts": [
@@ -212,7 +223,10 @@
             "Well, you must have done something. Why did you guys break up?"
           ],
           "zh": "你肯定做了什么。你们为什么分手？",
-          "cues": [],
+          "cues": [
+            "must have → 缩读成 musta",
+            "Why did you → 压缩连读成 why'dja"
+          ],
           "start": 43.365,
           "end": 46.735,
           "phrases": [
@@ -221,7 +235,8 @@
               "start": 43.365,
               "end": 46.735
             }
-          ]
+          ],
+          "spoken": "Well, ya musta done somethin'. Why'dja guys break-up?"
         },
         {
           "parts": [
@@ -260,7 +275,10 @@
             "And her birthday might've been coming up."
           ],
           "zh": "而且，她的生日可能也快到了。",
-          "cues": [],
+          "cues": [
+            "And her → 连读成 an'-er",
+            "might've → 弱读成 mighda"
+          ],
           "start": 51.245,
           "end": 53.515,
           "phrases": [
@@ -269,7 +287,8 @@
               "start": 51.245,
               "end": 53.515
             }
-          ]
+          ],
+          "spoken": "An'-er birthday mighda been comin'-up."
         },
         {
           "parts": [
@@ -293,7 +312,10 @@
             "for a girl I was just about to break up with."
           ],
           "zh": "好吧，我不想给一个马上就要分手的姑娘，准备一份男朋友规格的礼物。（boyfriend-level 指与正式男友身份相称的。）",
-          "cues": [],
+          "cues": [
+            "want to get a → wanna gedda",
+            "just about to → jus'-abou' ta"
+          ],
           "start": 55.4118,
           "end": 59.215,
           "phrases": [
@@ -307,14 +329,18 @@
               "start": 57.44895,
               "end": 59.215
             }
-          ]
+          ],
+          "spoken": "… didn' wanna gedda boyfriend-level gift fer a girl I was jus'-abou' ta break-up with."
         },
         {
           "parts": [
             "So you dumped her right before her birthday?"
           ],
           "zh": "所以你就在她生日前甩了她？",
-          "cues": [],
+          "cues": [
+            "dumped her → h 省掉连成 dump't-er",
+            "right before → t 收住不爆破"
+          ],
           "start": 59.315,
           "end": 61.6834,
           "phrases": [
@@ -323,7 +349,8 @@
               "start": 59.315,
               "end": 61.6834
             }
-          ]
+          ],
+          "spoken": "So ya dump't-er righ' before-er birthday?"
         },
         {
           "parts": [
@@ -394,7 +421,10 @@
             "Well, did she cry her eyes out? I don't know."
           ],
           "zh": "那她是不是哭得很惨？我不知道。（cry one’s eyes out 指哭得很厉害。）",
-          "cues": [],
+          "cues": [
+            "cry her → h 省掉连读；eyes out → 连读",
+            "I don't know → I dunno"
+          ],
           "start": 80.975,
           "end": 83.915,
           "phrases": [
@@ -403,7 +433,8 @@
               "start": 80.975,
               "end": 83.915
             }
-          ]
+          ],
+          "spoken": "… cry-er eyes-out? I dunno."
         },
         {
           "parts": [
@@ -459,7 +490,10 @@
             "so maybe we should just call it a day."
           ],
           "zh": "只是我最近实在太忙了，所以也许我们就到此为止吧。（call it a day 原指结束当天的工作，这里指结束关系。）",
-          "cues": [],
+          "cues": [
+            "right now → t 收住不爆破",
+            "call it a → t 闪音三词连成 call-idda"
+          ],
           "start": 101.295,
           "end": 107.065,
           "phrases": [
@@ -473,7 +507,8 @@
               "start": 103.589,
               "end": 107.065
             }
-          ]
+          ],
+          "spoken": "… righ' now … call-idda day."
         },
         {
           "parts": [
@@ -664,7 +699,10 @@
             "No, that was a big mistake, Ted. You should've done it in person."
           ],
           "zh": "不，泰德，那是个大错误。你应该当面说。",
-          "cues": [],
+          "cues": [
+            "should've → 口语缩成 shoulda",
+            "done it in → t 闪音三词连成 done-id-in"
+          ],
           "start": 147.525,
           "end": 150.5407,
           "phrases": [
@@ -673,7 +711,8 @@
               "start": 147.525,
               "end": 150.5407
             }
-          ]
+          ],
+          "spoken": "… Ya shoulda done-id-in person."
         },
         {
           "parts": [
@@ -713,7 +752,10 @@
             "I just... I didn't want to see her cry."
           ],
           "zh": "好吧，那样做既幼稚又愚蠢。我只是……不想看她哭。",
-          "cues": [],
+          "cues": [
+            "didn't want to → didn' wanna",
+            "see her → h 省掉连成 see-er"
+          ],
           "start": 155.845,
           "end": 159.8849,
           "phrases": [
@@ -727,7 +769,8 @@
               "start": 157.789,
               "end": 159.8849
             }
-          ]
+          ],
+          "spoken": "… I didn' wanna see-er cry."
         },
         {
           "parts": [
@@ -750,7 +793,10 @@
             "You just didn't have the sack to face those tears."
           ],
           "zh": "你只不过没胆量面对她的眼泪。（have the sack to … 是粗俗口语，指有胆量去做……。）",
-          "cues": [],
+          "cues": [
+            "didn't have → t 吞音 + h 省掉成 didn'-ave",
+            "to → 弱读成 ta"
+          ],
           "start": 162.785,
           "end": 165.2775,
           "phrases": [
@@ -759,7 +805,8 @@
               "start": 162.785,
               "end": 165.2775
             }
-          ]
+          ],
+          "spoken": "Ya jus' didn'-ave the sack ta face those tears."
         },
         {
           "parts": [
@@ -908,7 +955,10 @@
             "Joel Adams wants to see you in his office."
           ],
           "zh": "乔尔·亚当斯让你去他办公室。",
-          "cues": [],
+          "cues": [
+            "wants to → wants ta",
+            "in his office → h 省掉三词连成 inn-is office"
+          ],
           "start": 202.0796,
           "end": 204.7013,
           "phrases": [
@@ -917,7 +967,8 @@
               "start": 202.0796,
               "end": 204.7013
             }
-          ]
+          ],
+          "spoken": "Joel Adams wants ta see ya inn-is office."
         },
         {
           "parts": [
@@ -962,7 +1013,10 @@
             "What? What? You have dogs, right? What do you think that means?"
           ],
           "zh": "怎么……什么？你养狗，对吧？你觉得它这是什么意思？",
-          "cues": [],
+          "cues": [
+            "What do you → 连读压缩成 whaddaya",
+            "that means → t 收住不爆破"
+          ],
           "start": 217.945,
           "end": 222.3935,
           "phrases": [
@@ -971,14 +1025,18 @@
               "start": 217.945,
               "end": 222.3935
             }
-          ]
+          ],
+          "spoken": "… Whaddaya think tha' means?"
         },
         {
           "parts": [
             "Take him to the vet?"
           ],
           "zh": "带它去看兽医？",
-          "cues": [],
+          "cues": [
+            "Take him → h 省掉连成 tak-im",
+            "to → 弱读成 ta"
+          ],
           "start": 222.855,
           "end": 223.9345,
           "phrases": [
@@ -987,7 +1045,8 @@
               "start": 222.855,
               "end": 223.9345
             }
-          ]
+          ],
+          "spoken": "Tak-im ta the vet?"
         },
         {
           "parts": [
@@ -1102,7 +1161,10 @@
             "Natalie! Come on! I just want to say I'm sorry."
           ],
           "zh": "娜塔莉！开开门吧！我只是想道个歉。",
-          "cues": [],
+          "cues": [
+            "Come on → 缩读成 c'mon",
+            "just want to → jus' wanna"
+          ],
           "start": 261.0543,
           "end": 263.6149,
           "phrases": [
@@ -1111,7 +1173,8 @@
               "start": 261.0543,
               "end": 263.6149
             }
-          ]
+          ],
+          "spoken": "Nad-alie! C'mon! I jus' wanna say I'm sorry."
         },
         {
           "parts": [
@@ -1134,7 +1197,10 @@
             "Hey, here's an idea. Why don't you leave a message?"
           ],
           "zh": "嘿，我有个主意。你怎么不留个言呢？",
-          "cues": [],
+          "cues": [
+            "here's an → 连读成 here's-an",
+            "don't you → 连读成 don'tcha"
+          ],
           "start": 266.295,
           "end": 269.5967,
           "phrases": [
@@ -1143,7 +1209,8 @@
               "start": 266.295,
               "end": 269.5967
             }
-          ]
+          ],
+          "spoken": "Hey, here's-an idea. Why don'tcha leave a message?"
         },
         {
           "parts": [
@@ -1307,7 +1374,10 @@
             "People think I can't keep a secret, but I totally can."
           ],
           "zh": "怎么没人告诉我？大家都觉得我守不住秘密，可我完全能守住。",
-          "cues": [],
+          "cues": [
+            "told me → d 极轻",
+            "but I totally → t 变闪音连读成 bu'd-I todally"
+          ],
           "start": 317.215,
           "end": 321.435,
           "phrases": [
@@ -1321,7 +1391,8 @@
               "start": 318.6136,
               "end": 321.435
             }
-          ]
+          ],
+          "spoken": "How come nobod-y tol' me? … bu'd-I todally can."
         },
         {
           "parts": [
@@ -1398,7 +1469,10 @@
             "I'm a different guy now. Give me another chance."
           ],
           "zh": "我现在不一样了。再给我一次机会，好吗？",
-          "cues": [],
+          "cues": [
+            "different → 尾音 t 收住不爆破",
+            "Give me → 口语缩读成 gimme"
+          ],
           "start": 334.295,
           "end": 338.135,
           "phrases": [
@@ -1407,7 +1481,8 @@
               "start": 334.295,
               "end": 338.135
             }
-          ]
+          ],
+          "spoken": "I'm a differen' guy now. Gimme another chance."
         },
         {
           "parts": [
@@ -1430,7 +1505,10 @@
             "Come on, just a cup of coffee."
           ],
           "zh": "拜托，只是喝杯咖啡。",
-          "cues": [],
+          "cues": [
+            "just a → 连读成 justa",
+            "cup of → 经典口语缩读成 cuppa"
+          ],
           "start": 341.68205,
           "end": 343.6485,
           "phrases": [
@@ -1439,7 +1517,8 @@
               "start": 341.68205,
               "end": 343.6485
             }
-          ]
+          ],
+          "spoken": "C'mon, justa cuppa coffee."
         },
         {
           "parts": [

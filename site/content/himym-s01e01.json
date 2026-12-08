@@ -1280,7 +1280,10 @@
             "So, did you kiss her?"
           ],
           "zh": "所以，你亲她了吗？",
-          "cues": [],
+          "cues": [
+            "did you → 连读成 didja",
+            "kiss her → h 省掉，连读成 kiss-er"
+          ],
           "start": 0.0,
           "end": 1.9858,
           "phrases": [
@@ -1289,7 +1292,8 @@
               "start": 0.0,
               "end": 1.9858
             }
-          ]
+          ],
+          "spoken": "So, didja kiss-er?"
         },
         {
           "parts": [
@@ -1313,7 +1317,10 @@
             "I want our first kiss to be amazing."
           ],
           "zh": "听着，她真有可能成为我未来的妻子。我希望我们的初吻很美好。",
-          "cues": [],
+          "cues": [
+            "want our → t 省略连成 wann-ar",
+            "first kiss → t 吞音；to 弱读成 ta"
+          ],
           "start": 4.8271,
           "end": 8.4886,
           "phrases": [
@@ -1327,7 +1334,8 @@
               "start": 6.953,
               "end": 8.4886
             }
-          ]
+          ],
+          "spoken": "… I wann-ar firs' kiss ta be amazing."
         },
         {
           "parts": [
@@ -1350,7 +1358,10 @@
             "So, you chickened out like a little bitch."
           ],
           "zh": "所以，你就是像个小怂包一样临阵退缩了。（chicken out 指因害怕而临阵退缩。）",
-          "cues": [],
+          "cues": [
+            "chickened out → d 顺势连到 out",
+            "little → t 变闪音成 liddle"
+          ],
           "start": 11.65,
           "end": 13.4708,
           "phrases": [
@@ -1359,7 +1370,8 @@
               "start": 11.65,
               "end": 13.4708
             }
-          ]
+          ],
+          "spoken": "So, ya chickened-out like a liddle bitch."
         },
         {
           "parts": [
@@ -1383,7 +1395,10 @@
             "who hasn't been single since the first week of college."
           ],
           "zh": "知道吗？我用不着听一个从大学第一周起就没单身过的海盗给我初吻建议。",
-          "cues": [],
+          "cues": [
+            "need to → 弱读成 need ta",
+            "week of → of 弱读成 -a"
+          ],
           "start": 17.6526,
           "end": 23.1549,
           "phrases": [
@@ -1397,7 +1412,8 @@
               "start": 21.24915,
               "end": 23.1549
             }
-          ]
+          ],
+          "spoken": "Ya know what? I don't need ta … first week-a college."
         },
         {
           "parts": [
@@ -1436,7 +1452,9 @@
             "And if you don't believe me, call him."
           ],
           "zh": "不信你就打给他。",
-          "cues": [],
+          "cues": [
+            "call him → h 省略，连读成 call 'im"
+          ],
           "start": 28.7523,
           "end": 30.714,
           "phrases": [
@@ -1445,7 +1463,8 @@
               "start": 28.7523,
               "end": 30.714
             }
-          ]
+          ],
+          "spoken": "An' if ya don't believe me, call 'im."
         },
         {
           "parts": [
@@ -1516,7 +1535,10 @@
             "Okay, meet me at the bar in fifteen minutes. And suit up!"
           ],
           "zh": "好，十五分钟后酒吧见，穿上西装！",
-          "cues": [],
+          "cues": [
+            "meet me → t 收住不爆破",
+            "suit up → t 变闪音连成 sui-dup"
+          ],
           "start": 42.377,
           "end": 44.8378,
           "phrases": [
@@ -1525,14 +1547,17 @@
               "start": 42.377,
               "end": 44.8378
             }
-          ]
+          ],
+          "spoken": "Okay, mee' me at the bar in fifteen minutes. An' sui-dup!"
         },
         {
           "parts": [
             "So these guys think I chickened out. What do you think?"
           ],
           "zh": "他们都觉得我临阵退缩了，你怎么看？",
-          "cues": [],
+          "cues": [
+            "What do you → 连读压缩成 whaddaya"
+          ],
           "start": 46.5184,
           "end": 49.3593,
           "phrases": [
@@ -1541,7 +1566,8 @@
               "start": 46.5184,
               "end": 49.3593
             }
-          ]
+          ],
+          "spoken": "… chickened-out. Whaddaya think?"
         },
         {
           "parts": [
@@ -1564,7 +1590,10 @@
             "She didn't even give me the signal."
           ],
           "zh": "她连暗示都没给我。",
-          "cues": [],
+          "cues": [
+            "didn't even → t 吞音连读",
+            "give me → 口语缩成 gimme"
+          ],
           "start": 54.9011,
           "end": 56.1215,
           "phrases": [
@@ -1573,7 +1602,8 @@
               "start": 54.9011,
               "end": 56.1215
             }
-          ]
+          ],
+          "spoken": "She didn' even gimme the signal."
         },
         {
           "parts": [
@@ -1581,7 +1611,10 @@
             "Ted, kiss me."
           ],
           "zh": "怎么，她还得冲你眨眼打摩斯密码说“泰德，亲我”？",
-          "cues": [],
+          "cues": [
+            "bat her → h 省略、t 闪音成 badder",
+            "at you → 连读成 atcha"
+          ],
           "start": 56.2016,
           "end": 62.7036,
           "phrases": [
@@ -1595,7 +1628,8 @@
               "start": 59.25755,
               "end": 62.7036
             }
-          ]
+          ],
+          "spoken": "… gonna badder eyes atcha in Morse code?"
         },
         {
           "parts": [
@@ -1667,7 +1701,10 @@
             "knowing Marshall and me, never gonna happen."
           ],
           "zh": "不过至少今晚我可以安心睡觉，知道我和马修是不可能了。",
-          "cues": [],
+          "cues": [
+            "get to → t 闪音弱读成 gedda",
+            "and → 弱读成 'n'"
+          ],
           "start": 75.8423,
           "end": 79.2659,
           "phrases": [
@@ -1681,14 +1718,18 @@
               "start": 77.69925,
               "end": 79.2659
             }
-          ]
+          ],
+          "spoken": "… I gedda sleep knowin' Marshall 'n' me, never gonna happen."
         },
         {
           "parts": [
             "You should've kissed her."
           ],
           "zh": "你当时就该亲她。",
-          "cues": [],
+          "cues": [
+            "should've → 口语缩读成 shoulda",
+            "kissed her → h 省略连成 kis't-er"
+          ],
           "start": 79.4062,
           "end": 80.247,
           "phrases": [
@@ -1697,7 +1738,8 @@
               "start": 79.4062,
               "end": 80.247
             }
-          ]
+          ],
+          "spoken": "Ya shoulda kis't-er."
         },
         {
           "parts": [
@@ -1720,7 +1762,10 @@
             "Well, maybe in a week when she gets back from Orlando."
           ],
           "zh": "也许等一星期，她从奥兰多回来再说。",
-          "cues": [],
+          "cues": [
+            "in a → 连读成 inna",
+            "from → 弱读成 fr'm"
+          ],
           "start": 82.9902,
           "end": 85.0323,
           "phrases": [
@@ -1729,7 +1774,8 @@
               "start": 82.9902,
               "end": 85.0323
             }
-          ]
+          ],
+          "spoken": "Well, maybe inna week when she gets back fr'm Orlando."
         },
         {
           "parts": [
@@ -1752,7 +1798,10 @@
             "She'll forget all about you."
           ],
           "zh": "她会把你忘得一干二净。",
-          "cues": [],
+          "cues": [
+            "forget all → t 闪音连成 forged-all",
+            "about you → 弱连成 abou' ya"
+          ],
           "start": 87.5552,
           "end": 88.58115,
           "phrases": [
@@ -1761,7 +1810,8 @@
               "start": 87.5552,
               "end": 88.58115
             }
-          ]
+          ],
+          "spoken": "She'll forged-all abou' ya."
         },
         {
           "parts": [
@@ -1876,7 +1926,10 @@
             "I'm gonna go kiss her. Right now."
           ],
           "zh": "我要去亲她，就现在。",
-          "cues": [],
+          "cues": [
+            "kiss her → h 省略连成 kiss-er",
+            "Right now → t 收住不爆破"
+          ],
           "start": 108.3951,
           "end": 110.7363,
           "phrases": [
@@ -1885,7 +1938,8 @@
               "start": 108.3951,
               "end": 110.7363
             }
-          ]
+          ],
+          "spoken": "I'm gonna go kiss-er. Righ' now."
         },
         {
           "parts": [
@@ -1963,7 +2017,10 @@
             "and this may be the only moment I'm gonna get."
           ],
           "zh": "可她明天就要走了，这也许是我唯一的机会。",
-          "cues": [],
+          "cues": [
+            "leaving → -ing 弱化为 leavin'",
+            "going to → 弱读成 gonna"
+          ],
           "start": 120.8416,
           "end": 123.3829,
           "phrases": [
@@ -1977,7 +2034,8 @@
               "start": 121.9672,
               "end": 123.3829
             }
-          ]
+          ],
+          "spoken": "… leavin' tomorrow … the only moment I'm gonna get."
         },
         {
           "parts": [
@@ -1985,7 +2043,10 @@
             "I gotta take the leap."
           ],
           "zh": "我得做那个人没做成的事，我得迈出这一步。（take the leap 指冒险迈出重要的一步。）",
-          "cues": [],
+          "cues": [
+            "gotta → t 变闪音成 godda",
+            "what that → 两个 t 均收住不爆破"
+          ],
           "start": 124.2234,
           "end": 126.7246,
           "phrases": [
@@ -1999,7 +2060,8 @@
               "start": 125.5891,
               "end": 126.7246
             }
-          ]
+          ],
+          "spoken": "I godda do wha' tha' guy couldn'. I godda take the leap."
         },
         {
           "parts": [
@@ -2146,7 +2208,10 @@
             "Look at you, you beautiful bastard. You suited up!"
           ],
           "zh": "瞧你这个帅混蛋，终于穿上西装了！",
-          "cues": [],
+          "cues": [
+            "Look at you → 连成 look-atcha",
+            "suited up → t 闪音连成 suided-up"
+          ],
           "start": 152.1781,
           "end": 154.5997,
           "phrases": [
@@ -2155,7 +2220,8 @@
               "start": 152.1781,
               "end": 154.5997
             }
-          ]
+          ],
+          "spoken": "Look-atcha, ya beaudiful bastard. Ya suided-up!"
         },
         {
           "parts": [
@@ -2322,7 +2388,10 @@
             "Kiss the crap out of that girl."
           ],
           "zh": "狠狠地亲那个女孩。（动词 + the crap out of … 表示使劲地、狠狠地……，属粗俗口语。）",
-          "cues": [],
+          "cues": [
+            "out of → 美音经典缩读成 oudda",
+            "that girl → t 收住不爆破"
+          ],
           "start": 200.4053,
           "end": 201.87615,
           "phrases": [
@@ -2331,7 +2400,8 @@
               "start": 200.4053,
               "end": 201.87615
             }
-          ]
+          ],
+          "spoken": "Kiss the crap-oudda tha' girl."
         },
         {
           "parts": [
@@ -2366,7 +2436,10 @@
             "Why does he get to be the best man? I'm your best friend!"
           ],
           "zh": "凭什么让他当伴郎？我才是你最好的朋友！",
-          "cues": [],
+          "cues": [
+            "does he → h 省略连成 does-ee",
+            "get to → gedda；best 后 t 吞音"
+          ],
           "start": 210.236,
           "end": 214.1,
           "phrases": [
@@ -2375,7 +2448,8 @@
               "start": 210.236,
               "end": 214.1
             }
-          ]
+          ],
+          "spoken": "Why does-ee gedda be the bes' man? I'm yer bes' friend!"
         }
       ],
       "duration": 214.10000000000002,
