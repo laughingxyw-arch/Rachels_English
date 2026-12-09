@@ -1,0 +1,567 @@
+{
+  "source": "User-provided S01E09 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E09",
+  "videoTitle": "How I Met Your Mother · S01E09 · Belly Full of Turkey",
+  "added": "2027-01-15",
+  "courses": [
+    {
+      "id": "HIMYM010901",
+      "number": 1,
+      "title": "寻妈记 · 感恩节计划",
+      "start": 10604.0,
+      "end": 10706.05,
+      "sourceFile": "HIMYM010901.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=10604",
+      "rows": [
+        {
+          "parts": [
+            "The shuttle's here!"
+          ],
+          "zh": "机场大巴到了！",
+          "cues": [],
+          "start": 0.0,
+          "end": 1.54,
+          "phrases": [
+            {
+              "text": "The shuttle's here!",
+              "start": 0.0,
+              "end": 1.54
+            }
+          ]
+        },
+        {
+          "parts": [
+            "He hasn't been back home to Minnesota since Christmas.",
+            "He's a little excited."
+          ],
+          "zh": "他从圣诞节起就没回过明尼苏达老家了，有点小激动。",
+          "cues": [
+            "He's a → 辅元连读成 he'z-a"
+          ],
+          "start": 2.8,
+          "end": 6.86,
+          "phrases": [
+            {
+              "text": "He hasn't been back home to Minnesota since Christmas.",
+              "start": 2.8,
+              "end": 5.77
+            },
+            {
+              "text": "He's a little excited.",
+              "start": 5.77,
+              "end": 6.86
+            }
+          ],
+          "spoken": "...He'z-a little excited."
+        },
+        {
+          "parts": [
+            "Baby, we're holding up the shuttle! Do you have everything you need?",
+            "Toothbrush, pajamas, underpants... Underpants!"
+          ],
+          "zh": "宝贝，大巴在等咱们呢！东西都带齐了吗？牙刷、睡衣、内裤……内裤！",
+          "cues": [
+            "holding up → 连读 holdin-up",
+            "Do you → 极快缩读成 d'ya"
+          ],
+          "start": 6.9,
+          "end": 12.23,
+          "phrases": [
+            {
+              "text": "Baby, we're holding up the shuttle! Do you have everything you need?",
+              "start": 6.9,
+              "end": 8.96
+            },
+            {
+              "text": "Toothbrush, pajamas, underpants... Underpants!",
+              "start": 8.96,
+              "end": 12.23
+            }
+          ],
+          "spoken": "...holdin'-up the shuttle! D'ya have everything ya need?"
+        },
+        {
+          "parts": [
+            "So, Lil — Marshall's family!",
+            "Whole weekend with the future in-laws. You excited?"
+          ],
+          "zh": "说起来莉莉，马修他们家啊——整整一个周末跟未来公婆待一块，激动吗？",
+          "cues": [
+            "Are you → 省去 Are，轻快问 ya excited"
+          ],
+          "start": 14.3,
+          "end": 20.61,
+          "phrases": [
+            {
+              "text": "So, Lil — Marshall's family!",
+              "start": 14.3,
+              "end": 17.69
+            },
+            {
+              "text": "Whole weekend with the future in-laws. You excited?",
+              "start": 17.69,
+              "end": 20.61
+            }
+          ],
+          "spoken": "...Whole weekend with the future in-laws. Ya excited?"
+        },
+        {
+          "parts": [
+            "Yeah, no, it'll be fun."
+          ],
+          "zh": "嗯，不会啦，肯定挺好玩的。",
+          "cues": [
+            "Yeah, no → 美式口语经典口是心非起手式",
+            "it'll → 闪音缩读成 id-l"
+          ],
+          "start": 20.77,
+          "end": 22.64,
+          "phrases": [
+            {
+              "text": "Yeah, no, it'll be fun.",
+              "start": 20.77,
+              "end": 22.64
+            }
+          ],
+          "spoken": "Yeah, no, id-l be fun."
+        },
+        {
+          "parts": [
+            "Lily, you just said \"Yeah, no.\""
+          ],
+          "zh": "莉莉，你刚才说了句“是啊，才怪”。",
+          "cues": [],
+          "start": 22.9,
+          "end": 25.12,
+          "phrases": [
+            {
+              "text": "Lily, you just said \"Yeah, no.\"",
+              "start": 22.9,
+              "end": 25.12
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Did I? No, I love Marshall's family!",
+            "But, yeah, no, it'll be great."
+          ],
+          "zh": "有吗？没有啊，我超爱马修一家人的！不过，嗯，不会啦，肯定超棒。",
+          "cues": [
+            "Did I → 辅元连读成 did-I"
+          ],
+          "start": 25.69,
+          "end": 31.4,
+          "phrases": [
+            {
+              "text": "Did I? No, I love Marshall's family!",
+              "start": 25.69,
+              "end": 29.41
+            },
+            {
+              "text": "But, yeah, no, it'll be great.",
+              "start": 29.41,
+              "end": 31.4
+            }
+          ],
+          "spoken": "Did-I? ... But yeah, no, id-l be great."
+        },
+        {
+          "parts": [
+            "You just did it again.",
+            "Yeah, no, shut up."
+          ],
+          "zh": "你刚刚又说了一遍。——嗯，不会啦，闭嘴！",
+          "cues": [
+            "did it again → 连续闪音连读 did-id-again",
+            "shut up → 闪音连读成 shud-up"
+          ],
+          "start": 31.6,
+          "end": 33.92,
+          "phrases": [
+            {
+              "text": "You just did it again.",
+              "start": 31.6,
+              "end": 32.73
+            },
+            {
+              "text": "Yeah, no, shut up.",
+              "start": 32.73,
+              "end": 33.92
+            }
+          ],
+          "spoken": "You just did-id-again. — Yeah, no, shud-up."
+        },
+        {
+          "parts": [
+            "Wait, so you're not going home for Thanksgiving?"
+          ],
+          "zh": "等等，那你感恩节不回家吗？",
+          "cues": [],
+          "start": 35.66,
+          "end": 37.22,
+          "phrases": [
+            {
+              "text": "Wait, so you're not going home for Thanksgiving?",
+              "start": 35.66,
+              "end": 37.22
+            }
+          ]
+        },
+        {
+          "parts": [
+            "No, I have to work on Friday. You?"
+          ],
+          "zh": "不回，周五还得上班。你呢？",
+          "cues": [
+            "have to → 清化缩读成 hafta"
+          ],
+          "start": 37.22,
+          "end": 39.26,
+          "phrases": [
+            {
+              "text": "No, I have to work on Friday. You?",
+              "start": 37.22,
+              "end": 39.26
+            }
+          ],
+          "spoken": "No, I hafta work on Friday. You?"
+        },
+        {
+          "parts": [
+            "I'm Canadian, remember? We celebrate Thanksgiving in October."
+          ],
+          "zh": "我是加拿大人，忘了吗？我们十月就过感恩节了。",
+          "cues": [],
+          "start": 39.32,
+          "end": 42.17,
+          "phrases": [
+            {
+              "text": "I'm Canadian, remember? We celebrate Thanksgiving in October.",
+              "start": 39.32,
+              "end": 42.17
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Oh, right, I forgot. You guys are weird.",
+            "You pronounce the word \"out\" \"oot.\""
+          ],
+          "zh": "哦对，我忘了。你们加拿大人真怪，把“out”念成“oot”。",
+          "cues": [],
+          "start": 42.3,
+          "end": 46.68,
+          "phrases": [
+            {
+              "text": "Oh, right, I forgot. You guys are weird.",
+              "start": 42.3,
+              "end": 44.7
+            },
+            {
+              "text": "You pronounce the word \"out\" \"oot.\"",
+              "start": 44.7,
+              "end": 46.68
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You guys are the world's leader in handgun violence,",
+            "your healthcare system is bankrupt,",
+            "and your country's deeply divided on almost every important issue."
+          ],
+          "zh": "你们美国可是全球枪支暴力头号大国、医保体系濒临破产，几乎所有重大议题上全国都严重撕裂。",
+          "cues": [
+            "divided on → 辅元连读 divided-on"
+          ],
+          "start": 47.1,
+          "end": 55.12,
+          "phrases": [
+            {
+              "text": "You guys are the world's leader in handgun violence,",
+              "start": 47.1,
+              "end": 50.05
+            },
+            {
+              "text": "your healthcare system is bankrupt,",
+              "start": 50.05,
+              "end": 51.44
+            },
+            {
+              "text": "and your country's deeply divided on almost every important issue.",
+              "start": 51.44,
+              "end": 55.12
+            }
+          ],
+          "spoken": "...divided-on almost every important issue."
+        },
+        {
+          "parts": [
+            "Your cops are called Mounties."
+          ],
+          "zh": "你们的警察叫“骑警”。",
+          "cues": [],
+          "start": 56.17,
+          "end": 58.76,
+          "phrases": [
+            {
+              "text": "Your cops are called Mounties.",
+              "start": 56.17,
+              "end": 58.76
+            }
+          ]
+        },
+        {
+          "parts": [
+            "So, probably hanging out with Barney then?"
+          ],
+          "zh": "那你大概跟巴尼一起过咯？",
+          "cues": [
+            "probably → 弱读缩成 prob-ly",
+            "hanging out → 连读 hangin-out"
+          ],
+          "start": 60.94,
+          "end": 63.3,
+          "phrases": [
+            {
+              "text": "So, probably hanging out with Barney then?",
+              "start": 60.94,
+              "end": 63.3
+            }
+          ],
+          "spoken": "So, prob'ly hangin'-out with Barney then?"
+        },
+        {
+          "parts": [
+            "No, Barney's got his own Thanksgiving tradition."
+          ],
+          "zh": "不，巴尼有他自己的感恩节传统。",
+          "cues": [
+            "got his → 闪音+击穿 h 连读成 god-iz"
+          ],
+          "start": 63.33,
+          "end": 65.38,
+          "phrases": [
+            {
+              "text": "No, Barney's got his own Thanksgiving tradition.",
+              "start": 63.33,
+              "end": 65.38
+            }
+          ],
+          "spoken": "No, Barney's god-iz own Thanksgivin' tradition."
+        },
+        {
+          "parts": [
+            "Thanksgiving in a strip club — who's in?"
+          ],
+          "zh": "去脱衣舞俱乐部过感恩节——谁报名？",
+          "cues": [
+            "who's in → 辅元连读 who'z-in"
+          ],
+          "start": 65.38,
+          "end": 67.98,
+          "phrases": [
+            {
+              "text": "Thanksgiving in a strip club — who's in?",
+              "start": 65.38,
+              "end": 67.98
+            }
+          ],
+          "spoken": "Thanksgivin' in-a strip club — who'z-in?"
+        },
+        {
+          "parts": [
+            "The Lusty Leopard has a surprisingly good Thanksgiving buffet."
+          ],
+          "zh": "那家“热情猎豹”的感恩节自助餐出人意料地好吃。",
+          "cues": [],
+          "start": 68.35,
+          "end": 71.61,
+          "phrases": [
+            {
+              "text": "The Lusty Leopard has a surprisingly good Thanksgiving buffet.",
+              "start": 68.35,
+              "end": 71.61
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Plus, they do this thing: Heather dresses up as a pilgrim,",
+            "and Misty dresses up as an Indian, and they share a meal together."
+          ],
+          "zh": "而且他们还有保留节目：海瑟扮成清教徒，米斯蒂扮成印第安人，然后一块共进晚餐。",
+          "cues": [
+            "dresses up as a → 一连串辅元连读"
+          ],
+          "start": 71.78,
+          "end": 79.54,
+          "phrases": [
+            {
+              "text": "Plus, they do this thing: Heather dresses up as a pilgrim,",
+              "start": 71.78,
+              "end": 74.58
+            },
+            {
+              "text": "and Misty dresses up as an Indian, and they share a meal together.",
+              "start": 74.58,
+              "end": 79.54
+            }
+          ],
+          "spoken": "...dresses-up az-a pilgrim... dresses-up az-an Indian..."
+        },
+        {
+          "parts": [
+            "Oh, Barney!",
+            "I'm sorry — Native American."
+          ],
+          "zh": "哎呀巴尼！——抱歉，美洲原住民。",
+          "cues": [],
+          "start": 79.63,
+          "end": 84.06,
+          "phrases": [
+            {
+              "text": "Oh, Barney!",
+              "start": 79.63,
+              "end": 81.3
+            },
+            {
+              "text": "I'm sorry — Native American.",
+              "start": 81.3,
+              "end": 84.06
+            }
+          ]
+        },
+        {
+          "parts": [
+            "I think I'm gonna go to a homeless shelter, serve food."
+          ],
+          "zh": "我打算去流浪汉收容所帮忙派发食物。",
+          "cues": [
+            "going to go to → 连续弱读 gonna go-da"
+          ],
+          "start": 85.4,
+          "end": 88.44,
+          "phrases": [
+            {
+              "text": "I think I'm gonna go to a homeless shelter, serve food.",
+              "start": 85.4,
+              "end": 88.44
+            }
+          ],
+          "spoken": "I think I'm gonna go-da a homeless shelter, serve food."
+        },
+        {
+          "parts": [
+            "That's awesome!"
+          ],
+          "zh": "那太赞了！",
+          "cues": [],
+          "start": 88.65,
+          "end": 89.58,
+          "phrases": [
+            {
+              "text": "That's awesome!",
+              "start": 88.65,
+              "end": 89.58
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Yeah, I thought I'd just spend the day giving back,",
+            "you know, doing some good."
+          ],
+          "zh": "是啊，我就想花这一天回馈社会，做点好事嘛。",
+          "cues": [
+            "thought I'd → 闪音连读 thoud-I'd",
+            "giving / doing → 口语弱尾 givin' / doin'"
+          ],
+          "start": 89.71,
+          "end": 93.34,
+          "phrases": [
+            {
+              "text": "Yeah, I thought I'd just spend the day giving back,",
+              "start": 89.71,
+              "end": 92.06
+            },
+            {
+              "text": "you know, doing some good.",
+              "start": 92.06,
+              "end": 93.34
+            }
+          ],
+          "spoken": "Yeah, I thoud-I'd just spend the day givin' back, y'know, doin' some good."
+        },
+        {
+          "parts": [
+            "Canceling out Barney.",
+            "Exactly."
+          ],
+          "zh": "顺便帮巴尼抵消点业障。——正是如此。",
+          "cues": [
+            "Canceling out → 连读 cancelin-out"
+          ],
+          "start": 93.65,
+          "end": 95.46,
+          "phrases": [
+            {
+              "text": "Canceling out Barney.",
+              "start": 93.65,
+              "end": 94.93
+            },
+            {
+              "text": "Exactly.",
+              "start": 94.93,
+              "end": 95.46
+            }
+          ],
+          "spoken": "Cancelin'-out Barney. — Exactly."
+        },
+        {
+          "parts": [
+            "Where are all my underpants?",
+            "Did you check your suitcase?"
+          ],
+          "zh": "我的内裤怎么全不见了？——你翻过行李箱了吗？",
+          "cues": [
+            "Where are → 连成 where're",
+            "Did you → 腭化连读成 d'ja"
+          ],
+          "start": 95.96,
+          "end": 98.85,
+          "phrases": [
+            {
+              "text": "Where are all my underpants?",
+              "start": 95.96,
+              "end": 97.66
+            },
+            {
+              "text": "Did you check your suitcase?",
+              "start": 97.66,
+              "end": 98.85
+            }
+          ],
+          "spoken": "Where're all my underpants? — D'ja check your suitcase?"
+        },
+        {
+          "parts": [
+            "Let's go!"
+          ],
+          "zh": "走咯！",
+          "cues": [],
+          "start": 100.9,
+          "end": 102.0587,
+          "phrases": [
+            {
+              "text": "Let's go!",
+              "start": 100.9,
+              "end": 102.0587
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

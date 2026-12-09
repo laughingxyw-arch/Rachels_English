@@ -1,0 +1,67 @@
+name: Weekly cellar course release
+on:
+  schedule:
+    # Every Friday at 20:00 Beijing time (UTC+8 = 12:00 UTC)
+    - cron: '0 12 * * 5'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release-next:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Release next queued course
+        id: pop
+        run: |
+          out=$(python3 scripts/release_next_course.py)
+          echo "$out"
+          echo "$out" >> "$GITHUB_OUTPUT"
+      - name: Ensure audio validation tools
+        if: steps.pop.outputs.RELEASED_ID != ''
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Build and validate updated course bundles
+        if: steps.pop.outputs.RELEASED_ID != ''
+        run: |
+          python3 scripts/build_content.py
+          python3 scripts/check_content.py
+          python3 scripts/release_next_course.py --check-queue
+      - name: Commit and push weekly course release
+        if: steps.pop.outputs.RELEASED_ID != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/dist/courses.js site/queue/courses.json
+          git commit -m "Weekly release: ${RELEASED_ID} (${RELEASED_TITLE}) [skip ci]"
+          git push origin main
+        env:
+          RELEASED_ID: ${{ steps.pop.outputs.RELEASED_ID }}
+          RELEASED_TITLE: ${{ steps.pop.outputs.RELEASED_TITLE }}
+      - uses: actions/setup-node@v4
+        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: '22'
+      - name: Deploy pure course data to Cloudflare Pages
+        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: cloud
+        run: |
+          npx --yes wrangler@4.146.0 pages deploy dist --project-name rachels-english --branch main
+      - name: Summarize cellar stock
+        run: |
+          if [ -z "${{ steps.pop.outputs.RELEASED_ID }}" ]; then
+            echo "Cellar queue is empty — time to brew the next batch!"
+          else
+            echo "Released ${{ steps.pop.outputs.RELEASED_ID }} (${{ steps.pop.outputs.RELEASED_TITLE }}). Remaining in cellar: ${{ steps.pop.outputs.REMAINING_COUNT }}"
+          fi

@@ -1,0 +1,475 @@
+{
+  "source": "User-provided S01E07 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E07",
+  "videoTitle": "How I Met Your Mother · S01E07 · Matchmaker",
+  "added": "2027-01-01",
+  "courses": [
+    {
+      "id": "HIMYM010701",
+      "number": 1,
+      "title": "寻妈记 · 婚介与套路",
+      "start": 8092.15,
+      "end": 8179.55,
+      "sourceFile": "HIMYM010701.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=8092",
+      "rows": [
+        {
+          "parts": [
+            "Come on, Ted, this is an incredible opportunity."
+          ],
+          "zh": "拜托泰德，这可是个千载难逢的好机会。",
+          "cues": [
+            "Come on → 缩读 c'mon",
+            "is an → 连读 iz-an"
+          ],
+          "start": 0.0,
+          "end": 3.59,
+          "phrases": [
+            {
+              "text": "Come on, Ted, this is an incredible opportunity.",
+              "start": 0.0,
+              "end": 3.59
+            }
+          ],
+          "spoken": "C'mon, Ted, this iz-an incredible opportunity."
+        },
+        {
+          "parts": [
+            "We'll meet our soulmates,",
+            "nail 'em, and never call 'em again."
+          ],
+          "zh": "咱们找到灵魂伴侣，拿下她们，然后再也不给她们打电话。",
+          "cues": [
+            "them → 两处全弱化脱落 th 成 'em（nail 'em / call 'em）"
+          ],
+          "start": 4.01,
+          "end": 7.79,
+          "phrases": [
+            {
+              "text": "We'll meet our soulmates,",
+              "start": 4.01,
+              "end": 5.87
+            },
+            {
+              "text": "nail 'em, and never call 'em again.",
+              "start": 5.87,
+              "end": 7.79
+            }
+          ],
+          "spoken": "...nail-'em, an' never call-'em again."
+        },
+        {
+          "parts": [
+            "All finished, gentlemen?"
+          ],
+          "zh": "两位先生都填好了吗？",
+          "cues": [],
+          "start": 9.32,
+          "end": 10.8,
+          "phrases": [
+            {
+              "text": "All finished, gentlemen?",
+              "start": 9.32,
+              "end": 10.8
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Congratulations, you have just taken your very first step."
+          ],
+          "zh": "恭喜你们，你们刚刚迈出了至关重要的第一步。",
+          "cues": [],
+          "start": 11.56,
+          "end": 14.65,
+          "phrases": [
+            {
+              "text": "Congratulations, you have just taken your very first step.",
+              "start": 11.56,
+              "end": 14.65
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Gosh, thanks, Ellen. I sure hope this works."
+          ],
+          "zh": "天呐，谢谢你艾伦，我真希望这能管用。",
+          "cues": [],
+          "start": 14.65,
+          "end": 17.49,
+          "phrases": [
+            {
+              "text": "Gosh, thanks, Ellen. I sure hope this works.",
+              "start": 14.65,
+              "end": 17.49
+            }
+          ]
+        },
+        {
+          "parts": [
+            "I'm so done with the single life —",
+            "all the games, the meaningless sex."
+          ],
+          "zh": "我真的受够单身生活了——那些欲擒故纵、毫无意义的约会。",
+          "cues": [],
+          "start": 17.97,
+          "end": 22.58,
+          "phrases": [
+            {
+              "text": "I'm so done with the single life —",
+              "start": 17.97,
+              "end": 20.95
+            },
+            {
+              "text": "all the games, the meaningless sex.",
+              "start": 20.95,
+              "end": 22.58
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You deserve more."
+          ],
+          "zh": "你值得更好的。",
+          "cues": [],
+          "start": 22.88,
+          "end": 24.64,
+          "phrases": [
+            {
+              "text": "You deserve more.",
+              "start": 22.88,
+              "end": 24.64
+            }
+          ]
+        },
+        {
+          "parts": [
+            "That is so true, Ellen."
+          ],
+          "zh": "说得太对了，艾伦。",
+          "cues": [],
+          "start": 25.05,
+          "end": 27.18,
+          "phrases": [
+            {
+              "text": "That is so true, Ellen.",
+              "start": 25.05,
+              "end": 27.18
+            }
+          ]
+        },
+        {
+          "parts": [
+            "I really think I'm ready to stop being a me",
+            "and start being a we."
+          ],
+          "zh": "我真的觉得自己准备好了，不再只顾“我”，而是开启“我们”。",
+          "cues": [
+            "ready to → 弱读 ready-da",
+            "being a → 连读 bein-a"
+          ],
+          "start": 28.05,
+          "end": 32.39,
+          "phrases": [
+            {
+              "text": "I really think I'm ready to stop being a me",
+              "start": 28.05,
+              "end": 30.83
+            },
+            {
+              "text": "and start being a we.",
+              "start": 30.83,
+              "end": 32.39
+            }
+          ],
+          "spoken": "...ready da stop bein'-a me an' start bein'-a we."
+        },
+        {
+          "parts": [
+            "Hey, is there any way I can let it be known that I love cuddling?"
+          ],
+          "zh": "对了，有没有办法在资料里注明一下，我超爱拥抱依偎的？",
+          "cues": [
+            "let it → 闪音连读 led-it",
+            "that I → 弱读闪音 thad-I"
+          ],
+          "start": 33.16,
+          "end": 36.05,
+          "phrases": [
+            {
+              "text": "Hey, is there any way I can let it be known that I love cuddling?",
+              "start": 33.16,
+              "end": 36.05
+            }
+          ],
+          "spoken": "...any way I can led-it be known thad-I love cuddlin'?"
+        },
+        {
+          "parts": [
+            "Of course you can. That is so—"
+          ],
+          "zh": "那当然可以，这也太感人了——",
+          "cues": [],
+          "start": 36.93,
+          "end": 40.54,
+          "phrases": [
+            {
+              "text": "Of course you can. That is so—",
+              "start": 36.93,
+              "end": 40.54
+            }
+          ]
+        },
+        {
+          "parts": [
+            "It's kind of hard to talk about with Ted here,",
+            "but I just want someone who's not afraid to hold me at night..."
+          ],
+          "zh": "泰德在旁边我其实挺不好意思说的，但我就是想要一个晚上不怕抱着我的人……",
+          "cues": [
+            "kind of → kinda",
+            "talk about → 辅元连读 talk-about",
+            "not afraid to → 闪音连读 nod-afraid-da"
+          ],
+          "start": 42.38,
+          "end": 49.36,
+          "phrases": [
+            {
+              "text": "It's kind of hard to talk about with Ted here,",
+              "start": 42.38,
+              "end": 44.62
+            },
+            {
+              "text": "but I just want someone who's not afraid to hold me at night...",
+              "start": 44.62,
+              "end": 49.36
+            }
+          ],
+          "spoken": "'Ts kinda hard da talk-about... nod-afraid da hold me at night..."
+        },
+        {
+          "parts": [
+            "when the tears come."
+          ],
+          "zh": "在我流泪的时候。",
+          "cues": [],
+          "start": 50.15,
+          "end": 51.75,
+          "phrases": [
+            {
+              "text": "when the tears come.",
+              "start": 50.15,
+              "end": 51.75
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Ellen, can you help me find her?"
+          ],
+          "zh": "艾伦，你能帮我找到她吗？",
+          "cues": [
+            "find her → 击穿 h 连读成 find-er"
+          ],
+          "start": 53.51,
+          "end": 55.33,
+          "phrases": [
+            {
+              "text": "Ellen, can you help me find her?",
+              "start": 53.51,
+              "end": 55.33
+            }
+          ],
+          "spoken": "Ellen, can ya help me find-er?"
+        },
+        {
+          "parts": [
+            "Get out.",
+            "What?"
+          ],
+          "zh": "滚出去。——啥？",
+          "cues": [
+            "Get out → 闪音连读成 ged-out",
+            "What → 尾音 t 喉塞音吞掉"
+          ],
+          "start": 56.03,
+          "end": 57.97,
+          "phrases": [
+            {
+              "text": "Get out.",
+              "start": 56.03,
+              "end": 57.02
+            },
+            {
+              "text": "What?",
+              "start": 57.02,
+              "end": 57.97
+            }
+          ],
+          "spoken": "Ged-out. — Wha?"
+        },
+        {
+          "parts": [
+            "I get 15 guys like you every week —",
+            "jerks who just want to meet vulnerable women,",
+            "nail 'em, and never call 'em again."
+          ],
+          "zh": "像你这样的货色我每周见十五个——只想骗脆弱女生上钩、到手就再也不联系的渣男。",
+          "cues": [
+            "want to → 缩读成 wanna",
+            "them → 再次弱化连读成 'em"
+          ],
+          "start": 59.06,
+          "end": 65.88,
+          "phrases": [
+            {
+              "text": "I get 15 guys like you every week —",
+              "start": 59.06,
+              "end": 61.72
+            },
+            {
+              "text": "jerks who just want to meet vulnerable women,",
+              "start": 61.72,
+              "end": 63.91
+            },
+            {
+              "text": "nail 'em, and never call 'em again.",
+              "start": 63.91,
+              "end": 65.88
+            }
+          ],
+          "spoken": "...jerks who just wanna meet vulnerable women, nail-'em, an' never call-'em again."
+        },
+        {
+          "parts": [
+            "Oh my God, people do that?"
+          ],
+          "zh": "天呐，居然真有人干这种事？",
+          "cues": [],
+          "start": 65.97,
+          "end": 67.71,
+          "phrases": [
+            {
+              "text": "Oh my God, people do that?",
+              "start": 65.97,
+              "end": 67.71
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Do you want to do this the easy way or the hard way?"
+          ],
+          "zh": "你是想体面点自己走，还是想吃点苦头？",
+          "cues": [
+            "Do you want to → 极速连读压缩成 d'ya wanna"
+          ],
+          "start": 68.15,
+          "end": 70.18,
+          "phrases": [
+            {
+              "text": "Do you want to do this the easy way or the hard way?",
+              "start": 68.15,
+              "end": 70.18
+            }
+          ],
+          "spoken": "D'ya wanna do this the easy way or the hard way?"
+        },
+        {
+          "parts": [
+            "What's the hard way? Security roughs me up and tosses me out?"
+          ],
+          "zh": "吃苦头是怎样？叫保安把我架出去扔门外？",
+          "cues": [],
+          "start": 70.3,
+          "end": 73.99,
+          "phrases": [
+            {
+              "text": "What's the hard way? Security roughs me up and tosses me out?",
+              "start": 70.3,
+              "end": 73.99
+            }
+          ]
+        },
+        {
+          "parts": [
+            "No, that's the easy way.",
+            "The hard way is that I stomp the crap out of you myself."
+          ],
+          "zh": "不，那是体面的走法。吃苦头是我亲自动手把你揍一顿。",
+          "cues": [
+            "out of you → 闪音三词连读成 oudda ya"
+          ],
+          "start": 74.03,
+          "end": 78.08,
+          "phrases": [
+            {
+              "text": "No, that's the easy way.",
+              "start": 74.03,
+              "end": 75.66
+            },
+            {
+              "text": "The hard way is that I stomp the crap out of you myself.",
+              "start": 75.66,
+              "end": 78.08
+            }
+          ],
+          "spoken": "...I stomp the crap oudda ya myself."
+        },
+        {
+          "parts": [
+            "Okay, Ted, let's go."
+          ],
+          "zh": "好吧泰德，咱们走。",
+          "cues": [],
+          "start": 78.73,
+          "end": 79.97,
+          "phrases": [
+            {
+              "text": "Okay, Ted, let's go.",
+              "start": 78.73,
+              "end": 79.97
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Not you, you stay."
+          ],
+          "zh": "不是说你，你留下。",
+          "cues": [],
+          "start": 79.97,
+          "end": 81.68,
+          "phrases": [
+            {
+              "text": "Not you, you stay.",
+              "start": 79.97,
+              "end": 81.68
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You're cute. You're an architect. Good career."
+          ],
+          "zh": "你挺帅的，还是建筑师，好职业。",
+          "cues": [
+            "You're an → 顺滑连读成 you're-an"
+          ],
+          "start": 83.07,
+          "end": 87.4027,
+          "phrases": [
+            {
+              "text": "You're cute. You're an architect. Good career.",
+              "start": 83.07,
+              "end": 87.4027
+            }
+          ],
+          "spoken": "You're cute. You're-an architect. Good career."
+        }
+      ]
+    }
+  ]
+}

@@ -30,15 +30,8 @@ jobs:
           node-version: '22'
       - run: npm ci --prefix cloud --ignore-scripts
       - run: npm test --prefix cloud
-      - name: Preserve latest installation download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$(gh release list --repo "${{ github.repository }}" --limit 1 --json tagName --jq '.[0].tagName // empty')
-          if [ -n "$tag" ]; then
-            gh release download "$tag" --repo "${{ github.repository }}" --pattern 'rachels-english*.apk' --dir /tmp/latest-apk
-            cp /tmp/latest-apk/*.apk cloud/dist/rachels-english.apk
-          fi
+      - name: Validate cellar queue
+        run: python3 scripts/release_next_course.py --check-queue
       - name: Publish static courses when deployment token is configured
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: cloud
