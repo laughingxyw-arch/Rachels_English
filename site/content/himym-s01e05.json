@@ -1,0 +1,688 @@
+{
+  "source": "User-provided S01E05 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E05",
+  "videoTitle": "How I Met Your Mother · S01E05 · Okay Awesome",
+  "added": "2026-12-18",
+  "courses": [
+    {
+      "id": "HIMYM010501",
+      "number": 1,
+      "title": "寻妈记 · 成长与派对",
+      "start": 5360.0,
+      "end": 5475.2,
+      "sourceFile": "HIMYM010501.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=5360",
+      "rows": [
+        {
+          "parts": [
+            "I don't know, I just felt embarrassed."
+          ],
+          "zh": "我也不知道，我就是觉得有点丢人。",
+          "cues": [
+            "I don't know → 快速弱读成 I dunno"
+          ],
+          "start": 0.0,
+          "end": 2.64,
+          "phrases": [
+            {
+              "text": "I don't know, I just felt embarrassed.",
+              "start": 0.0,
+              "end": 2.64
+            }
+          ],
+          "spoken": "I dunno, I just felt embarrassed."
+        },
+        {
+          "parts": [
+            "Claire's my age,",
+            "and she and her husband do all this classy, grown-up stuff."
+          ],
+          "zh": "克莱尔跟我同岁，她和她老公净做些特别体面、成熟的大人事儿。",
+          "cues": [
+            "and her → 击穿 h 连读成 an-er"
+          ],
+          "start": 2.97,
+          "end": 7.44,
+          "phrases": [
+            {
+              "text": "Claire's my age,",
+              "start": 2.97,
+              "end": 4.39
+            },
+            {
+              "text": "and she and her husband do all this classy, grown-up stuff.",
+              "start": 4.39,
+              "end": 7.44
+            }
+          ],
+          "spoken": "...she an'-er husband do all this classy, grown-up stuff."
+        },
+        {
+          "parts": [
+            "Maybe we should start doing this grown-up stuff."
+          ],
+          "zh": "也许咱们也该开始干点成熟的大人事儿了。",
+          "cues": [],
+          "start": 7.79,
+          "end": 10.72,
+          "phrases": [
+            {
+              "text": "Maybe we should start doing this grown-up stuff.",
+              "start": 7.79,
+              "end": 10.72
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Well, it's some pretty grown-up stuff we did this morning."
+          ],
+          "zh": "哎，咱们今早干的事儿不就挺“成年人”的嘛。",
+          "cues": [
+            "it's → 起音极轻几乎听不见 it"
+          ],
+          "start": 10.82,
+          "end": 13.0,
+          "phrases": [
+            {
+              "text": "Well, it's some pretty grown-up stuff we did this morning.",
+              "start": 10.82,
+              "end": 13.0
+            }
+          ],
+          "spoken": "Well, 's some pretty grown-up stuff we did this mornin'."
+        },
+        {
+          "parts": [
+            "Yeah, but it wasn't classy."
+          ],
+          "zh": "是啦，但那不够体面嘛。",
+          "cues": [],
+          "start": 13.09,
+          "end": 15.07,
+          "phrases": [
+            {
+              "text": "Yeah, but it wasn't classy.",
+              "start": 13.09,
+              "end": 15.07
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Maybe we should have a wine-tasting party."
+          ],
+          "zh": "也许咱们该办一场品酒派对。",
+          "cues": [],
+          "start": 16.76,
+          "end": 19.19,
+          "phrases": [
+            {
+              "text": "Maybe we should have a wine-tasting party.",
+              "start": 16.76,
+              "end": 19.19
+            }
+          ]
+        },
+        {
+          "parts": [
+            "I like wine. I like tasting."
+          ],
+          "zh": "我喜欢酒，也喜欢品尝。",
+          "cues": [],
+          "start": 19.44,
+          "end": 22.07,
+          "phrases": [
+            {
+              "text": "I like wine. I like tasting.",
+              "start": 19.44,
+              "end": 22.07
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You know I can party. Let's do it.",
+            "Let's rock it — maturity style."
+          ],
+          "zh": "你知道我最会开派对了。干吧，咱们走成熟风！",
+          "cues": [
+            "You know → 压缩成 y'know",
+            "rock it → 辅元连读 rock-it"
+          ],
+          "start": 22.3,
+          "end": 25.8,
+          "phrases": [
+            {
+              "text": "You know I can party. Let's do it.",
+              "start": 22.3,
+              "end": 24.16
+            },
+            {
+              "text": "Let's rock it — maturity style.",
+              "start": 24.16,
+              "end": 25.8
+            }
+          ],
+          "spoken": "Y'know I can party. Let's do-it. Let's rock-it..."
+        },
+        {
+          "parts": [
+            "And ever since then, she's been signing them up for book clubs, cooking classes —",
+            "all the things you do when you know where your next thousand lays are coming from."
+          ],
+          "zh": "从那以后，她就开始给俩人报读书会、烹饪课——全都是那种感情稳定、高枕无忧后才会干的事儿。",
+          "cues": [
+            "signing them up → th 脱落连成 signin'-em-up"
+          ],
+          "start": 27.63,
+          "end": 34.83,
+          "phrases": [
+            {
+              "text": "And ever since then, she's been signing them up for book clubs, cooking classes —",
+              "start": 27.63,
+              "end": 31.15
+            },
+            {
+              "text": "all the things you do when you know where your next thousand lays are coming from.",
+              "start": 31.15,
+              "end": 34.83
+            }
+          ],
+          "spoken": "...signin'-em up for book clubs... comin' from."
+        },
+        {
+          "parts": [
+            "So no, Lily and Marshall will not be joining us."
+          ],
+          "zh": "所以不，莉莉和马修今晚不会跟咱们一起去。",
+          "cues": [],
+          "start": 35.29,
+          "end": 37.675,
+          "phrases": [
+            {
+              "text": "So no, Lily and Marshall will not be joining us.",
+              "start": 35.29,
+              "end": 37.675
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Got it. Anyway, Ted, part two of my story:",
+            "my friend Kelly's gonna be there."
+          ],
+          "zh": "明白了。不管了，泰德，我话还没说完：我朋友凯莉今晚也会去。",
+          "cues": [
+            "Got it → 闪音连读成 god-it",
+            "going to → gonna"
+          ],
+          "start": 37.68,
+          "end": 41.88,
+          "phrases": [
+            {
+              "text": "Got it. Anyway, Ted, part two of my story:",
+              "start": 37.68,
+              "end": 40.47
+            },
+            {
+              "text": "my friend Kelly's gonna be there.",
+              "start": 40.47,
+              "end": 41.88
+            }
+          ],
+          "spoken": "God-it. Anyway, Ted... my friend Kelly's gonna be there."
+        },
+        {
+          "parts": [
+            "Kelly, who supposedly I'm gonna love."
+          ],
+          "zh": "就是那个据说我一定会喜欢的凯莉？",
+          "cues": [],
+          "start": 42.02,
+          "end": 44.53,
+          "phrases": [
+            {
+              "text": "Kelly, who supposedly I'm gonna love.",
+              "start": 42.02,
+              "end": 44.53
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Oh, you are gonna love Kelly.",
+            "She's fun, she's smart, she lives in the moment."
+          ],
+          "zh": "哦，你绝对会爱上凯莉的。她有趣、聪明，还活在当下。",
+          "cues": [
+            "lives in the → 顺滑连读 lives-in-the"
+          ],
+          "start": 44.58,
+          "end": 48.4,
+          "phrases": [
+            {
+              "text": "Oh, you are gonna love Kelly.",
+              "start": 44.58,
+              "end": 46.21
+            },
+            {
+              "text": "She's fun, she's smart, she lives in the moment.",
+              "start": 46.21,
+              "end": 48.4
+            }
+          ],
+          "spoken": "...she lives-in-the moment."
+        },
+        {
+          "parts": [
+            "Translation: she's ugly, she's ugly, she ugs in the ugly."
+          ],
+          "zh": "翻译一下：她丑、她丑，她丑在当下。",
+          "cues": [],
+          "start": 48.4,
+          "end": 51.93,
+          "phrases": [
+            {
+              "text": "Translation: she's ugly, she's ugly, she ugs in the ugly.",
+              "start": 48.4,
+              "end": 51.93
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Oh, and she's totally hot."
+          ],
+          "zh": "哦对了，她还超级辣。",
+          "cues": [],
+          "start": 52.13,
+          "end": 53.89,
+          "phrases": [
+            {
+              "text": "Oh, and she's totally hot.",
+              "start": 52.13,
+              "end": 53.89
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Okay, I guess I could take her off your hands for an evening."
+          ],
+          "zh": "好吧，那我勉为其难帮你照看她一晚咯。",
+          "cues": [
+            "take her → 击穿 h 连读成 take-er",
+            "for an evening → 弱读连成 for-an"
+          ],
+          "start": 54.27,
+          "end": 57.02,
+          "phrases": [
+            {
+              "text": "Okay, I guess I could take her off your hands for an evening.",
+              "start": 54.27,
+              "end": 57.02
+            }
+          ],
+          "spoken": "...take-er off your hands for-an evenin'."
+        },
+        {
+          "parts": [
+            "So, do you have any other hot, single friends?"
+          ],
+          "zh": "那你还有其他火辣的单身朋友吗？",
+          "cues": [
+            "do you → 快速压缩成 d'ya"
+          ],
+          "start": 57.23,
+          "end": 60.39,
+          "phrases": [
+            {
+              "text": "So, do you have any other hot, single friends?",
+              "start": 57.23,
+              "end": 60.39
+            }
+          ],
+          "spoken": "So, d'ya have any other hot, single friends?"
+        },
+        {
+          "parts": [
+            "Kelly works for me."
+          ],
+          "zh": "凯莉我就挺满意了。",
+          "cues": [],
+          "start": 60.52,
+          "end": 62.13,
+          "phrases": [
+            {
+              "text": "Kelly works for me.",
+              "start": 60.52,
+              "end": 62.13
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Oh no, Ted, your blazer!"
+          ],
+          "zh": "哎呀泰德，你的西装外套！",
+          "cues": [],
+          "start": 63.91,
+          "end": 66.08,
+          "phrases": [
+            {
+              "text": "Oh no, Ted, your blazer!",
+              "start": 63.91,
+              "end": 66.08
+            }
+          ]
+        },
+        {
+          "parts": [
+            "What? What? What?"
+          ],
+          "zh": "怎么了？怎么了？",
+          "cues": [],
+          "start": 66.13,
+          "end": 66.88,
+          "phrases": [
+            {
+              "text": "What? What? What?",
+              "start": 66.13,
+              "end": 66.88
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Somebody spilled gorgeous all over it."
+          ],
+          "zh": "有人把“帅气”洒满你一身啦。",
+          "cues": [
+            "over it → 辅元连读 over-it"
+          ],
+          "start": 66.88,
+          "end": 69.1,
+          "phrases": [
+            {
+              "text": "Somebody spilled gorgeous all over it.",
+              "start": 66.88,
+              "end": 69.1
+            }
+          ],
+          "spoken": "Somebody spilled gorgeous all over-it."
+        },
+        {
+          "parts": [
+            "Lovely. Thank you."
+          ],
+          "zh": "真会夸，谢啦。",
+          "cues": [],
+          "start": 69.28,
+          "end": 70.53,
+          "phrases": [
+            {
+              "text": "Lovely. Thank you.",
+              "start": 69.28,
+              "end": 70.53
+            }
+          ]
+        },
+        {
+          "parts": [
+            "And his hair was perfect."
+          ],
+          "zh": "连他的发型都无懈可击。",
+          "cues": [],
+          "start": 71.42,
+          "end": 73.3,
+          "phrases": [
+            {
+              "text": "And his hair was perfect.",
+              "start": 71.42,
+              "end": 73.3
+            }
+          ]
+        },
+        {
+          "parts": [
+            "We're wearing the same shirt."
+          ],
+          "zh": "咱俩穿了一模一样的衬衫。",
+          "cues": [],
+          "start": 74.46,
+          "end": 76.29,
+          "phrases": [
+            {
+              "text": "We're wearing the same shirt.",
+              "start": 74.46,
+              "end": 76.29
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Oh, wait, no — that's just my shirt reflected in yours."
+          ],
+          "zh": "哦等等，不是——那是我的衬衫反光映在你衣服上了。",
+          "cues": [
+            "reflected in → 连读 reflected-in"
+          ],
+          "start": 76.44,
+          "end": 79.54,
+          "phrases": [
+            {
+              "text": "Oh, wait, no — that's just my shirt reflected in yours.",
+              "start": 76.44,
+              "end": 79.54
+            }
+          ],
+          "spoken": "...reflected-in yours."
+        },
+        {
+          "parts": [
+            "One of the 24 similarities between girls and fish",
+            "is that they're both attracted to shiny objects."
+          ],
+          "zh": "女生和鱼的 24 个共同点之一，就是她们都会被亮闪闪的东西吸引。",
+          "cues": [
+            "One of the → 连读弱化 one-uv-the",
+            "attracted to → 弱读连成 attracted-da"
+          ],
+          "start": 79.8,
+          "end": 85.12,
+          "phrases": [
+            {
+              "text": "One of the 24 similarities between girls and fish",
+              "start": 79.8,
+              "end": 82.53
+            },
+            {
+              "text": "is that they're both attracted to shiny objects.",
+              "start": 82.53,
+              "end": 85.12
+            }
+          ],
+          "spoken": "One-uv-the 24 similarities... attracted-da shiny objects."
+        },
+        {
+          "parts": [
+            "You really never read my blog, do you?"
+          ],
+          "zh": "你真的一次都没看过我博客，对吧？",
+          "cues": [],
+          "start": 85.26,
+          "end": 87.19,
+          "phrases": [
+            {
+              "text": "You really never read my blog, do you?",
+              "start": 85.26,
+              "end": 87.19
+            }
+          ]
+        },
+        {
+          "parts": [
+            "All right, Tin Man, let's hit it."
+          ],
+          "zh": "行了锡皮人，咱们出发吧。",
+          "cues": [
+            "hit it → 闪音连读成 hid-it（极易听错）"
+          ],
+          "start": 88.0,
+          "end": 89.77,
+          "phrases": [
+            {
+              "text": "All right, Tin Man, let's hit it.",
+              "start": 88.0,
+              "end": 89.77
+            }
+          ],
+          "spoken": "A'right, Tin Man, let's hid-it."
+        },
+        {
+          "parts": [
+            "All right, well, have fun at your little disco, guys."
+          ],
+          "zh": "行吧，祝你们在小迪厅玩得开心咯。",
+          "cues": [
+            "at your → 弱读连成 ad-your"
+          ],
+          "start": 89.89,
+          "end": 92.3,
+          "phrases": [
+            {
+              "text": "All right, well, have fun at your little disco, guys.",
+              "start": 89.89,
+              "end": 92.3
+            }
+          ],
+          "spoken": "...have fun ad-your little disco, guys."
+        },
+        {
+          "parts": [
+            "What the hell happened to these two?"
+          ],
+          "zh": "这俩人到底怎么回事啊？",
+          "cues": [
+            "happened to → d/t 同化连成 happen-da"
+          ],
+          "start": 92.7,
+          "end": 94.3,
+          "phrases": [
+            {
+              "text": "What the hell happened to these two?",
+              "start": 92.7,
+              "end": 94.3
+            }
+          ],
+          "spoken": "What the hell happen-da these two?"
+        },
+        {
+          "parts": [
+            "Marshall and I are just growing up."
+          ],
+          "zh": "我和马修只是在长大成熟而已。",
+          "cues": [],
+          "start": 94.44,
+          "end": 96.02,
+          "phrases": [
+            {
+              "text": "Marshall and I are just growing up.",
+              "start": 94.44,
+              "end": 96.02
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Yeah, it's gonna be sweet, too.",
+            "Like tonight, we're tasting all these different wines,",
+            "pairing them up with these cool gourmet cheeses."
+          ],
+          "zh": "对啊，而且肯定特别爽。像今晚，我们要品尝各种不同的红酒，再配上这些超赞的精致奶酪。",
+          "cues": [
+            "pairing them up → th 脱落连读 pairin'-em-up"
+          ],
+          "start": 96.12,
+          "end": 101.91,
+          "phrases": [
+            {
+              "text": "Yeah, it's gonna be sweet, too.",
+              "start": 96.12,
+              "end": 97.77
+            },
+            {
+              "text": "Like tonight, we're tasting all these different wines,",
+              "start": 97.77,
+              "end": 99.92
+            },
+            {
+              "text": "pairing them up with these cool gourmet cheeses.",
+              "start": 99.92,
+              "end": 101.91
+            }
+          ],
+          "spoken": "...pairin'-em up with these cool gourmet cheeses."
+        },
+        {
+          "parts": [
+            "Wow, who knew being in a committed heterosexual relationship",
+            "could make a guy so gay?"
+          ],
+          "zh": "哇，谁能想到一段稳定的异性恋关系，居然能把一个男的变得这么精致。",
+          "cues": [],
+          "start": 103.53,
+          "end": 108.65,
+          "phrases": [
+            {
+              "text": "Wow, who knew being in a committed heterosexual relationship",
+              "start": 103.53,
+              "end": 106.9
+            },
+            {
+              "text": "could make a guy so gay?",
+              "start": 106.9,
+              "end": 108.65
+            }
+          ]
+        },
+        {
+          "parts": [
+            "All right, cool kids are leaving now."
+          ],
+          "zh": "好了，酷小孩们现在要出门了。",
+          "cues": [],
+          "start": 109.53,
+          "end": 111.88,
+          "phrases": [
+            {
+              "text": "All right, cool kids are leaving now.",
+              "start": 109.53,
+              "end": 111.88
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Grandma, Grandpa, don't wait up."
+          ],
+          "zh": "爷爷奶奶，不用等我们回来啦。",
+          "cues": [
+            "wait up → 闪音连读 waid-up"
+          ],
+          "start": 112.3,
+          "end": 115.2,
+          "phrases": [
+            {
+              "text": "Grandma, Grandpa, don't wait up.",
+              "start": 112.3,
+              "end": 115.2
+            }
+          ],
+          "spoken": "Grandma, Grandpa, don't waid-up."
+        }
+      ]
+    }
+  ]
+}

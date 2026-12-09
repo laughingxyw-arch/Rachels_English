@@ -1,0 +1,584 @@
+{
+  "source": "User-provided S01E03 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E03",
+  "videoTitle": "How I Met Your Mother · S01E03 · Sweet Taste of Liberty",
+  "added": "2026-12-11",
+  "courses": [
+    {
+      "id": "HIMYM010301",
+      "number": 1,
+      "title": "寻妈记 · 机场即兴计划",
+      "start": 2778.2,
+      "end": 2883.95,
+      "sourceFile": "HIMYM010301.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=2778",
+      "rows": [
+        {
+          "parts": [
+            "All right, so what's this legendary plan?"
+          ],
+          "zh": "行吧，那你这个“传奇计划”到底是啥？",
+          "cues": [
+            "All right → 轻快口语缩读成 a'right"
+          ],
+          "start": 0.0,
+          "end": 1.96,
+          "phrases": [
+            {
+              "text": "All right, so what's this legendary plan?",
+              "start": 0.0,
+              "end": 1.96
+            }
+          ],
+          "spoken": "A'right, so what's this legendary plan?"
+        },
+        {
+          "parts": [
+            "First, we gotta pick someone up at the airport."
+          ],
+          "zh": "首先，咱们得去机场接个人。",
+          "cues": [
+            "got to → 连读弱化成 gotta",
+            "up at the → 连读闪音 up-ad-the"
+          ],
+          "start": 2.2,
+          "end": 3.59,
+          "phrases": [
+            {
+              "text": "First, we gotta pick someone up at the airport.",
+              "start": 2.2,
+              "end": 3.59
+            }
+          ],
+          "spoken": "First, we gotta pick someone up ad-the airport."
+        },
+        {
+          "parts": [
+            "Okay, I'm out of here."
+          ],
+          "zh": "得，我不干了。",
+          "cues": [
+            "out of → 闪音连读成 oudda"
+          ],
+          "start": 3.92,
+          "end": 4.915,
+          "phrases": [
+            {
+              "text": "Okay, I'm out of here.",
+              "start": 3.92,
+              "end": 4.915
+            }
+          ],
+          "spoken": "Okay, I'm oudda here."
+        },
+        {
+          "parts": [
+            "Esteban, doors!"
+          ],
+          "zh": "埃斯特班，锁门！",
+          "cues": [],
+          "start": 4.93,
+          "end": 5.78,
+          "phrases": [
+            {
+              "text": "Esteban, doors!",
+              "start": 4.93,
+              "end": 5.78
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Okay, we just do this one little thing,",
+            "and the rest of the night is ours."
+          ],
+          "zh": "行啦，咱们就办完这一件小事，剩下的整晚都是咱们的。",
+          "cues": [
+            "rest of the → 弱读连成 rest-uv-the",
+            "night is ours → 连读 night-iz-ours"
+          ],
+          "start": 10.27,
+          "end": 13.55,
+          "phrases": [
+            {
+              "text": "Okay, we just do this one little thing,",
+              "start": 10.27,
+              "end": 11.85
+            },
+            {
+              "text": "and the rest of the night is ours.",
+              "start": 11.85,
+              "end": 13.55
+            }
+          ],
+          "spoken": "...and the rest-uv-the night iz-ours."
+        },
+        {
+          "parts": [
+            "Why do you have those suitcases,",
+            "and who are we picking up?"
+          ],
+          "zh": "你拿这些行李箱干嘛，咱们到底要接谁？",
+          "cues": [
+            "do you → 快速压缩成 d'ya",
+            "picking up → -ing 弱读连成 pickin'-up"
+          ],
+          "start": 13.93,
+          "end": 16.56,
+          "phrases": [
+            {
+              "text": "Why do you have those suitcases,",
+              "start": 13.93,
+              "end": 15.42
+            },
+            {
+              "text": "and who are we picking up?",
+              "start": 15.42,
+              "end": 16.56
+            }
+          ],
+          "spoken": "Why d'ya have those suitcases, an' who're we pickin' up?"
+        },
+        {
+          "parts": [
+            "I don't know. Maybe her, or her."
+          ],
+          "zh": "不知道啊，也许是她，或者她。",
+          "cues": [
+            "I don't know → 快速含糊带过成 dunno"
+          ],
+          "start": 16.7,
+          "end": 19.3,
+          "phrases": [
+            {
+              "text": "I don't know. Maybe her, or her.",
+              "start": 16.7,
+              "end": 19.3
+            }
+          ],
+          "spoken": "I dunno. Maybe her, or her."
+        },
+        {
+          "parts": [
+            "Wait, so when you said you were gonna pick someone up at the airport,",
+            "you meant you were gonna \"pick someone up\" at the airport?"
+          ],
+          "zh": "等等，所以你说去机场“接人”，其实是去机场“搭讪把妹”？",
+          "cues": [
+            "going to → 全程缩读成 gonna",
+            "pick someone up → 重音落在第二次 pick up 上玩双关"
+          ],
+          "start": 20.42,
+          "end": 27.9,
+          "phrases": [
+            {
+              "text": "Wait, so when you said you were gonna pick someone up at the airport,",
+              "start": 20.42,
+              "end": 24.18
+            },
+            {
+              "text": "you meant you were gonna \"pick someone up\" at the airport?",
+              "start": 24.18,
+              "end": 27.9
+            }
+          ],
+          "spoken": "...when you said you were gonna pick someone up ad-the airport..."
+        },
+        {
+          "parts": [
+            "Scenario: a couple of girls fly into town looking for a fun weekend in NYC,",
+            "when they meet two handsome international businessmen",
+            "just back from a lucrative trip to Japan."
+          ],
+          "zh": "设想一下：俩姑娘飞来纽约度个开心周末，正好碰上两位刚从日本谈完大生意回来的帅气跨国商界精英。",
+          "cues": [
+            "a couple of → 弱读连成 coupl-a",
+            "into → 闪音弱读 inda",
+            "looking for a → 连读 lookin-for-a"
+          ],
+          "start": 28.92,
+          "end": 38.7,
+          "phrases": [
+            {
+              "text": "Scenario: a couple of girls fly into town looking for a fun weekend in NYC,",
+              "start": 28.92,
+              "end": 33.18
+            },
+            {
+              "text": "when they meet two handsome international businessmen",
+              "start": 33.18,
+              "end": 36.18
+            },
+            {
+              "text": "just back from a lucrative trip to Japan.",
+              "start": 36.18,
+              "end": 38.7
+            }
+          ],
+          "spoken": "Scenario: a coupl-a girls fly inda town lookin' for-a fun weekend..."
+        },
+        {
+          "parts": [
+            "Sample dialogue: \"You have a wheelie bag?",
+            "Well, I have a wheelie bag.\""
+          ],
+          "zh": "示范台词：“你有拉杆箱？”“好巧，我也有拉杆箱。”",
+          "cues": [],
+          "start": 39.75,
+          "end": 44.09,
+          "phrases": [
+            {
+              "text": "Sample dialogue: \"You have a wheelie bag?",
+              "start": 39.75,
+              "end": 42.14
+            },
+            {
+              "text": "Well, I have a wheelie bag.\"",
+              "start": 42.14,
+              "end": 44.09
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You've got to be kidding me."
+          ],
+          "zh": "你一定是在逗我。",
+          "cues": [
+            "got to → gotta",
+            "kidding → 闪音弱尾 kiddin'"
+          ],
+          "start": 44.19,
+          "end": 45.31,
+          "phrases": [
+            {
+              "text": "You've got to be kidding me.",
+              "start": 44.19,
+              "end": 45.31
+            }
+          ],
+          "spoken": "You gotta be kiddin' me."
+        },
+        {
+          "parts": [
+            "False. Sidebar: tuck in your shirt, you look sketchy."
+          ],
+          "zh": "错。插一句：把衬衫塞裤腰里，你看着鬼鬼祟祟的。",
+          "cues": [
+            "tuck in → 辅元连读 tuck-in"
+          ],
+          "start": 45.44,
+          "end": 48.67,
+          "phrases": [
+            {
+              "text": "False. Sidebar: tuck in your shirt, you look sketchy.",
+              "start": 45.44,
+              "end": 48.67
+            }
+          ],
+          "spoken": "False. Sidebar: tuck-in your shirt, you look sketchy."
+        },
+        {
+          "parts": [
+            "I'm sketchy?"
+          ],
+          "zh": "我鬼鬼祟祟？",
+          "cues": [],
+          "start": 49.31,
+          "end": 50.37,
+          "phrases": [
+            {
+              "text": "I'm sketchy?",
+              "start": 49.31,
+              "end": 50.37
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Trust me, it's gonna be legendary."
+          ],
+          "zh": "信我，今晚绝对会是传奇。",
+          "cues": [
+            "it's → 起音极轻，顺滑接 gonna"
+          ],
+          "start": 50.57,
+          "end": 52.03,
+          "phrases": [
+            {
+              "text": "Trust me, it's gonna be legendary.",
+              "start": 50.57,
+              "end": 52.03
+            }
+          ],
+          "spoken": "Trust me, 'ts gonna be legendary."
+        },
+        {
+          "parts": [
+            "Don't say \"legendary,\" okay?",
+            "You're too liberal with the word \"legendary.\""
+          ],
+          "zh": "别老说“传奇”行吗？你把这个词用得太滥了。",
+          "cues": [],
+          "start": 52.78,
+          "end": 56.6,
+          "phrases": [
+            {
+              "text": "Don't say \"legendary,\" okay?",
+              "start": 52.78,
+              "end": 54.28
+            },
+            {
+              "text": "You're too liberal with the word \"legendary.\"",
+              "start": 54.28,
+              "end": 56.6
+            }
+          ]
+        },
+        {
+          "parts": [
+            "We're building an igloo in Central Park.",
+            "It's gonna be legendary. Snowsuit up!"
+          ],
+          "zh": "“咱们去中央公园搭冰屋，绝对是传奇！穿上雪服出发！”",
+          "cues": [
+            "building an → 连读 buildin-an",
+            "Snowsuit up → 末尾 t 闪音连读 up"
+          ],
+          "start": 56.82,
+          "end": 61.59,
+          "phrases": [
+            {
+              "text": "We're building an igloo in Central Park.",
+              "start": 56.82,
+              "end": 58.79
+            },
+            {
+              "text": "It's gonna be legendary. Snowsuit up!",
+              "start": 58.79,
+              "end": 61.59
+            }
+          ],
+          "spoken": "We're buildin' an igloo in Central Park. 'Ts gonna be legendary."
+        },
+        {
+          "parts": [
+            "Ted, Ted, Ted — right here."
+          ],
+          "zh": "泰德、泰德，看我这儿。",
+          "cues": [],
+          "start": 63.68,
+          "end": 65.68,
+          "phrases": [
+            {
+              "text": "Ted, Ted, Ted — right here.",
+              "start": 63.68,
+              "end": 65.68
+            }
+          ]
+        },
+        {
+          "parts": [
+            "This is happening."
+          ],
+          "zh": "这事儿势在必行。",
+          "cues": [],
+          "start": 66.32,
+          "end": 67.39,
+          "phrases": [
+            {
+              "text": "This is happening.",
+              "start": 66.32,
+              "end": 67.39
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Now you can either put the bags on the carousel now,",
+            "or you can listen to me give you a really long speech convincing you to put the bags on the carousel.",
+            "Your move."
+          ],
+          "zh": "现在你有两个选择：要么乖乖把箱子放上行李转盘，要么听我发表一篇长篇大论说服你把箱子放上去。你选吧。",
+          "cues": [
+            "listen to → 快速弱读 listen-da",
+            "give you → 连读成 give-ya",
+            "put the → t 不完全爆破"
+          ],
+          "start": 67.43,
+          "end": 73.31,
+          "phrases": [
+            {
+              "text": "Now you can either put the bags on the carousel now,",
+              "start": 67.43,
+              "end": 69.16
+            },
+            {
+              "text": "or you can listen to me give you a really long speech convincing you to put the bags on the carousel.",
+              "start": 69.16,
+              "end": 72.77
+            },
+            {
+              "text": "Your move.",
+              "start": 72.77,
+              "end": 73.31
+            }
+          ],
+          "spoken": "...listen da me give ya a really long speech..."
+        },
+        {
+          "parts": [
+            "Ted, since the dawn of time, mankind has struggled..."
+          ],
+          "zh": "泰德，自有史以来，人类就一直在抗争……",
+          "cues": [],
+          "start": 76.66,
+          "end": 79.2,
+          "phrases": [
+            {
+              "text": "Ted, since the dawn of time, mankind has struggled...",
+              "start": 76.66,
+              "end": 79.2
+            }
+          ]
+        },
+        {
+          "parts": [
+            "That night, Marshall had a ton of studying to do,",
+            "so Lily went out with Robin, who was new to New York and looking for a friend."
+          ],
+          "zh": "那天晚上马修有一堆书要念，所以莉莉就跟刚来纽约、正想交朋友的罗宾一起出去玩了。",
+          "cues": [
+            "had a ton of → 连读弱化 had-a ton-uv",
+            "went out → 连读成 wen-dout"
+          ],
+          "start": 81.6,
+          "end": 87.92,
+          "phrases": [
+            {
+              "text": "That night, Marshall had a ton of studying to do,",
+              "start": 81.6,
+              "end": 84.32
+            },
+            {
+              "text": "so Lily went out with Robin, who was new to New York and looking for a friend.",
+              "start": 84.32,
+              "end": 87.92
+            }
+          ],
+          "spoken": "...had-a ton-uv studyin' da do, so Lily wen-dout with Robin..."
+        },
+        {
+          "parts": [
+            "I'm so glad we finally get to hang out, just the two of us."
+          ],
+          "zh": "真开心咱们俩终于能单独出来聚聚了。",
+          "cues": [
+            "get to → 弱读成 get-ta",
+            "two of us → 顺滑三词连读 two-uv-us"
+          ],
+          "start": 88.16,
+          "end": 91.43,
+          "phrases": [
+            {
+              "text": "I'm so glad we finally get to hang out, just the two of us.",
+              "start": 88.16,
+              "end": 91.43
+            }
+          ],
+          "spoken": "...finally get-ta hang out, just the two-uv-us."
+        },
+        {
+          "parts": [
+            "Are you sure you're okay giving up your Friday night",
+            "to hang with an old, almost-married lady?"
+          ],
+          "zh": "你确定愿意牺牲周五晚上，陪我这个快结婚的老阿姨混吗？",
+          "cues": [
+            "Are you → 起头极轻几乎省去 Are",
+            "giving up → 连读 givin-up"
+          ],
+          "start": 92.04,
+          "end": 96.46,
+          "phrases": [
+            {
+              "text": "Are you sure you're okay giving up your Friday night",
+              "start": 92.04,
+              "end": 94.38
+            },
+            {
+              "text": "to hang with an old, almost-married lady?",
+              "start": 94.38,
+              "end": 96.46
+            }
+          ],
+          "spoken": "You sure you're okay givin'-up your Friday night..."
+        },
+        {
+          "parts": [
+            "Oh, please. I'm so sick of the meat market scene."
+          ],
+          "zh": "拜托，我早就腻透那种夜店相亲场了。",
+          "cues": [
+            "sick of the → 弱读连成 sick-uv-the"
+          ],
+          "start": 96.63,
+          "end": 99.0,
+          "phrases": [
+            {
+              "text": "Oh, please. I'm so sick of the meat market scene.",
+              "start": 96.63,
+              "end": 99.0
+            }
+          ],
+          "spoken": "Oh, please. I'm so sick-uv-the meat market scene."
+        },
+        {
+          "parts": [
+            "Guys are like the subway.",
+            "You miss one, and another one comes along in five minutes."
+          ],
+          "zh": "男人就像地铁，错过一班，五分钟后又来一班。",
+          "cues": [
+            "comes along → 辅元连读 comes-along"
+          ],
+          "start": 99.06,
+          "end": 102.93,
+          "phrases": [
+            {
+              "text": "Guys are like the subway.",
+              "start": 99.06,
+              "end": 100.53
+            },
+            {
+              "text": "You miss one, and another one comes along in five minutes.",
+              "start": 100.53,
+              "end": 102.93
+            }
+          ],
+          "spoken": "...another one comes-along in five minutes."
+        },
+        {
+          "parts": [
+            "Unless it's the end of the night, then you get on anything."
+          ],
+          "zh": "除非到了深夜末班车，那时候来什么你都上。",
+          "cues": [
+            "end of the → 弱读连成 en-duv-the",
+            "get on → 闪音连读 ged-on"
+          ],
+          "start": 103.08,
+          "end": 105.7707,
+          "phrases": [
+            {
+              "text": "Unless it's the end of the night, then you get on anything.",
+              "start": 103.08,
+              "end": 105.7707
+            }
+          ],
+          "spoken": "Unless 'ts the en-duv-the night, then you ged-on anything."
+        }
+      ]
+    }
+  ]
+}

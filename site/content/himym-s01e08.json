@@ -1,0 +1,556 @@
+{
+  "source": "User-provided S01E08 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E08",
+  "videoTitle": "How I Met Your Mother · S01E08 · The Duel",
+  "added": "2027-01-08",
+  "courses": [
+    {
+      "id": "HIMYM010801",
+      "number": 1,
+      "title": "寻妈记 · 公寓保卫战",
+      "start": 9408.75,
+      "end": 9497.8,
+      "sourceFile": "HIMYM010801.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=9408",
+      "rows": [
+        {
+          "parts": [
+            "My apartment is a Chinese restaurant!"
+          ],
+          "zh": "我的公寓变成中餐馆了！",
+          "cues": [
+            "is a → 辅元连读成 iz-a"
+          ],
+          "start": 0.0,
+          "end": 3.61,
+          "phrases": [
+            {
+              "text": "My apartment is a Chinese restaurant!",
+              "start": 0.0,
+              "end": 3.61
+            }
+          ],
+          "spoken": "My apartment iz-a Chinese restaurant!"
+        },
+        {
+          "parts": [
+            "What am I gonna do?"
+          ],
+          "zh": "我可怎么办呀？",
+          "cues": [
+            "What am → 闪音连读 whad-am",
+            "going to → gonna"
+          ],
+          "start": 3.91,
+          "end": 5.65,
+          "phrases": [
+            {
+              "text": "What am I gonna do?",
+              "start": 3.91,
+              "end": 5.65
+            }
+          ],
+          "spoken": "Whad-am I gonna do?"
+        },
+        {
+          "parts": [
+            "Come live with us."
+          ],
+          "zh": "搬来跟我们住吧。",
+          "cues": [
+            "with us → 顺滑连读 with-us"
+          ],
+          "start": 5.95,
+          "end": 7.04,
+          "phrases": [
+            {
+              "text": "Come live with us.",
+              "start": 5.95,
+              "end": 7.04
+            }
+          ],
+          "spoken": "Come live with-us."
+        },
+        {
+          "parts": [
+            "Really?",
+            "Of course."
+          ],
+          "zh": "真的吗？——当然啦。",
+          "cues": [],
+          "start": 7.55,
+          "end": 9.42,
+          "phrases": [
+            {
+              "text": "Really?",
+              "start": 7.55,
+              "end": 8.55
+            },
+            {
+              "text": "Of course.",
+              "start": 8.55,
+              "end": 9.42
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You sure about this, Ted?"
+          ],
+          "zh": "你确定吗，泰德？",
+          "cues": [
+            "Are you → 省略 Are 直接从 You 起头"
+          ],
+          "start": 9.71,
+          "end": 10.99,
+          "phrases": [
+            {
+              "text": "You sure about this, Ted?",
+              "start": 9.71,
+              "end": 10.99
+            }
+          ],
+          "spoken": "You sure-about this, Ted?"
+        },
+        {
+          "parts": [
+            "Yeah! I mean, you basically live here anyway.",
+            "It's not like it'll change anything."
+          ],
+          "zh": "确定啊！反正你平时本来就住这儿，又不会改变什么。",
+          "cues": [
+            "it's → 起音极轻",
+            "it'll → 闪音压缩成 id-l"
+          ],
+          "start": 11.11,
+          "end": 15.47,
+          "phrases": [
+            {
+              "text": "Yeah! I mean, you basically live here anyway.",
+              "start": 11.11,
+              "end": 13.93
+            },
+            {
+              "text": "It's not like it'll change anything.",
+              "start": 13.93,
+              "end": 15.47
+            }
+          ],
+          "spoken": "...'Ts not like id-l change anything."
+        },
+        {
+          "parts": [
+            "No, it's like it'll change everything!"
+          ],
+          "zh": "不，这会改变一切！",
+          "cues": [],
+          "start": 15.66,
+          "end": 18.06,
+          "phrases": [
+            {
+              "text": "No, it's like it'll change everything!",
+              "start": 15.66,
+              "end": 18.06
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Aw, Ted, you are so screwed."
+          ],
+          "zh": "哎呀泰德，你完蛋透了。",
+          "cues": [],
+          "start": 18.13,
+          "end": 20.32,
+          "phrases": [
+            {
+              "text": "Aw, Ted, you are so screwed.",
+              "start": 18.13,
+              "end": 20.32
+            }
+          ]
+        },
+        {
+          "parts": [
+            "What are you talking about?"
+          ],
+          "zh": "你在胡说什么呀？",
+          "cues": [
+            "What are you → 快速压缩成 whaddaya",
+            "talking about → 连读 talkin-about"
+          ],
+          "start": 20.32,
+          "end": 21.72,
+          "phrases": [
+            {
+              "text": "What are you talking about?",
+              "start": 20.32,
+              "end": 21.72
+            }
+          ],
+          "spoken": "Whaddaya talkin'-about?"
+        },
+        {
+          "parts": [
+            "And why is that girl checking you out?"
+          ],
+          "zh": "还有那个女生干嘛一直打量你？",
+          "cues": [
+            "checking → 弱尾 checkin"
+          ],
+          "start": 21.84,
+          "end": 24.2,
+          "phrases": [
+            {
+              "text": "And why is that girl checking you out?",
+              "start": 21.84,
+              "end": 24.2
+            }
+          ],
+          "spoken": "...checkin' you out?"
+        },
+        {
+          "parts": [
+            "Because I look good."
+          ],
+          "zh": "因为我长得帅啊。",
+          "cues": [],
+          "start": 24.47,
+          "end": 26.04,
+          "phrases": [
+            {
+              "text": "Because I look good.",
+              "start": 24.47,
+              "end": 26.04
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Now focus. You and Marshall are roommates.",
+            "You have an amazing apartment. Marshall and Lily just got engaged."
+          ],
+          "zh": "集中注意力。你和马修是室友，你们有套超棒的公寓，而马修和莉莉刚订婚。",
+          "cues": [
+            "got engaged → 闪音连读 god-engaged"
+          ],
+          "start": 27.0,
+          "end": 33.17,
+          "phrases": [
+            {
+              "text": "Now focus. You and Marshall are roommates.",
+              "start": 27.0,
+              "end": 29.78
+            },
+            {
+              "text": "You have an amazing apartment. Marshall and Lily just got engaged.",
+              "start": 29.78,
+              "end": 33.17
+            }
+          ],
+          "spoken": "...just god-engaged."
+        },
+        {
+          "parts": [
+            "Yeah, so?",
+            "So, you're not still gonna be his roommate when he gets married, are you?"
+          ],
+          "zh": "对啊，然后呢？——那他结婚以后你总不可能还当他室友吧？",
+          "cues": [
+            "his / he → 弱读击穿 h（be-iz / when-e）"
+          ],
+          "start": 33.24,
+          "end": 37.52,
+          "phrases": [
+            {
+              "text": "Yeah, so?",
+              "start": 33.24,
+              "end": 34.32
+            },
+            {
+              "text": "So, you're not still gonna be his roommate when he gets married, are you?",
+              "start": 34.32,
+              "end": 37.52
+            }
+          ],
+          "spoken": "...gonna be iz roommate when-e gets married, are ya?"
+        },
+        {
+          "parts": [
+            "Someone's going to move out, so who's it gonna be?"
+          ],
+          "zh": "总得有人搬出去，那会是谁呢？",
+          "cues": [
+            "who's it gonna be → 顺滑连读 who'z-it gonna be"
+          ],
+          "start": 37.64,
+          "end": 39.66,
+          "phrases": [
+            {
+              "text": "Someone's going to move out, so who's it gonna be?",
+              "start": 37.64,
+              "end": 39.66
+            }
+          ],
+          "spoken": "...move-out, so who'z-it gonna be?"
+        },
+        {
+          "parts": [
+            "Come on, Barney, I'm sure they've talked about who gets the apartment.",
+            "You've talked about who gets the apartment, right?"
+          ],
+          "zh": "得了吧巴尼，他们肯定商量过公寓归谁了。你们商量过了吧？",
+          "cues": [
+            "talked about → 辅元连读 talked-about"
+          ],
+          "start": 39.76,
+          "end": 44.36,
+          "phrases": [
+            {
+              "text": "Come on, Barney, I'm sure they've talked about who gets the apartment.",
+              "start": 39.76,
+              "end": 42.14
+            },
+            {
+              "text": "You've talked about who gets the apartment, right?",
+              "start": 42.14,
+              "end": 44.36
+            }
+          ],
+          "spoken": "...talked-about who gets the apartment..."
+        },
+        {
+          "parts": [
+            "Yeah, we've talked about it."
+          ],
+          "zh": "嗯，我们聊过这事儿。",
+          "cues": [
+            "talked about it → 三词连读闪音 talked-aboud-it"
+          ],
+          "start": 44.52,
+          "end": 45.88,
+          "phrases": [
+            {
+              "text": "Yeah, we've talked about it.",
+              "start": 44.52,
+              "end": 45.88
+            }
+          ],
+          "spoken": "Yeah, we've talked-aboud-it."
+        },
+        {
+          "parts": [
+            "So, when Lily and I get married,",
+            "who's gonna get the apartment?"
+          ],
+          "zh": "那啥，等我和莉莉结婚以后，这公寓归谁啊？",
+          "cues": [],
+          "start": 46.43,
+          "end": 51.72,
+          "phrases": [
+            {
+              "text": "So, when Lily and I get married,",
+              "start": 46.43,
+              "end": 49.96
+            },
+            {
+              "text": "who's gonna get the apartment?",
+              "start": 49.96,
+              "end": 51.72
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Well, that's a tough one."
+          ],
+          "zh": "嗯，这问题挺棘手啊。",
+          "cues": [],
+          "start": 52.56,
+          "end": 54.14,
+          "phrases": [
+            {
+              "text": "Well, that's a tough one.",
+              "start": 52.56,
+              "end": 54.14
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You know who I think can handle a problem like that?",
+            "Who?"
+          ],
+          "zh": "你知道我觉得谁能搞定这种难题吗？——谁？",
+          "cues": [
+            "You know → y'know",
+            "handle a → 连读 handle-a"
+          ],
+          "start": 55.12,
+          "end": 58.93,
+          "phrases": [
+            {
+              "text": "You know who I think can handle a problem like that?",
+              "start": 55.12,
+              "end": 58.33
+            },
+            {
+              "text": "Who?",
+              "start": 58.33,
+              "end": 58.93
+            }
+          ],
+          "spoken": "Y'know who I think can handle-a problem like that?"
+        },
+        {
+          "parts": [
+            "Future Ted and Future Marshall?"
+          ],
+          "zh": "未来的泰德和未来的马修？",
+          "cues": [],
+          "start": 59.56,
+          "end": 61.93,
+          "phrases": [
+            {
+              "text": "Future Ted and Future Marshall?",
+              "start": 59.56,
+              "end": 61.93
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Totally. Let's let those guys handle it."
+          ],
+          "zh": "必须的，就交给那俩哥们去头疼吧。",
+          "cues": [
+            "handle it → 辅元连读 handle-it"
+          ],
+          "start": 63.61,
+          "end": 66.49,
+          "phrases": [
+            {
+              "text": "Totally. Let's let those guys handle it.",
+              "start": 63.61,
+              "end": 66.49
+            }
+          ],
+          "spoken": "Totally. Let's let those guys handle-it."
+        },
+        {
+          "parts": [
+            "Damn it, Past Ted!"
+          ],
+          "zh": "可恶啊，过去的泰德！",
+          "cues": [
+            "Damn it → 辅元连读成 damn-it"
+          ],
+          "start": 66.96,
+          "end": 68.34,
+          "phrases": [
+            {
+              "text": "Damn it, Past Ted!",
+              "start": 66.96,
+              "end": 68.34
+            }
+          ],
+          "spoken": "Damn-it, Past Ted!"
+        },
+        {
+          "parts": [
+            "You blew it, dude.",
+            "Now that Lily's there, it's a whole new dynamic. They're edging you out."
+          ],
+          "zh": "你搞砸了哥们。现在莉莉住进去了，格局全变了，他们正在把你慢慢挤出去。",
+          "cues": [
+            "blew it → 滑音连读 blew-it",
+            "edging you out → 连读 edgin-you-out"
+          ],
+          "start": 69.77,
+          "end": 74.68,
+          "phrases": [
+            {
+              "text": "You blew it, dude.",
+              "start": 69.77,
+              "end": 71.18
+            },
+            {
+              "text": "Now that Lily's there, it's a whole new dynamic. They're edging you out.",
+              "start": 71.18,
+              "end": 74.68
+            }
+          ],
+          "spoken": "You blew-it, dude... They're edgin' you out."
+        },
+        {
+          "parts": [
+            "That's crazy. They're not edging me out. Marshall's my best friend."
+          ],
+          "zh": "太扯了，他们才没挤我，马修是我最好的朋友。",
+          "cues": [],
+          "start": 74.78,
+          "end": 77.92,
+          "phrases": [
+            {
+              "text": "That's crazy. They're not edging me out. Marshall's my best friend.",
+              "start": 74.78,
+              "end": 77.92
+            }
+          ]
+        },
+        {
+          "parts": [
+            "One of my best friends.",
+            "He wouldn't do that to me."
+          ],
+          "zh": "我最好的朋友之一。他绝不会那样对我的。",
+          "cues": [
+            "One of → 弱读 one-uv",
+            "that to → 叠音连成 that-ta"
+          ],
+          "start": 78.63,
+          "end": 82.78,
+          "phrases": [
+            {
+              "text": "One of my best friends.",
+              "start": 78.63,
+              "end": 80.95
+            },
+            {
+              "text": "He wouldn't do that to me.",
+              "start": 80.95,
+              "end": 82.78
+            }
+          ],
+          "spoken": "One-uv my best friends. He wouldn't do that-ta me."
+        },
+        {
+          "parts": [
+            "Just keep your eyes open, that's all I'm saying, Teddy.",
+            "Little things are gonna be changing around that apartment."
+          ],
+          "zh": "你长点心眼吧，我就提醒这一句，小泰德。那套公寓里马上就会有各种小变化了。",
+          "cues": [
+            "eyes open → 连读 eyes-open",
+            "changing around → 连读 changin-around"
+          ],
+          "start": 83.33,
+          "end": 89.0667,
+          "phrases": [
+            {
+              "text": "Just keep your eyes open, that's all I'm saying, Teddy.",
+              "start": 83.33,
+              "end": 86.08
+            },
+            {
+              "text": "Little things are gonna be changing around that apartment.",
+              "start": 86.08,
+              "end": 89.0667
+            }
+          ],
+          "spoken": "...keep your eyes-open... changin'-around that apartment."
+        }
+      ]
+    }
+  ]
+}

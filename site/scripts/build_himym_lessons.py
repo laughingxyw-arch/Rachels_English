@@ -14,6 +14,7 @@ import argparse
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--spec',default='site/content/himym-s01e01.json')
 parser.add_argument('--raw',default='downloads/himym-local')
+parser.add_argument('--queue',action='store_true',help='Write catalog entries into site/queue/courses.json instead of live site/dist/courses.js')
 args=parser.parse_args();RAW=ROOT/args.raw
 spec=json.loads((ROOT/args.spec).read_text())
 def duration(path):return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(path)]))
@@ -68,4 +69,12 @@ for c in spec['courses']:
  srt='\n\n'.join(f"{i+1}\n{subtitle_time(g['start'])} --> {subtitle_time(g['end'])}\n"+' '.join(p['text'] for p in g['phrases']) for i,g in enumerate(groups))+'\n';(RAW/'review'/f'{ID}.en.srt').write_text(srt)
  new.append(dict(id=ID,title=c['title'],label=spec.get('episode','S01E01')+' · 剧集对白',videoTitle=spec.get('videoTitle','How I Met Your Mother · S01E01 · Pilot'),excerpt=' '.join(c['rows'][0]['parts']),added=spec.get('added','2026-11-04'),sourceSeconds=cd,sourceStartSeconds=c.get('originalStart',c['start']),sourceUrl=c['sourceUrl'],groupCount=len(groups),drillSeconds=round(cursor,3),cover=f'covers/{ID}-scene.webp'))
  print(ID,len(groups),'groups;',len(blocks),'blocks;',round(cursor,2),'seconds Drill;',len(tasks)+1,'audio files',flush=True)
-path=DIST/'courses.js';catalog=json.loads(path.read_text().split('=',1)[1].strip().rstrip(';'));catalog=new+[c for c in catalog if c['id'] not in {c['id'] for c in new}];path.write_text('window.COURSES = '+json.dumps(catalog,ensure_ascii=False,indent=2)+';\n')
+if args.queue:
+ qpath=ROOT/'site/queue/courses.json';qpath.parent.mkdir(parents=True,exist_ok=True)
+ queue=json.loads(qpath.read_text()) if qpath.is_file() else []
+ by_id={c['id']:c for c in new}
+ updated=[by_id.pop(c['id'],c) for c in queue]
+ updated.extend(c for c in new if c['id'] in by_id)
+ qpath.write_text(json.dumps(updated,ensure_ascii=False,indent=2)+'\n')
+else:
+ path=DIST/'courses.js';catalog=json.loads(path.read_text().split('=',1)[1].strip().rstrip(';'));catalog=new+[c for c in catalog if c['id'] not in {c['id'] for c in new}];path.write_text('window.COURSES = '+json.dumps(catalog,ensure_ascii=False,indent=2)+';\n')

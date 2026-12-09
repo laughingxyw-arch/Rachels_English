@@ -1,0 +1,589 @@
+{
+  "source": "User-provided S01E06 audio; cellar batch 1 lightweight cut",
+  "episode": "S01E06",
+  "videoTitle": "How I Met Your Mother · S01E06 · Slutty Pumpkin",
+  "added": "2026-12-25",
+  "courses": [
+    {
+      "id": "HIMYM010601",
+      "number": 1,
+      "title": "寻妈记 · 万圣节的秘密",
+      "start": 6629.2,
+      "end": 6719.35,
+      "sourceFile": "HIMYM010601.m4a",
+      "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=6629",
+      "rows": [
+        {
+          "parts": [
+            "Robin, what are you doing for Halloween?"
+          ],
+          "zh": "罗宾，你万圣节打算怎么过？",
+          "cues": [
+            "what are you → 快速压缩连读成 whaddaya"
+          ],
+          "start": 0.0,
+          "end": 1.58,
+          "phrases": [
+            {
+              "text": "Robin, what are you doing for Halloween?",
+              "start": 0.0,
+              "end": 1.58
+            }
+          ],
+          "spoken": "Robin, whaddaya doin' for Halloween?"
+        },
+        {
+          "parts": [
+            "Oh, I don't know.",
+            "Probably hanging out with Mike, this guy I've been seeing."
+          ],
+          "zh": "哦，不知道呢，大概跟迈克一起过吧，就是我最近在约会的那个男生。",
+          "cues": [
+            "probably → 弱化吞音成 prob-ly",
+            "hanging out → 连读 hangin-out"
+          ],
+          "start": 1.72,
+          "end": 5.52,
+          "phrases": [
+            {
+              "text": "Oh, I don't know.",
+              "start": 1.72,
+              "end": 3.0
+            },
+            {
+              "text": "Probably hanging out with Mike, this guy I've been seeing.",
+              "start": 3.0,
+              "end": 5.52
+            }
+          ],
+          "spoken": "Oh, I dunno. Prob'ly hangin'-out with Mike..."
+        },
+        {
+          "parts": [
+            "Mike? There's a Mike?"
+          ],
+          "zh": "迈克？居然冒出个迈克？",
+          "cues": [],
+          "start": 5.73,
+          "end": 7.6,
+          "phrases": [
+            {
+              "text": "Mike? There's a Mike?",
+              "start": 5.73,
+              "end": 7.6
+            }
+          ]
+        },
+        {
+          "parts": [
+            "You have a boyfriend? You haven't told us?"
+          ],
+          "zh": "你有男朋友了？居然还没告诉我们？",
+          "cues": [
+            "told us → 辅元连读成 tol-dus"
+          ],
+          "start": 7.65,
+          "end": 9.83,
+          "phrases": [
+            {
+              "text": "You have a boyfriend? You haven't told us?",
+              "start": 7.65,
+              "end": 9.83
+            }
+          ],
+          "spoken": "...You haven't tol-dus?"
+        },
+        {
+          "parts": [
+            "No, I mean, he's not my boyfriend.",
+            "He's just this guy I've been seeing for a couple weeks."
+          ],
+          "zh": "不是啦，他不算我男朋友，就只是我最近约会了几个礼拜的一个人。",
+          "cues": [
+            "for a → 弱读连成 for-a"
+          ],
+          "start": 9.88,
+          "end": 14.02,
+          "phrases": [
+            {
+              "text": "No, I mean, he's not my boyfriend.",
+              "start": 9.88,
+              "end": 11.16
+            },
+            {
+              "text": "He's just this guy I've been seeing for a couple weeks.",
+              "start": 11.16,
+              "end": 14.02
+            }
+          ],
+          "spoken": "...seein' for-a couple weeks."
+        },
+        {
+          "parts": [
+            "Boyfriend! So why haven't we met him?"
+          ],
+          "zh": "就是男朋友嘛！那怎么还没带给我们见过？",
+          "cues": [
+            "met him → 闪音+击穿 h 连读成 med-im"
+          ],
+          "start": 14.37,
+          "end": 16.69,
+          "phrases": [
+            {
+              "text": "Boyfriend! So why haven't we met him?",
+              "start": 14.37,
+              "end": 16.69
+            }
+          ],
+          "spoken": "...So why haven't we med-im?"
+        },
+        {
+          "parts": [
+            "We're not really ready to go public yet."
+          ],
+          "zh": "我们俩还没准备好公开呢。",
+          "cues": [
+            "to → 弱读成 da"
+          ],
+          "start": 16.75,
+          "end": 18.88,
+          "phrases": [
+            {
+              "text": "We're not really ready to go public yet.",
+              "start": 16.75,
+              "end": 18.88
+            }
+          ],
+          "spoken": "We're not really ready da go public yet."
+        },
+        {
+          "parts": [
+            "He's married."
+          ],
+          "zh": "他肯定已婚。",
+          "cues": [
+            "He's → 极轻带过，重点落在 married"
+          ],
+          "start": 20.07,
+          "end": 20.76,
+          "phrases": [
+            {
+              "text": "He's married.",
+              "start": 20.07,
+              "end": 20.76
+            }
+          ],
+          "spoken": "'s married."
+        },
+        {
+          "parts": [
+            "How about we go on a Halloween double date?"
+          ],
+          "zh": "不如咱们万圣节来个四人双约会吧？",
+          "cues": [
+            "How about → 压缩成 how-bout",
+            "on a → 连读 on-a"
+          ],
+          "start": 21.99,
+          "end": 24.27,
+          "phrases": [
+            {
+              "text": "How about we go on a Halloween double date?",
+              "start": 21.99,
+              "end": 24.27
+            }
+          ],
+          "spoken": "How 'bout we go on-a Halloween double date?"
+        },
+        {
+          "parts": [
+            "I don't know, we were kind of thinking about staying at home",
+            "and dressing up as naked people."
+          ],
+          "zh": "不太确定耶，我们本来打算窝在家里，装扮成“光屁股人”的。",
+          "cues": [
+            "kind of → kinda",
+            "staying at → 连读 stayin-at",
+            "dressing up → 连读 dressin-up"
+          ],
+          "start": 24.48,
+          "end": 28.43,
+          "phrases": [
+            {
+              "text": "I don't know, we were kind of thinking about staying at home",
+              "start": 24.48,
+              "end": 26.56
+            },
+            {
+              "text": "and dressing up as naked people.",
+              "start": 26.56,
+              "end": 28.43
+            }
+          ],
+          "spoken": "...kinda thinkin'-about stayin'-at home an' dressin'-up as naked people."
+        },
+        {
+          "parts": [
+            "Come on, Robin, trot out your new fella.",
+            "Let us judge and evaluate him behind your back. It'll be fun!"
+          ],
+          "zh": "别嘛罗宾，把你的新对象牵出来遛遛，让我们背着你评头论足一番，肯定超好玩！",
+          "cues": [
+            "trot out → 闪音连读 trod-out",
+            "Let us → 闪音连读 led-us",
+            "evaluate him → 击穿 h 连读 evaluade-im"
+          ],
+          "start": 29.88,
+          "end": 35.72,
+          "phrases": [
+            {
+              "text": "Come on, Robin, trot out your new fella.",
+              "start": 29.88,
+              "end": 32.42
+            },
+            {
+              "text": "Let us judge and evaluate him behind your back. It'll be fun!",
+              "start": 32.42,
+              "end": 35.72
+            }
+          ],
+          "spoken": "C'mon, Robin, trod-out your new fella. Led-us judge an' evaluade-im..."
+        },
+        {
+          "parts": [
+            "Hey, Ted, you'll never guess what happened!"
+          ],
+          "zh": "嘿泰德，你绝对猜不到发生了什么！",
+          "cues": [],
+          "start": 36.64,
+          "end": 38.53,
+          "phrases": [
+            {
+              "text": "Hey, Ted, you'll never guess what happened!",
+              "start": 36.64,
+              "end": 38.53
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Your costumes came?",
+            "Our costumes came! Yes!"
+          ],
+          "zh": "你们的装扮到了？——咱们的装扮到了！耶！",
+          "cues": [],
+          "start": 38.56,
+          "end": 40.27,
+          "phrases": [
+            {
+              "text": "Your costumes came?",
+              "start": 38.56,
+              "end": 39.0
+            },
+            {
+              "text": "Our costumes came! Yes!",
+              "start": 39.0,
+              "end": 40.27
+            }
+          ]
+        },
+        {
+          "parts": [
+            "That is why we're best friends."
+          ],
+          "zh": "这就是为啥咱们是最铁的哥们。",
+          "cues": [],
+          "start": 40.4,
+          "end": 42.04,
+          "phrases": [
+            {
+              "text": "That is why we're best friends.",
+              "start": 40.4,
+              "end": 42.04
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Hey, Ted, what are you doing for Halloween?"
+          ],
+          "zh": "嘿泰德，你万圣节有什么安排？",
+          "cues": [
+            "what are you → 连读成 whaddaya"
+          ],
+          "start": 43.11,
+          "end": 44.68,
+          "phrases": [
+            {
+              "text": "Hey, Ted, what are you doing for Halloween?",
+              "start": 43.11,
+              "end": 44.68
+            }
+          ],
+          "spoken": "Hey, Ted, whaddaya doin' for Halloween?"
+        },
+        {
+          "parts": [
+            "Well, what?"
+          ],
+          "zh": "呃……干嘛？",
+          "cues": [],
+          "start": 44.73,
+          "end": 46.5,
+          "phrases": [
+            {
+              "text": "Well, what?",
+              "start": 44.73,
+              "end": 46.5
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Every Halloween, Ted waits for the Slutty Pumpkin.",
+            "That's right."
+          ],
+          "zh": "每年万圣节，泰德都在等“辣妹南瓜”。——没错。",
+          "cues": [],
+          "start": 46.76,
+          "end": 50.35,
+          "phrases": [
+            {
+              "text": "Every Halloween, Ted waits for the Slutty Pumpkin.",
+              "start": 46.76,
+              "end": 49.73
+            },
+            {
+              "text": "That's right.",
+              "start": 49.73,
+              "end": 50.35
+            }
+          ]
+        },
+        {
+          "parts": [
+            "What's the Slutty Pumpkin?",
+            "You mean who is the Slutty Pumpkin?"
+          ],
+          "zh": "“辣妹南瓜”是什么？——你是问“辣妹南瓜”是谁吧？",
+          "cues": [],
+          "start": 50.47,
+          "end": 53.94,
+          "phrases": [
+            {
+              "text": "What's the Slutty Pumpkin?",
+              "start": 50.47,
+              "end": 51.82
+            },
+            {
+              "text": "You mean who is the Slutty Pumpkin?",
+              "start": 51.82,
+              "end": 53.94
+            }
+          ]
+        },
+        {
+          "parts": [
+            "It was four years ago.",
+            "I was at this Halloween party up on the roof of our building,"
+          ],
+          "zh": "那是四年前，我在咱们公寓楼顶参加一个万圣节派对，",
+          "cues": [
+            "roof of → 弱读连成 roof-uv"
+          ],
+          "start": 54.21,
+          "end": 58.73,
+          "phrases": [
+            {
+              "text": "It was four years ago.",
+              "start": 54.21,
+              "end": 56.11
+            },
+            {
+              "text": "I was at this Halloween party up on the roof of our building,",
+              "start": 56.11,
+              "end": 58.73
+            }
+          ],
+          "spoken": "...up on the roof-uv our buildin',"
+        },
+        {
+          "parts": [
+            "about to call it an early night,",
+            "when out of nowhere appeared this girl in the sexiest pumpkin costume."
+          ],
+          "zh": "正打算早点收摊回家呢，结果凭空冒出个姑娘，穿着全世界最性感的南瓜装。",
+          "cues": [
+            "call it an → 连读闪音 call-id-an",
+            "out of → 闪音缩读成 oudda"
+          ],
+          "start": 58.94,
+          "end": 64.13,
+          "phrases": [
+            {
+              "text": "about to call it an early night,",
+              "start": 58.94,
+              "end": 60.3
+            },
+            {
+              "text": "when out of nowhere appeared this girl in the sexiest pumpkin costume.",
+              "start": 60.3,
+              "end": 64.13
+            }
+          ],
+          "spoken": "aboud-da call-id-an early night, when oudda nowhere..."
+        },
+        {
+          "parts": [
+            "Wait, how can a pumpkin costume be sexy?"
+          ],
+          "zh": "等等，一套南瓜装怎么能性感啊？",
+          "cues": [],
+          "start": 65.22,
+          "end": 68.15,
+          "phrases": [
+            {
+              "text": "Wait, how can a pumpkin costume be sexy?",
+              "start": 65.22,
+              "end": 68.15
+            }
+          ]
+        },
+        {
+          "parts": [
+            "It was carved in strategic places."
+          ],
+          "zh": "它在关键部位做了镂空雕刻。",
+          "cues": [],
+          "start": 68.3,
+          "end": 70.29,
+          "phrases": [
+            {
+              "text": "It was carved in strategic places.",
+              "start": 68.3,
+              "end": 70.29
+            }
+          ]
+        },
+        {
+          "parts": [
+            "So we're at the bar and I see her mix",
+            "Kahlúa and root beer —"
+          ],
+          "zh": "我们在吧台边，我看见她把咖啡酒和沙士汽水兑在一起——",
+          "cues": [
+            "at the → 闪音弱化 ad-the",
+            "see her → 击穿 h 连成 see-er"
+          ],
+          "start": 71.3,
+          "end": 75.62,
+          "phrases": [
+            {
+              "text": "So we're at the bar and I see her mix",
+              "start": 71.3,
+              "end": 73.96
+            },
+            {
+              "text": "Kahlúa and root beer —",
+              "start": 73.96,
+              "end": 75.62
+            }
+          ],
+          "spoken": "So we're ad-the bar an' I see-er mix..."
+        },
+        {
+          "parts": [
+            "a cocktail she invented herself,",
+            "and she called it the Tootsie Roll."
+          ],
+          "zh": "那是她自创的鸡尾酒，她管它叫“太妃糖卷”。",
+          "cues": [
+            "called it → 辅元连读 call-dit"
+          ],
+          "start": 75.62,
+          "end": 79.54,
+          "phrases": [
+            {
+              "text": "a cocktail she invented herself,",
+              "start": 75.62,
+              "end": 77.51
+            },
+            {
+              "text": "and she called it the Tootsie Roll.",
+              "start": 77.51,
+              "end": 79.54
+            }
+          ],
+          "spoken": "...an' she call-dit the Tootsie Roll."
+        },
+        {
+          "parts": [
+            "Because it tastes like an alcoholic Tootsie Roll!"
+          ],
+          "zh": "因为它喝起来就像带酒精的太妃糖卷！",
+          "cues": [],
+          "start": 79.56,
+          "end": 82.48,
+          "phrases": [
+            {
+              "text": "Because it tastes like an alcoholic Tootsie Roll!",
+              "start": 79.56,
+              "end": 82.48
+            }
+          ]
+        },
+        {
+          "parts": [
+            "Can I please tell the story?"
+          ],
+          "zh": "能让我好好把故事讲完吗？",
+          "cues": [],
+          "start": 82.48,
+          "end": 84.08,
+          "phrases": [
+            {
+              "text": "Can I please tell the story?",
+              "start": 82.48,
+              "end": 84.08
+            }
+          ]
+        },
+        {
+          "parts": [
+            "So we had this instant connection. She gave me her number."
+          ],
+          "zh": "总之我们俩一拍即合，她还给了我电话号码。",
+          "cues": [
+            "me her → 击穿 h 连读成 me-er"
+          ],
+          "start": 84.4,
+          "end": 87.31,
+          "phrases": [
+            {
+              "text": "So we had this instant connection. She gave me her number.",
+              "start": 84.4,
+              "end": 87.31
+            }
+          ],
+          "spoken": "...She gave me-er number."
+        },
+        {
+          "parts": [
+            "But then something went terribly wrong."
+          ],
+          "zh": "但紧接着，一件超级糟糕的事发生了。",
+          "cues": [],
+          "start": 87.49,
+          "end": 90.1547,
+          "phrases": [
+            {
+              "text": "But then something went terribly wrong.",
+              "start": 87.49,
+              "end": 90.1547
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
