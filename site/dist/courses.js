@@ -10,7 +10,7 @@ window.COURSES = [
     "sourceStartSeconds": 4270.5,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=4270",
     "groupCount": 84,
-    "drillSeconds": 1431.267,
+    "drillSeconds": 1434.753,
     "cover": "covers/HIMYM010402-scene.webp"
   },
   {
@@ -24,7 +24,7 @@ window.COURSES = [
     "sourceStartSeconds": 1447.35,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=1447",
     "groupCount": 65,
-    "drillSeconds": 1164.756,
+    "drillSeconds": 1167.594,
     "cover": "covers/HIMYM010201-scene.webp"
   },
   {
@@ -38,7 +38,7 @@ window.COURSES = [
     "sourceStartSeconds": 1703.65,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=1703",
     "groupCount": 63,
-    "drillSeconds": 1008.79,
+    "drillSeconds": 1011.589,
     "cover": "covers/HIMYM010202-scene.webp"
   },
   {
@@ -52,7 +52,7 @@ window.COURSES = [
     "sourceStartSeconds": 429.5,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=429",
     "groupCount": 69,
-    "drillSeconds": 822.973,
+    "drillSeconds": 825.991,
     "cover": "covers/HIMYM010102-scene.webp"
   },
   {
@@ -66,7 +66,7 @@ window.COURSES = [
     "sourceStartSeconds": 642.55,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=642",
     "groupCount": 64,
-    "drillSeconds": 884.31,
+    "drillSeconds": 886.659,
     "cover": "covers/HIMYM010103-scene.webp"
   },
   {

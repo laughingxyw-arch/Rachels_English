@@ -38,7 +38,7 @@ enum class SurfaceWeight {Chip,Player,Panel}
     val frosted=style.frosted&&source!=null
     val shape=RoundedCornerShape(radius)
     val tint=if(style.highContrast)palette.surface else if(dark)when(weight){SurfaceWeight.Chip->Color(0xff222a36);SurfaceWeight.Player->Color(0xff1d2939);SurfaceWeight.Panel->Color(0xff202833)} else when(weight){SurfaceWeight.Chip->Color(0xfffafcff);SurfaceWeight.Player->Color(0xfff5f9ff);SurfaceWeight.Panel->Color(0xfff8faff)}
-    val opacity=if(frosted)when(weight){SurfaceWeight.Chip->.82f;SurfaceWeight.Player->.76f;SurfaceWeight.Panel->.9f} else 1f
+    val opacity=if(frosted)when(weight){SurfaceWeight.Chip->.80f;SurfaceWeight.Player->if(dark).64f else .66f;SurfaceWeight.Panel->.88f} else 1f
     // Only this small surface has a filtered buffer. Never blur the buttons or text.
     val material=if(frosted)Modifier.sampleBackdrop(source!!,if(weight==SurfaceWeight.Panel)22.dp else 16.dp) else Modifier
     Box(modifier.shadow(if(weight==SurfaceWeight.Chip)8.dp else if(weight==SurfaceWeight.Panel)24.dp else 16.dp,shape,
@@ -54,12 +54,13 @@ enum class SurfaceWeight {Chip,Player,Panel}
 @Composable private fun Modifier.sampleBackdrop(source: BackdropSource,blur: Dp): Modifier {
     val view=LocalView.current
     var origin by remember {mutableStateOf(Offset.Zero)}
+    var positioned by remember {mutableStateOf(false)}
     val filtered=rememberGraphicsLayer()
     val radius=with(androidx.compose.ui.platform.LocalDensity.current){blur.toPx()}
     val effect=remember(radius){if(Build.VERSION.SDK_INT>=31)RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP).asComposeRenderEffect() else null}
-    return onGloballyPositioned {val screen=IntArray(2);view.getLocationOnScreen(screen);origin=it.positionInWindow()+Offset(screen[0].toFloat(),screen[1].toFloat())}
+    return onGloballyPositioned {val screen=IntArray(2);view.getLocationOnScreen(screen);origin=it.positionInWindow()+Offset(screen[0].toFloat(),screen[1].toFloat());positioned=true}
         .drawWithContent {
-            if(source.layer.size.width>0&&source.layer.size.height>0){
+            if(positioned&&source.layer.size.width>0&&source.layer.size.height>0){
                 filtered.renderEffect=effect
                 filtered.record {
                     val offset=source.origin-origin

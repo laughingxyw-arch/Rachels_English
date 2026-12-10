@@ -71,6 +71,8 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private var allSavedChunks: List<SavedChunk> = emptyList()
     var savedChunks by mutableStateOf<List<SavedChunk>>(emptyList());private set
     var savedKeySet by mutableStateOf<Set<Pair<String,Int>>>(emptySet());private set
+    private var chunksDirty=false
+    private var chunkSyncJob: Job?=null
     fun savedPosition(courseId: String): Int = if(courseId==lastCourseId)lastCoursePosition else prefs.getInt("position.$courseId",0)
     fun isSaved(courseId: String,sentenceId: Int): Boolean = (courseId to sentenceId) in savedKeySet
     private fun applySavedChunks(all: List<SavedChunk>) {
@@ -87,7 +89,11 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val updated=if(key in savedKeySet) SavedChunk(courseId,sentenceId,existing?.savedAt?:0L,deletedAt=now)
             else SavedChunk(courseId,sentenceId,savedAt=now,deletedAt=existing?.deletedAt?:0L)
         applySavedChunks(mergeSavedChunks(listOf(updated),allSavedChunks))
+        chunksDirty=true
+        if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
         viewModelScope.launch(Dispatchers.IO){studyStore.writeSavedChunks(listOf(updated))}
+        chunkSyncJob?.cancel()
+        chunkSyncJob=viewModelScope.launch {delay(1_500);syncStudy()}
     }
     var playbackUi by mutableStateOf(PlaybackUi());private set
     var liveSource by mutableDoubleStateOf(-1.0);private set
@@ -164,31 +170,46 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var studySyncing by mutableStateOf(false);private set
     var studySyncStatus by mutableStateOf("待同步");private set
     var studyRevision by mutableIntStateOf(0);private set
+    var currentDay by mutableStateOf(java.time.LocalDate.now());private set
+    private fun refreshCurrentDay(){val now=java.time.LocalDate.now();if(now!=currentDay)currentDay=now}
     private var remoteStudy=emptyList<StudyContribution>()
     private var studySyncJob: Job?=null
     fun syncStudy(explicit: Boolean=false){
+        refreshCurrentDay()
         if(!studyReady||studySyncing)return
         sampleStudy();flushStudy();val local=studyLedger.snapshot()
         studySyncing=true;studySyncStatus="同步中"
         studySyncJob=viewModelScope.launch {
             try {
                 val localChunks=allSavedChunks
+                val hadLocalChunks=localChunks.isNotEmpty()
                 val (rows,mergedChunks)=withContext(Dispatchers.IO){
                     studyStore.write(local)
                     if(local.isNotEmpty())studyCloud.upload(studyDevice,local)
                     val remote=studyCloud.download().also {studyStore.cacheRemote(studyCacheIdentity,it)}
                     val syncedChunks=runCatching {
-                        if(localChunks.isNotEmpty())studyCloud.uploadChunks(localChunks)
-                        studyCloud.downloadChunks()?.let {remoteChunks->
+                        val uploaded=if(localChunks.isNotEmpty())studyCloud.uploadChunks(localChunks) else true
+                        if(!uploaded)null else studyCloud.downloadChunks()?.let {remoteChunks->
                             mergeSavedChunks(localChunks,remoteChunks).also {studyStore.writeSavedChunks(it)}
                         }
                     }.getOrNull()
                     remote to syncedChunks
                 }
                 remoteStudy=rows
-                if(mergedChunks!=null)applySavedChunks(mergeSavedChunks(allSavedChunks,mergedChunks))
-                studyRevision++;studySyncStatus=if(studyLedger.snapshot()==local)"已同步" else "待同步"
-                if(explicit)notify("学习记录已同步")
+                val chunksOk=mergedChunks!=null
+                if(mergedChunks!=null){
+                    val nextAll=mergeSavedChunks(allSavedChunks,mergedChunks)
+                    val changedDuringSync=allSavedChunks!=localChunks
+                    applySavedChunks(nextAll)
+                    chunksDirty=changedDuringSync
+                }
+                studyRevision++
+                val allSynced=studyLedger.snapshot()==local&&!chunksDirty&&(chunksOk||!hadLocalChunks)
+                studySyncStatus=if(allSynced)"已同步" else "待同步"
+                if(explicit){
+                    if(!chunksOk&&hadLocalChunks)notify("学习时长已同步，收藏同步暂不可用",true)
+                    else notify("学习记录已同步")
+                }
             }catch(e: kotlinx.coroutines.CancellationException){throw e}
             catch(e: Exception){studySyncStatus="待同步";if(explicit)notify("暂未同步，记录已保存在本机",true)}
             finally{studySyncing=false}
@@ -285,7 +306,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         sync(false)
         viewModelScope.launch {while(true){delay(800);if(foreground&&opened!=null&&playback.running&&!playback.paused)checkListening()}}
     }
-    fun foreground(value: Boolean){foreground=value;if(!value){sampleStudy();flushStudy()};syncStudy()}
+    fun foreground(value: Boolean){foreground=value;if(value)refreshCurrentDay() else {sampleStudy();flushStudy()};syncStudy()}
     private fun checkListening(){feedback.update(listening.environment(),android.os.SystemClock.elapsedRealtime())?.let {notify(it)}}
     fun notify(text: String,error: Boolean=false){messageIsError=error;message=text}
     fun consumeMessage(){message=null}

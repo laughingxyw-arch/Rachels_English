@@ -273,8 +273,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
 @Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,records: ()->Unit) {
     val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
     val courses=model.courses
-    val today=remember {java.time.LocalDate.now()}
+    val today=model.currentDay
     val overview=remember(model,model.studyRevision,today){studyOverview(model.studySnapshot(),today)}
+    val wideLibrary=LocalConfiguration.current.screenWidthDp>=720
+    val sidePad=if(wideLibrary)28.dp else 16.dp
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
     val continueCourse=remember(model.courses,model.lastCourseId){model.courses.firstOrNull {it.id==model.lastCourseId}?:model.courses.firstOrNull()}
     val continuePos=continueCourse?.let {model.savedPosition(it.id)}?:0
@@ -324,7 +326,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     }}
     Box(Modifier.fillMaxSize().nestedScroll(connection)
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
-    LazyVerticalGrid(GridCells.Adaptive(360.dp),state=list,contentPadding=PaddingValues(16.dp,20.dp,16.dp,if(activeCourse!=null)192.dp else 24.dp),
+    LazyVerticalGrid(GridCells.Adaptive(360.dp),state=list,contentPadding=PaddingValues(sidePad,20.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
         horizontalArrangement=Arrangement.spacedBy(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}.testTag("library")) {
         item(span={GridItemSpan(maxLineSpan)}) {
             Column {
@@ -344,7 +346,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 if(continueCourse!=null) {
                     val hasSaved=model.savedChunks.isNotEmpty()
-                    Row(Modifier.fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         val isResuming=model.lastCourseId==continueCourse.id
                         val accent=Accent
                         Row(Modifier.weight(1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
@@ -460,7 +462,9 @@ private fun formatSpeed(speed: Float): String = when {
     // Reserve the floating quick settings + player, independently of list padding.
     val followInset=with(LocalDensity.current){156.dp.roundToPx()}
     val density=LocalDensity.current
-    val tailSpace=LocalConfiguration.current.screenHeightDp.dp*.3f+156.dp
+    val configuration=LocalConfiguration.current
+    val readingSidePad=((configuration.screenWidthDp-680).coerceAtLeast(32)/2).dp
+    val tailSpace=maxOf(configuration.screenHeightDp.dp*.3f,120.dp)+156.dp
     val headerVisible by remember(list,coverEnd){derivedStateOf {list.firstVisibleItemIndex==0&&list.firstVisibleItemScrollOffset<coverEnd}}
     val reduced=LocalReduced.current
     LaunchedEffect(open.course.id,reduced) {
@@ -499,7 +503,7 @@ private fun formatSpeed(speed: Float): String = when {
     val isPhrasebook=open.course.id==PHRASEBOOK_COURSE_ID
     Box(with(shared){containerModifier(open.course,visibility)}.testTag("lesson").clip(RoundedCornerShape(corner)).background(Backdrop)
         .then(with(shared){Modifier.skipToLookaheadSize()}).fillMaxSize()) {
-        LazyColumn(state=list,modifier=Modifier.graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(16.dp,12.dp,16.dp,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        LazyColumn(state=list,modifier=Modifier.graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(readingSidePad,12.dp,readingSidePad,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             item(key="header") {
                 Column(Modifier.padding(bottom=10.dp)) {
                     val backColor=Ink
@@ -667,9 +671,10 @@ private fun formatSpeed(speed: Float): String = when {
     LaunchedEffect(interactive,home){loopExpanded=false}
     androidx.activity.compose.BackHandler(enabled=loopExpanded&&interactive){loopExpanded=false}
     Box(modifier.fillMaxWidth().drawWithCache {
-        val top=-28.dp.toPx()
-        val brush=Brush.verticalGradient(0f to Color.Transparent,.3f to backdrop,1f to backdrop,startY=top,endY=size.height)
-        onDrawBehind {drawRect(brush,topLeft=Offset(0f,top),size=Size(size.width,size.height-top))}
+        val fadeHeight=44.dp.toPx().coerceAtMost(size.height)
+        val startY=size.height-fadeHeight
+        val brush=Brush.verticalGradient(0f to Color.Transparent,.45f to backdrop.copy(alpha=.78f),1f to backdrop,startY=startY,endY=size.height)
+        onDrawBehind {drawRect(brush,topLeft=Offset(0f,startY),size=Size(size.width,fadeHeight))}
     }.padding(horizontal=16.dp).padding(bottom=16.dp),contentAlignment=Alignment.BottomCenter) {
     Column(Modifier.widthIn(max=360.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         // Choices grow upwards from the dock, leaving the transport under the finger.
@@ -702,7 +707,7 @@ private fun formatSpeed(speed: Float): String = when {
     val close: ()->Unit={scope.launch {sheet.hide();dismiss()};Unit}
     var moreExpanded by rememberSaveable {mutableStateOf(false)}
     val moreRotation=animateFloatAsState(if(moreExpanded)90f else 0f,if(LocalReduced.current)snap() else spring(1f,600f),label="more-settings-chevron")
-    ModalBottomSheet(onDismissRequest=dismiss,modifier=Modifier.onSizeChanged {measure(it.height.toFloat())}.testTag("settings-sheet"),containerColor=Color.Transparent,scrimColor=if(LocalPracticePalette.current.dark)Color.Black.copy(alpha=.4f) else Color(0xff172539).copy(alpha=.16f),dragHandle=null,sheetState=sheet) {
+    ModalBottomSheet(onDismissRequest=dismiss,modifier=Modifier.onSizeChanged {measure(it.height.toFloat())}.testTag("settings-sheet"),sheetMaxWidth=560.dp,containerColor=Color.Transparent,scrimColor=if(LocalPracticePalette.current.dark)Color.Black.copy(alpha=.4f) else Color(0xff172539).copy(alpha=.16f),dragHandle=null,sheetState=sheet) {
         FrostedSurface(Modifier.fillMaxWidth(),radius=28.dp,weight=SurfaceWeight.Panel) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=24.dp).padding(top=12.dp,bottom=24.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom=14.dp).size(28.dp,3.dp).clip(RoundedCornerShape(2.dp)).background(Muted.copy(alpha=.3f)))
