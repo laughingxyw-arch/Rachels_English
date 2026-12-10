@@ -6,11 +6,11 @@
     "videoTitle": "How I Met Your Mother · S01E03 · Sweet Taste of Liberty",
     "excerpt": "All right, so what's this legendary plan?",
     "added": "2026-12-11",
-    "sourceSeconds": 105.751,
+    "sourceSeconds": 105.771,
     "sourceStartSeconds": 2778.2,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=2778",
     "groupCount": 26,
-    "drillSeconds": 584.158,
+    "drillSeconds": 585.667,
     "cover": "covers/HIMYM010301-scene.webp"
   },
   {
@@ -24,7 +24,7 @@
     "sourceStartSeconds": 5360.0,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=5360",
     "groupCount": 35,
-    "drillSeconds": 582.425,
+    "drillSeconds": 584.162,
     "cover": "covers/HIMYM010501-scene.webp"
   },
   {
@@ -34,11 +34,11 @@
     "videoTitle": "How I Met Your Mother · S01E06 · Slutty Pumpkin",
     "excerpt": "Robin, what are you doing for Halloween?",
     "added": "2026-12-25",
-    "sourceSeconds": 90.151,
+    "sourceSeconds": 90.155,
     "sourceStartSeconds": 6629.2,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=6629",
     "groupCount": 28,
-    "drillSeconds": 530.305,
+    "drillSeconds": 532.039,
     "cover": "covers/HIMYM010601-scene.webp"
   },
   {
@@ -48,11 +48,11 @@
     "videoTitle": "How I Met Your Mother · S01E07 · Matchmaker",
     "excerpt": "Come on, Ted, this is an incredible opportunity.",
     "added": "2027-01-01",
-    "sourceSeconds": 87.401,
+    "sourceSeconds": 87.403,
     "sourceStartSeconds": 8092.15,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=8092",
     "groupCount": 23,
-    "drillSeconds": 434.179,
+    "drillSeconds": 435.367,
     "cover": "covers/HIMYM010701-scene.webp"
   },
   {
@@ -62,11 +62,11 @@
     "videoTitle": "How I Met Your Mother · S01E08 · The Duel",
     "excerpt": "My apartment is a Chinese restaurant!",
     "added": "2027-01-08",
-    "sourceSeconds": 89.051,
+    "sourceSeconds": 89.067,
     "sourceStartSeconds": 9408.75,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=9408",
     "groupCount": 26,
-    "drillSeconds": 514.172,
+    "drillSeconds": 515.564,
     "cover": "covers/HIMYM010801-scene.webp"
   },
   {
@@ -76,11 +76,11 @@
     "videoTitle": "How I Met Your Mother · S01E09 · Belly Full of Turkey",
     "excerpt": "The shuttle's here!",
     "added": "2027-01-15",
-    "sourceSeconds": 102.051,
+    "sourceSeconds": 102.059,
     "sourceStartSeconds": 10604.0,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=10604",
     "groupCount": 26,
-    "drillSeconds": 592.107,
+    "drillSeconds": 593.79,
     "cover": "covers/HIMYM010901-scene.webp"
   }
 ]
