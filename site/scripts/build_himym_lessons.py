@@ -18,15 +18,26 @@ parser.add_argument('--queue',action='store_true',help='Write catalog entries in
 args=parser.parse_args();RAW=ROOT/args.raw
 spec=json.loads((ROOT/args.spec).read_text())
 def duration(path):return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(path)]))
+def measure_lufs(path):
+ import re
+ out=subprocess.run(['ffmpeg','-hide_banner','-i',str(path),'-af','ebur128=peak=true','-f','null','-'],stderr=subprocess.PIPE,stdout=subprocess.DEVNULL,text=True,check=True).stderr
+ m=re.search(r'I:\s*([-\d.]+)\s*LUFS',out.split('Summary:')[-1]);return float(m.group(1)) if m else -16.0
 def subtitle_time(t):
  ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);s,ms=divmod(ms,1000);return f'{h:02}:{m:02}:{s:02},{ms:03}'
 new=[]
 for c in spec['courses']:
  ID=c['id'];source=RAW/'review'/c['sourceFile'];audio=DIST/'audio'/ID;audio.mkdir(parents=True,exist_ok=True)
  for stale in audio.glob('*.m4a'):stale.unlink()
- continuous=audio/'continuous.m4a';shutil.copyfile(source,continuous);cd=duration(continuous)
+ gain_db=max(-12.0,min(16.0,-16.0-measure_lufs(source)))
+ continuous=audio/'continuous.m4a'
+ if abs(gain_db)>0.7:
+  af=f'volume={gain_db:.2f}dB,alimiter=limit=0.8414:attack=5:release=50:level=false'
+  subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-af',af,'-map_metadata','-1','-ar',str(RATE),'-ac','2','-c:a','aac','-b:a','128k','-movflags','+faststart',str(continuous)],check=True)
+ else:
+  shutil.copyfile(source,continuous)
+ cd=duration(continuous)
  wav=RAW/f"course-{c['number']}-48k.wav"
- subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-ar',str(RATE),'-ac','2',str(wav)],check=True)
+ subprocess.run(['ffmpeg','-v','error','-y','-i',str(continuous),'-ar',str(RATE),'-ac','2',str(wav)],check=True)
  with wave.open(str(wav)) as w:pcm=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,2)
  tasks=[];groups=[];blocks=[];cursor=0.
  def encode(task):
