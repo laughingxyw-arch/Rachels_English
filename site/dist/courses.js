@@ -1,5 +1,19 @@
 window.COURSES = [
   {
+    "id": "HIMYM010301",
+    "title": "寻妈记 · 机场即兴计划",
+    "label": "S01E03 · 剧集对白",
+    "videoTitle": "How I Met Your Mother · S01E03 · Sweet Taste of Liberty",
+    "excerpt": "All right, so what's this legendary plan?",
+    "added": "2026-12-12",
+    "sourceSeconds": 105.771,
+    "sourceStartSeconds": 2778.2,
+    "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=2778",
+    "groupCount": 26,
+    "drillSeconds": 585.667,
+    "cover": "covers/HIMYM010301-scene.webp"
+  },
+  {
     "id": "HIMYM010402",
     "title": "寻妈记 · 重新联系与道歉",
     "label": "S01E04 · 剧集对白",
