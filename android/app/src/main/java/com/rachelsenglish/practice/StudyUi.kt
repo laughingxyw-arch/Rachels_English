@@ -19,7 +19,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,19 +38,21 @@ val StudySelectedDayKey=SemanticsPropertyKey<String>("StudySelectedDay")
 /** A snapshot isolates the calendar from live audio ticks. Pager offsets use lazy placement. */
 @Composable internal fun UtilityPage(model: PracticeModel,back: ()->Unit,preferences: ()->Unit,open: (Course)->Unit) {
     val palette=LocalPracticePalette.current
-    val wide=LocalConfiguration.current.screenWidthDp>=720
-    val horizontalPad=if(wide)28.dp else 20.dp
     LaunchedEffect(Unit){model.syncStudy()}
     val today=model.currentDay
     val rows=remember(model,model.studyRevision){model.studySnapshot().filter {it.audioMs>0||it.shadowMs>0}}
-    Column(Modifier.fillMaxSize().background(palette.background).pointerInput(Unit){detectTapGestures(onTap={})}.testTag("utility-records"),horizontalAlignment=Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max=1040.dp).fillMaxWidth().padding(horizontal=horizontalPad,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
-            GlyphButton("返回课程","back",back,edge=Alignment.CenterStart)
-            Text("学习记录",fontSize=19.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-            GlyphButton("学习设置","more",preferences,edge=Alignment.CenterEnd)
-        }
-        Column(Modifier.widthIn(max=1040.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=horizontalPad).padding(bottom=28.dp)) {
-            StudyCalendar(rows,model.courses,open,today)
+    BoxWithConstraints(Modifier.fillMaxSize().background(palette.background).pointerInput(Unit){detectTapGestures(onTap={})}.testTag("utility-records")) {
+        val wide=maxWidth>=680.dp
+        val horizontalPad=if(wide)28.dp else 20.dp
+        Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max=1040.dp).fillMaxWidth().padding(horizontal=horizontalPad,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                GlyphButton("返回课程","back",back,edge=Alignment.CenterStart)
+                Text("学习记录",fontSize=19.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
+                GlyphButton("学习设置","more",preferences,edge=Alignment.CenterEnd)
+            }
+            Column(Modifier.widthIn(max=1040.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=horizontalPad).padding(bottom=28.dp)) {
+                StudyCalendar(rows,model.courses,open,today)
+            }
         }
     }
 }

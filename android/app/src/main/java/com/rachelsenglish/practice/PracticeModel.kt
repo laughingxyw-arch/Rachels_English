@@ -324,8 +324,9 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     fun open(course: Course,autoPlay: Boolean=false){
         if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
-        if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
-            openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null
+        if(opened?.course?.id==course.id&&!courseChanging&&(readingVisible||hasPlaybackTask)){
+            openToken++;openJob?.cancel();loadingId=null
+            if(!readingVisible){readingVisible=true;readingSessionId++;inlineCourseId=null}
             if(autoPlay&&(!playback.running||playback.paused))toggle()
             return
         }
