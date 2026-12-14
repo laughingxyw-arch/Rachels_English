@@ -86,6 +86,36 @@ class StudyOverviewInstrumentedTest {
   val cellH=heat.height/7f
   assertEquals("Heatmap cells must remain compact squares on wide screens",cellW,cellH,2.5f)
  }
+ @Test fun tabletLandscapeShowsSidebarAndDetailSplitWithRightAnchoredPlayer(){
+  val model=(rule.activity.application as PracticeApplication).model
+  rule.waitUntil(60000){!model.syncing&&model.courses.size>=2}
+  val first=model.courses.first {it.id=="4dXbgvm4_7g"}
+  val second=model.courses.first {it.id=="epfQlb_Tgco"}
+  rule.runOnUiThread {model.back();model.open(first)}
+  rule.waitUntil(15000){model.opened?.course?.id==first.id}
+  rule.runOnUiThread {rule.activity.setContent {
+   Box(Modifier.requiredSize(1024.dp,640.dp)) {
+    PracticeApp(model)
+   }
+  }}
+  rule.waitForIdle()
+  rule.onNodeWithTag("tablet-split-root").assertExists()
+  val sidebar=rule.onNodeWithTag("tablet-sidebar").fetchSemanticsNode().boundsInRoot
+  val detail=rule.onNodeWithTag("tablet-detail-pane").fetchSemanticsNode().boundsInRoot
+  assertTrue("Sidebar sits to the left of detail pane",detail.left>=sidebar.right-2f)
+  val ratio=sidebar.width/(sidebar.width+detail.width)
+  assertTrue("Sidebar should occupy roughly 30% width, got $ratio",ratio in 0.25f..0.36f)
+  val player=rule.onNodeWithTag("player-surface",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+  assertTrue("Player must stay inside the right detail pane",player.left>=detail.left-2f&&player.right<=detail.right+2f)
+  val playerCenter=(player.left+player.right)/2f
+  val detailCenter=(detail.left+detail.right)/2f
+  assertEquals("Player must be centered in the right detail pane",detailCenter,playerCenter,6f)
+  rule.runOnUiThread {model.open(second)}
+  rule.waitUntil(15000){model.opened?.course?.id==second.id}
+  rule.waitForIdle()
+  rule.onNodeWithTag("dialogue-list").assertExists()
+  rule.runOnUiThread {model.back()}
+ }
  private fun screenshot(name: String){
   rule.waitForIdle();Thread.sleep(200)
   val instrumentation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()

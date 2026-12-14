@@ -84,12 +84,6 @@ val CourseTitleLineCountKey=SemanticsPropertyKey<Int>("CourseTitleLineCount")
 val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
 @Composable fun PracticeApp(model: PracticeModel) {
     val view=LocalView.current
-    val readingVisible=model.readingLesson!=null
-    DisposableEffect(view,readingVisible){
-        val previous=view.keepScreenOn
-        view.keepScreenOn=readingVisible
-        onDispose {view.keepScreenOn=previous}
-    }
     val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask}}
     val environment=rememberVisualEnvironment()
     val style=materialStyle(environment,model.reduceTransparency,model.enhanceContrast)
@@ -99,6 +93,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val reduced=style.reducedMotion
     val backdrop=rememberBackdropSource()
     val recordsBackdrop=rememberBackdropSource()
+    val detailBackdrop=rememberBackdropSource()
     val libraryState=rememberLazyGridState()
     var utilityPage by rememberSaveable {mutableStateOf<String?>(null)}
     val recordsProgress=remember {Animatable(if(utilityPage!=null)1f else 0f)}
@@ -109,6 +104,13 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val settingsSheet=rememberModalBottomSheetState(skipPartiallyExpanded=true)
     var sceneSize by remember {mutableStateOf(IntSize.Zero)}
     var sheetHeight by remember {mutableFloatStateOf(0f)}
+    var tabletSplitActive by remember {mutableStateOf(false)}
+    val readingAwake=(model.readingLesson!=null||(tabletSplitActive&&model.opened!=null))&&utilityPage==null
+    DisposableEffect(view,readingAwake){
+        val previous=view.keepScreenOn
+        view.keepScreenOn=readingAwake
+        onDispose {view.keepScreenOn=previous}
+    }
     val progressSpring=remember(sceneSize){courseProgressSpring(maxOf(sceneSize.width,sceneSize.height).toFloat())}
     val gestureScope=rememberCoroutineScope()
     val navigation=remember {SeekableTransitionState<OpenLesson?>(model.readingLesson)}
@@ -124,24 +126,24 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     var gestureToken by remember {mutableIntStateOf(0)}
     // Keep all shared geometry on one linear timeline. Apply physics to its progress,
     // rather than mixing bounds springs of different durations with a seekable gesture.
-    LaunchedEffect(model.readingLesson,reduced,seeking){if(!seeking){
+    LaunchedEffect(model.readingLesson,reduced,seeking,tabletSplitActive){if(!seeking){
         val next=model.readingLesson
         if(next!=null)gesture.snapTo(0f)
         // Course-to-course handoff stays inside the full-size reading surface.
-        if(reduced||navigation.currentState!=null&&next!=null&&model.inlineCourseId==next.course.id)navigation.snapTo(next)
+        if(reduced||tabletSplitActive||navigation.currentState!=null&&next!=null&&model.inlineCourseId==next.course.id)navigation.snapTo(next)
         else navigation.animateTo(next,animationSpec=progressSpring)
     }}
-    LaunchedEffect(utilityPage,reduced,recordsSeeking) {
-        if(utilityPage!=null&&!recordsSeeking){if(reduced)recordsProgress.snapTo(1f) else recordsProgress.animateTo(1f,progressSpring)}
+    LaunchedEffect(utilityPage,reduced,recordsSeeking,tabletSplitActive) {
+        if(utilityPage!=null&&!recordsSeeking){if(reduced||tabletSplitActive)recordsProgress.snapTo(1f) else recordsProgress.animateTo(1f,progressSpring)}
     }
     val closeRecords: ()->Unit={
         val token=++recordsToken;recordsJob?.cancel();recordsSeeking=true
         recordsJob=gestureScope.launch {
-            if(reduced)recordsProgress.snapTo(0f) else recordsProgress.animateTo(0f,progressSpring)
+            if(reduced||tabletSplitActive)recordsProgress.snapTo(0f) else recordsProgress.animateTo(0f,progressSpring)
             if(token==recordsToken){utilityPage=null;recordsSeeking=false}
         }
     }
-    PredictiveBackHandler(enabled=utilityPage!=null&&!settings) {events->
+    PredictiveBackHandler(enabled=utilityPage!=null&&!settings&&!tabletSplitActive) {events->
         val token=++recordsToken;recordsJob?.cancel();recordsSeeking=true
         val initial=recordsProgress.value;val velocity=GestureVelocity()
         try {
@@ -151,7 +153,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         } catch(_: CancellationException){withContext(NonCancellable){if(token==recordsToken){if(reduced)recordsProgress.snapTo(1f) else recordsProgress.animateTo(1f,progressSpring,initialVelocity=-initial*velocity.velocity)}}}
         finally {if(token==recordsToken)recordsSeeking=false}
     }
-    PredictiveBackHandler(enabled=model.readingLesson!=null&&!settings&&utilityPage==null) {events ->
+    androidx.activity.compose.BackHandler(enabled=tabletSplitActive&&utilityPage!=null&&!settings){utilityPage=null}
+    PredictiveBackHandler(enabled=!tabletSplitActive&&model.readingLesson!=null&&!settings&&utilityPage==null) {events ->
         val origin=model.readingLesson
         val readingTicket=model.readingSessionId
         val token=++gestureToken
@@ -187,41 +190,59 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             }
         }} finally {tracking?.cancel();if(token==gestureToken)seeking=false}
     }
-    CompositionLocalProvider(LocalContentColor provides palette.ink,LocalPracticePalette provides palette,LocalReduced provides reduced,LocalSeeking provides seeking,LocalMaterialStyle provides style,LocalBackdropSource provides (if(utilityPage!=null)recordsBackdrop else backdrop)) {
+    CompositionLocalProvider(LocalContentColor provides palette.ink,LocalPracticePalette provides palette,LocalReduced provides reduced,LocalSeeking provides seeking,LocalMaterialStyle provides style,LocalBackdropSource provides (if(tabletSplitActive)detailBackdrop else if(utilityPage!=null)recordsBackdrop else backdrop)) {
         MaterialTheme(colorScheme=scheme) {
-            Box(Modifier.fillMaxSize().testTag("app-root").semantics {this[DarkThemeKey]=dark}.onSizeChanged {sceneSize=it}.background(Backdrop).safeDrawingPadding()) {
-                SharedTransitionLayout(Modifier.fillMaxSize().graphicsLayer {
-                    // Read the sheet's live offset in the layer phase, not in composition.
-                    // This also follows drag reversal and restores the background while hiding.
-                    val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
-                    val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
-                    scaleX=scale;scaleY=scale
-                    translationX=-size.width*.22f*recordsProgress.value
-                    alpha=(1f-recordsProgress.value).coerceIn(0f,1f)
-                }.testTag("reading-space").semantics {this[ReadingSceneActiveKey]=transition.currentState!=null||transition.targetState!=null}.then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).captureBackdrop(backdrop)) {
-                    val shared=this
-                    transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
-                        transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                        if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"})
-                        else LessonScreen(model,open,shared,this)
-                    }
-                }
-                AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
-                    enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
-                    exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
-                    CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
-                }
-                if(utilityPage!=null) {
-                    Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop).graphicsLayer {
-                        translationX=size.width*(1f-recordsProgress.value)
+            BoxWithConstraints(Modifier.fillMaxSize().testTag("app-root").semantics {this[DarkThemeKey]=dark}.onSizeChanged {sceneSize=it}.background(Backdrop).safeDrawingPadding()) {
+                val split=useTabletSplitLayout(maxWidth.value.toInt(),maxHeight.value.toInt())
+                SideEffect {if(tabletSplitActive!=split)tabletSplitActive=split}
+                if(split) {
+                    TabletSplitWorkspace(
+                        model=model,
+                        totalWidth=maxWidth,
+                        detailBackdrop=detailBackdrop,
+                        recordsVisible=utilityPage=="records",
+                        onToggleRecords={utilityPage=if(utilityPage=="records")null else "records"},
+                        onCloseRecords={utilityPage=null},
+                        onOpenSettings={settings=true},
+                        sheetScale={
+                            val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
+                            sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
+                        }
+                    )
+                } else {
+                    SharedTransitionLayout(Modifier.fillMaxSize().graphicsLayer {
+                        // Read the sheet's live offset in the layer phase, not in composition.
+                        // This also follows drag reversal and restores the background while hiding.
                         val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
                         val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
                         scaleX=scale;scaleY=scale
-                    }.testTag("records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
-                        UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
+                        translationX=-size.width*.22f*recordsProgress.value
+                        alpha=(1f-recordsProgress.value).coerceIn(0f,1f)
+                    }.testTag("reading-space").semantics {this[ReadingSceneActiveKey]=transition.currentState!=null||transition.targetState!=null}.then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).captureBackdrop(backdrop)) {
+                        val shared=this
+                        transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
+                            transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
+                            if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"})
+                            else LessonScreen(model,open,shared,this)
+                        }
                     }
+                    AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
+                        enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
+                        exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
+                        CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
+                    }
+                    if(utilityPage!=null) {
+                        Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop).graphicsLayer {
+                            translationX=size.width*(1f-recordsProgress.value)
+                            val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
+                            val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
+                            scaleX=scale;scaleY=scale
+                        }.testTag("records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
+                            UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
+                        }
+                    }
+                    NoticePill(model,Modifier.align(Alignment.BottomCenter).padding(horizontal=24.dp).padding(bottom=if(homePlayback&&model.readingLesson==null)184.dp else if(model.readingLesson!=null)140.dp else 24.dp))
                 }
-                NoticePill(model,Modifier.align(Alignment.BottomCenter).padding(horizontal=24.dp).padding(bottom=if(homePlayback&&model.readingLesson==null)184.dp else if(model.readingLesson!=null)140.dp else 24.dp))
             }
             if(settings&&(model.opened!=null||utilityPage!=null))SettingsSheet(model,environment.highContrast,settingsSheet,{sheetHeight=it},{settings=false},generalOnly=utilityPage!=null)
         }
@@ -245,7 +266,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     return Modifier.sharedElement(rememberSharedContentState("title-${c.id}"),visibility,
         boundsTransform={_,_->if(reduced)snap() else tween(360,easing=LinearEasing)}).skipToLookaheadSize()
 }
-@Composable private fun CourseTitle(c: Course,modifier: Modifier) {
+@Composable internal fun CourseTitle(c: Course,modifier: Modifier) {
     var lines by remember(c.id){mutableIntStateOf(0)}
     Text(c.title,fontSize=17.sp,lineHeight=23.sp,fontWeight=FontWeight.Medium,
         modifier=modifier.testTag("course-title-${c.id}").semantics {this[CourseTitleLineCountKey]=lines},
@@ -257,7 +278,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         if((it==EnterExitState.Visible)==library)1f else 0f
     }
 }
-@Composable private fun Cover(c: Course,repo: CourseRepository,modifier: Modifier,badge: State<Float>) {
+@Composable internal fun Cover(c: Course,repo: CourseRepository,modifier: Modifier,badge: State<Float>) {
     val bitmap by produceState<android.graphics.Bitmap?>(repo.cachedCover(c),c.id,c.version){
         // Decoding remains on IO; snapshot notifications return through the UI dispatcher.
         value=withContext(Dispatchers.Main.immediate){repo.cover(c)}
@@ -399,7 +420,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     }
 
 }
-@Composable private fun RefreshIndicator(motion: RefreshMotion,refreshing: Boolean,complete: Boolean,modifier: Modifier) {
+@Composable internal fun RefreshIndicator(motion: RefreshMotion,refreshing: Boolean,complete: Boolean,modifier: Modifier) {
     val reduced=LocalReduced.current
     val accent=Accent;val track=LocalPracticePalette.current.track
     var spin by remember {mutableFloatStateOf(0f)}
@@ -433,7 +454,7 @@ private fun formatSpeed(speed: Float): String = when {
     else -> "1.0"
 }
 
-@Composable private fun BookmarkIcon(saved: Boolean,modifier: Modifier=Modifier) {
+@Composable internal fun BookmarkIcon(saved: Boolean,modifier: Modifier=Modifier) {
     val color=if(saved)Accent else Muted.copy(alpha=.45f)
     Box(modifier.size(16.dp).drawWithCache {
         val w=size.width;val h=size.height
@@ -449,6 +470,33 @@ private fun formatSpeed(speed: Float): String = when {
 }
 
 @Composable private fun LessonScreen(model: PracticeModel,open: OpenLesson,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope) {
+    val reduced=LocalReduced.current
+    val corner by visibility.transition.animateDp(transitionSpec={if(reduced)snap() else tween(360,easing=LinearEasing)},label="course-corner") {if(it==EnterExitState.Visible)0.dp else 18.dp}
+    val badge=coverBadge(visibility,false)
+    val configuration=LocalConfiguration.current
+    Box(with(shared){containerModifier(open.course,visibility)}.testTag("lesson").clip(RoundedCornerShape(corner)).background(Backdrop)
+        .then(with(shared){Modifier.skipToLookaheadSize()}).fillMaxSize()) {
+        LessonDialogueContent(
+            model=model,
+            open=open,
+            paneWidthDp=configuration.screenWidthDp,
+            showBack=true,
+            coverBadgeState=badge,
+            headerCoverModifier={headerVisible->if(headerVisible&&open.course.id!=PHRASEBOOK_COURSE_ID)with(shared){coverModifier(open.course,visibility)} else Modifier},
+            headerTitleModifier={headerVisible->if(headerVisible&&open.course.id!=PHRASEBOOK_COURSE_ID)with(shared){titleModifier(open.course,visibility)} else Modifier}
+        )
+    }
+}
+
+@Composable internal fun LessonDialogueContent(
+    model: PracticeModel,
+    open: OpenLesson,
+    paneWidthDp: Int,
+    showBack: Boolean=true,
+    coverBadgeState: State<Float> = remember {mutableFloatStateOf(0f)},
+    headerCoverModifier: @Composable (Boolean)->Modifier = {Modifier},
+    headerTitleModifier: @Composable (Boolean)->Modifier = {Modifier}
+) {
     val selected by remember(model){derivedStateOf {model.playbackUi.selected}}
     // Restore before the first measure; entry must not reveal the header then scroll away.
     val entrySelected=remember(open.course.id){selected}
@@ -463,7 +511,7 @@ private fun formatSpeed(speed: Float): String = when {
     val followInset=with(LocalDensity.current){156.dp.roundToPx()}
     val density=LocalDensity.current
     val configuration=LocalConfiguration.current
-    val readingSidePad=((configuration.screenWidthDp-680).coerceAtLeast(32)/2).dp
+    val readingSidePad=readingColumnPadding(paneWidthDp)
     val tailSpace=maxOf(configuration.screenHeightDp.dp*.3f,120.dp)+156.dp
     val headerVisible by remember(list,coverEnd){derivedStateOf {list.firstVisibleItemIndex==0&&list.firstVisibleItemScrollOffset<coverEnd}}
     val reduced=LocalReduced.current
@@ -495,38 +543,36 @@ private fun formatSpeed(speed: Float): String = when {
             }
         }
     }
-    val seeking=LocalSeeking.current
     val handoff=remember(open){Animatable(if(model.inlineCourseId==open.course.id&&!reduced)0f else 1f)}
     LaunchedEffect(open,reduced){if(reduced)handoff.snapTo(1f) else handoff.animateTo(1f,spring(1f,700f))}
     val handoffDistance=with(LocalDensity.current){8.dp.toPx()}
-    val corner by visibility.transition.animateDp(transitionSpec={if(reduced)snap() else tween(360,easing=LinearEasing)},label="course-corner") {if(it==EnterExitState.Visible)0.dp else 18.dp}
     val isPhrasebook=open.course.id==PHRASEBOOK_COURSE_ID
-    Box(with(shared){containerModifier(open.course,visibility)}.testTag("lesson").clip(RoundedCornerShape(corner)).background(Backdrop)
-        .then(with(shared){Modifier.skipToLookaheadSize()}).fillMaxSize()) {
-        LazyColumn(state=list,modifier=Modifier.graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(readingSidePad,12.dp,readingSidePad,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+    LazyColumn(state=list,modifier=Modifier.fillMaxSize().graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(readingSidePad,12.dp,readingSidePad,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             item(key="header") {
                 Column(Modifier.padding(bottom=10.dp)) {
-                    val backColor=Ink
-                    Row(Modifier.heightIn(min=48.dp)
-                        .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::leaveReading)
-                        .semantics {contentDescription="返回课程"},verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp,21.dp).drawWithCache {
-                            val stroke=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
-                            val path=Path().apply {moveTo(size.width*.72f,size.height*.25f);lineTo(size.width*.12f,size.height*.5f);lineTo(size.width*.72f,size.height*.75f)}
-                            onDrawBehind {drawPath(path,backColor,style=stroke)}
-                        })
-                        Text("课程",fontSize=13.sp,color=Muted,modifier=Modifier.padding(start=6.dp))
+                    if(showBack) {
+                        val backColor=Ink
+                        Row(Modifier.heightIn(min=48.dp)
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::leaveReading)
+                            .semantics {contentDescription="返回课程"},verticalAlignment=Alignment.CenterVertically) {
+                            Box(Modifier.size(12.dp,21.dp).drawWithCache {
+                                val stroke=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
+                                val path=Path().apply {moveTo(size.width*.72f,size.height*.25f);lineTo(size.width*.12f,size.height*.5f);lineTo(size.width*.72f,size.height*.75f)}
+                                onDrawBehind {drawPath(path,backColor,style=stroke)}
+                            })
+                            Text("课程",fontSize=13.sp,color=Muted,modifier=Modifier.padding(start=6.dp))
+                        }
                     }
-                    Row(Modifier.padding(top=2.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.padding(top=if(showBack)2.dp else 8.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                         if(isPhrasebook) {
                             Box(Modifier.size(76.dp,50.dp).clip(RoundedCornerShape(12.dp)).background(Tint),contentAlignment=Alignment.Center) {
                                 BookmarkIcon(true)
                             }
                         } else {
-                            Cover(open.course,model.repository,(if(headerVisible&&!isPhrasebook)with(shared){coverModifier(open.course,visibility)} else Modifier).size(76.dp,50.dp),coverBadge(visibility,false))
+                            Cover(open.course,model.repository,headerCoverModifier(headerVisible).size(76.dp,50.dp),coverBadgeState)
                         }
                         Column(Modifier.weight(1f)) {
-                            CourseTitle(open.course,if(headerVisible&&!isPhrasebook)with(shared){titleModifier(open.course,visibility)} else Modifier)
+                            CourseTitle(open.course,headerTitleModifier(headerVisible))
                             Text(open.course.label,fontSize=12.sp,color=Muted)
                         }
                         if(open.course.sourceUrl.isNotBlank()) {
@@ -606,7 +652,6 @@ private fun formatSpeed(speed: Float): String = when {
                 }
             }
         }
-    }
 }
 @Composable private fun ModeRoller(drill: Boolean,onChange: (Boolean)->Unit,interactive: Boolean=true) {
     val reduced=LocalReduced.current
@@ -660,7 +705,7 @@ private fun formatSpeed(speed: Float): String = when {
         }
     }
 }
-@Composable private fun Transport(model: PracticeModel,settings: ()->Unit,modifier: Modifier,interactive: Boolean=true,home: Boolean=false) {
+@Composable internal fun Transport(model: PracticeModel,settings: ()->Unit,modifier: Modifier,interactive: Boolean=true,home: Boolean=false) {
     val p=model.playbackUi
     val previousCourse by remember(model){derivedStateOf {model.canChangeCourse(-1)}}
     val nextCourse by remember(model){derivedStateOf {model.canChangeCourse(1)}}
@@ -800,7 +845,7 @@ private fun formatSpeed(speed: Float): String = when {
         }
     }
 }
-@Composable private fun NoticePill(model: PracticeModel,modifier: Modifier) {
+@Composable internal fun NoticePill(model: PracticeModel,modifier: Modifier) {
     val text=model.message
     var last by remember {mutableStateOf("")}
     SideEffect {if(text!=null)last=text}

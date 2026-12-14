@@ -1,0 +1,438 @@
+package com.rachelsenglish.practice
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+
+/** Pure responsive breakpoints for tablet landscape master-detail layout. */
+internal fun useTabletSplitLayout(widthDp: Int, heightDp: Int): Boolean =
+    widthDp >= 840 && heightDp >= 500 && widthDp > heightDp
+
+internal fun tabletSidebarWidth(totalWidth: Dp): Dp =
+    (totalWidth * 0.30f).coerceIn(300.dp, 360.dp)
+
+internal fun readingColumnPadding(paneWidthDp: Int): Dp =
+    ((paneWidthDp - 680).coerceAtLeast(32) / 2).dp
+
+/**
+ * Tablet landscape master-detail workspace (~30% course sidebar + ~70% active reading/records pane).
+ * Sidebar stays completely isolated from 32ms audio ticks; frosted blur captures only the right pane.
+ */
+@Composable internal fun TabletSplitWorkspace(
+    model: PracticeModel,
+    totalWidth: Dp,
+    detailBackdrop: BackdropSource,
+    recordsVisible: Boolean,
+    onToggleRecords: () -> Unit,
+    onCloseRecords: () -> Unit,
+    onOpenSettings: () -> Unit,
+    sheetScale: () -> Float
+) {
+    val palette = LocalPracticePalette.current
+    val reduced = LocalReduced.current
+    val sidebarWidth = remember(totalWidth) { tabletSidebarWidth(totalWidth) }
+
+    // Auto-open the last practiced course (or first course) so the right workspace is immediately useful.
+    LaunchedEffect(model.courses, model.opened == null, model.loadingId == null) {
+        if (model.opened == null && model.loadingId == null && model.courses.isNotEmpty()) {
+            val initial = model.courses.firstOrNull { it.id == model.lastCourseId } ?: model.courses.first()
+            model.open(initial, autoPlay = false)
+        }
+    }
+
+    Row(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val scale = sheetScale()
+                scaleX = scale
+                scaleY = scale
+            }
+            .testTag("tablet-split-root")
+    ) {
+        TabletCourseSidebar(
+            model = model,
+            recordsVisible = recordsVisible,
+            onToggleRecords = onToggleRecords,
+            onSelectCourse = { course ->
+                if (recordsVisible) onCloseRecords()
+                if (model.opened?.course?.id != course.id) model.open(course)
+            },
+            onOpenPhrasebook = {
+                if (recordsVisible) onCloseRecords()
+                model.openPhrasebook()
+            },
+            modifier = Modifier
+                .width(sidebarWidth)
+                .fillMaxHeight()
+                .testTag("tablet-sidebar")
+        )
+        Box(
+            Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(palette.track)
+        )
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(palette.background)
+                .testTag("tablet-detail-pane")
+        ) {
+            val detailWidthDp = maxWidth.value.toInt()
+            val openLesson = model.opened
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .captureBackdrop(detailBackdrop)
+            ) {
+                Crossfade(
+                    targetState = if (recordsVisible) Pair(true, null as OpenLesson?) else Pair(false, openLesson),
+                    animationSpec = if (reduced) snap() else tween(160),
+                    label = "tablet-detail-switch"
+                ) { (showRecords, targetLesson) ->
+                    when {
+                        showRecords -> {
+                            UtilityPage(
+                                model = model,
+                                back = onCloseRecords,
+                                preferences = onOpenSettings,
+                                open = { course ->
+                                    onCloseRecords()
+                                    model.open(course)
+                                }
+                            )
+                        }
+                        targetLesson != null -> {
+                            Box(Modifier.fillMaxSize().testTag("lesson")) {
+                                LessonDialogueContent(
+                                    model = model,
+                                    open = targetLesson,
+                                    paneWidthDp = detailWidthDp,
+                                    showBack = false
+                                )
+                            }
+                        }
+                        else -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (model.loadingId != null) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                        color = palette.accent,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text("选择左侧课程开始练习", fontSize = 14.sp, color = palette.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !recordsVisible && openLesson != null,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                enter = if (reduced) EnterTransition.None else fadeIn(tween(140)),
+                exit = if (reduced) ExitTransition.None else fadeOut(tween(100))
+            ) {
+                CompositionLocalProvider(LocalBackdropSource provides detailBackdrop) {
+                    Transport(
+                        model = model,
+                        settings = onOpenSettings,
+                        modifier = Modifier.fillMaxWidth(),
+                        interactive = !recordsVisible && openLesson != null,
+                        home = false
+                    )
+                }
+            }
+            NoticePill(
+                model = model,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = if (!recordsVisible && openLesson != null) 140.dp else 24.dp)
+            )
+        }
+    }
+}
+
+@Composable private fun TabletCourseSidebar(
+    model: PracticeModel,
+    recordsVisible: Boolean,
+    onToggleRecords: () -> Unit,
+    onSelectCourse: (Course) -> Unit,
+    onOpenPhrasebook: () -> Unit,
+    modifier: Modifier
+) {
+    val palette = LocalPracticePalette.current
+    val reduced = LocalReduced.current
+    val courses = model.courses
+    val selectedCourseId = model.opened?.course?.id
+    val today = model.currentDay
+    val overview = remember(model, model.studyRevision, today) { studyOverview(model.studySnapshot(), today) }
+    val todayMs = overview.byDay[today]?.effectiveMs ?: 0L
+    val listState = rememberLazyListState()
+    val badgeVisible = remember { mutableFloatStateOf(1f) }
+
+    val refreshState = remember { RefreshMotion() }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val threshold = with(density) { 72.dp.toPx() }
+    var refreshRequested by remember { mutableStateOf(false) }
+    var refreshComplete by remember { mutableStateOf(false) }
+    var refreshRequestId by remember { mutableIntStateOf(0) }
+    val refreshing = refreshRequested && model.syncing
+    val haptic = LocalHapticFeedback.current
+    val requestRefresh: () -> Unit = {
+        if (!model.syncing && !refreshRequested) {
+            refreshRequested = true
+            refreshComplete = false
+            refreshRequestId++
+            refreshState.settle(scope, 1f, reduced)
+            model.sync()
+        }
+    }
+    val latestRequest by rememberUpdatedState(requestRefresh)
+    LaunchedEffect(refreshRequestId) {
+        if (refreshRequestId > 0) {
+            snapshotFlow { model.syncing }.first { !it }
+            refreshComplete = !model.messageIsError
+            refreshRequested = false
+            val gesture = refreshState.gestureVersion
+            delay(if (reduced) 0 else 280)
+            if (gesture == refreshState.gestureVersion && !model.syncing) refreshState.settle(scope, 0f, reduced)
+        }
+    }
+    LaunchedEffect(refreshState) {
+        snapshotFlow { refreshState.distanceFraction >= 1f }.collect { crossed ->
+            if (crossed && !model.syncing && !refreshRequested) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    val connection = remember(refreshState, threshold, reduced) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || model.syncing || refreshRequested || available.y >= 0 || refreshState.distanceFraction <= 0) return Offset.Zero
+                refreshComplete = false
+                return Offset(0f, refreshState.drag(available.y, threshold))
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || model.syncing || refreshRequested || available.y <= 0) return Offset.Zero
+                refreshComplete = false
+                return Offset(0f, refreshState.drag(available.y, threshold))
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (refreshState.distanceFraction <= 0 || model.syncing || refreshRequested) return Velocity.Zero
+                if (refreshState.distanceFraction >= 1f) {
+                    latestRequest()
+                    refreshState.settle(scope, 1f, reduced, available.y / threshold / 2f)
+                } else {
+                    refreshState.settle(scope, 0f, reduced, available.y / threshold / 2f)
+                }
+                return Velocity(0f, available.y)
+            }
+        }
+    }
+
+    Box(
+        modifier
+            .background(palette.background)
+            .nestedScroll(connection)
+            .testTag("library-refresh")
+            .semantics {
+                this[LibraryPullKey] = refreshState.distanceFraction
+                customActions = listOf(CustomAccessibilityAction("更新课程") { latestRequest(); true })
+            }
+    ) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = 72.dp.toPx() * refreshState.distanceFraction }
+                .testTag("library")
+        ) {
+            item(key = "sidebar-header") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "RACHEL’S ENGLISH",
+                            fontSize = 10.sp,
+                            letterSpacing = 1.8.sp,
+                            color = palette.muted,
+                            modifier = Modifier.weight(1f)
+                        )
+                        val todayLabel = when {
+                            todayMs > 0L -> "今日 ${studyDuration(todayMs)}"
+                            overview.pendingTodayAudioMs > 0L -> "今日 ${overview.pendingTodayAudioMs / 1000} 秒"
+                            else -> ""
+                        }
+                        if (todayLabel.isNotEmpty()) {
+                            Text(
+                                todayLabel,
+                                fontSize = 11.sp,
+                                color = if (todayMs > 0L) palette.accent else palette.muted,
+                                modifier = Modifier.testTag("home-today-status")
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("原声练习", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = palette.ink)
+                            Text("${courses.size} 门课程", fontSize = 11.sp, color = palette.muted)
+                        }
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (recordsVisible) palette.selected else Color.Transparent)
+                        ) {
+                            GlyphButton("学习记录", "history", onToggleRecords, edge = Alignment.Center)
+                        }
+                    }
+                    if (model.savedChunks.isNotEmpty()) {
+                        val phrasebookSelected = !recordsVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp)
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (phrasebookSelected) palette.selected else palette.surface)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onOpenPhrasebook
+                                )
+                                .testTag("quick-phrasebook")
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BookmarkIcon(true)
+                            Text(
+                                "直觉句库 · ${model.savedChunks.size} 句",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (phrasebookSelected) palette.accent else palette.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+            items(courses, key = { it.id }) { course ->
+                val isSelected = !recordsVisible && selectedCourseId == course.id
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val scale by animateFloatAsState(
+                    if (pressed) .982f else 1f,
+                    if (reduced) snap() else spring(1f, 900f),
+                    label = "sidebar-card-pressure"
+                )
+                val practicedMs = overview.byCourse[course.id] ?: 0L
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) palette.selected else palette.surface)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { onSelectCourse(course) }
+                        )
+                        .testTag("course-${course.id}")
+                        .semantics {
+                            stateDescription = if (isSelected) "当前课程 · ${course.seconds} 秒 · ${course.count} 句"
+                            else "${course.seconds} 秒 · ${course.count} 句"
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .width(3.dp)
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (isSelected) palette.accent else Color.Transparent)
+                    )
+                    Box {
+                        Cover(course, model.repository, Modifier.size(72.dp, 46.dp), badgeVisible)
+                        if (model.loadingId == course.id) {
+                            CircularProgressIndicator(
+                                Modifier.align(Alignment.Center).size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            course.title,
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = palette.ink,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("course-title-${course.id}")
+                        )
+                        val meta = if (practicedMs >= 60_000L) {
+                            "${course.count} 句 · 已练 ${studyDuration(practicedMs)}"
+                        } else {
+                            "${course.label} · ${course.count} 句"
+                        }
+                        Text(
+                            meta,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = palette.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+        RefreshIndicator(refreshState, refreshing, refreshComplete, Modifier.align(Alignment.TopCenter))
+    }
+}
