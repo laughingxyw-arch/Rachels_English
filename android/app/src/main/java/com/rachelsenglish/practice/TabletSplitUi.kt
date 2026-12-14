@@ -85,7 +85,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
             onToggleRecords = onToggleRecords,
             onSelectCourse = { course ->
                 if (recordsVisible) onCloseRecords()
-                model.open(course)
+                if (model.opened?.course?.id != course.id) model.open(course)
             },
             onOpenPhrasebook = {
                 if (recordsVisible) onCloseRecords()
