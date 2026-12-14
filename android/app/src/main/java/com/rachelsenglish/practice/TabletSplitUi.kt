@@ -159,7 +159,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                     }
                 }
             }
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = !recordsVisible && openLesson != null,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 enter = if (reduced) EnterTransition.None else fadeIn(tween(140)),
