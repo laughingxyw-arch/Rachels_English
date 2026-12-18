@@ -1,5 +1,19 @@
 window.COURSES = [
   {
+    "id": "HIMYM010501",
+    "title": "寻妈记 · 成长与派对",
+    "label": "S01E05 · 剧集对白",
+    "videoTitle": "How I Met Your Mother · S01E05 · Okay Awesome",
+    "excerpt": "I don't know, I just felt embarrassed.",
+    "added": "2026-12-19",
+    "sourceSeconds": 115.201,
+    "sourceStartSeconds": 5360.0,
+    "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=5360",
+    "groupCount": 35,
+    "drillSeconds": 584.162,
+    "cover": "covers/HIMYM010501-scene.webp"
+  },
+  {
     "id": "HIMYM010301",
     "title": "寻妈记 · 机场即兴计划",
     "label": "S01E03 · 剧集对白",
