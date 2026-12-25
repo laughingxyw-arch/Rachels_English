@@ -1,5 +1,19 @@
 window.COURSES = [
   {
+    "id": "HIMYM010601",
+    "title": "寻妈记 · 万圣节的秘密",
+    "label": "S01E06 · 剧集对白",
+    "videoTitle": "How I Met Your Mother · S01E06 · Slutty Pumpkin",
+    "excerpt": "Robin, what are you doing for Halloween?",
+    "added": "2026-12-26",
+    "sourceSeconds": 90.155,
+    "sourceStartSeconds": 6629.2,
+    "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=6629",
+    "groupCount": 28,
+    "drillSeconds": 532.039,
+    "cover": "covers/HIMYM010601-scene.webp"
+  },
+  {
     "id": "HIMYM010501",
     "title": "寻妈记 · 成长与派对",
     "label": "S01E05 · 剧集对白",
