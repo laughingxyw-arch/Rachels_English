@@ -28,7 +28,7 @@ jobs:
       - name: Ensure audio validation tools
         if: steps.pop.outputs.RELEASED_ID != ''
         run: |
-          if ! command -v ffprobe >/dev/null; then
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
@@ -37,7 +37,20 @@ jobs:
         run: |
           python3 scripts/build_content.py
           python3 scripts/check_content.py
+          python3 scripts/normalize_audio.py --check
           python3 scripts/release_next_course.py --check-queue
+      - uses: actions/setup-node@v4
+        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: '22'
+      - name: Install cloud dependencies for Pages Functions
+        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npm ci --prefix cloud --ignore-scripts
+      - name: Deploy pure course data to Cloudflare Pages
+        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: cloud
+        run: |
+          npx --yes wrangler@4.146.0 pages deploy dist --project-name rachels-english --branch main
       - name: Commit and push weekly course release
         if: steps.pop.outputs.RELEASED_ID != ''
         run: |
@@ -49,15 +62,6 @@ jobs:
         env:
           RELEASED_ID: ${{ steps.pop.outputs.RELEASED_ID }}
           RELEASED_TITLE: ${{ steps.pop.outputs.RELEASED_TITLE }}
-      - uses: actions/setup-node@v4
-        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
-        with:
-          node-version: '22'
-      - name: Deploy pure course data to Cloudflare Pages
-        if: steps.pop.outputs.RELEASED_ID != '' && env.CLOUDFLARE_API_TOKEN != ''
-        working-directory: cloud
-        run: |
-          npx --yes wrangler@4.146.0 pages deploy dist --project-name rachels-english --branch main
       - name: Summarize cellar stock
         run: |
           if [ -z "${{ steps.pop.outputs.RELEASED_ID }}" ]; then
