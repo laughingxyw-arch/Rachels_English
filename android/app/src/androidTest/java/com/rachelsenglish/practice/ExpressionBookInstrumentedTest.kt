@@ -179,17 +179,17 @@ class ExpressionBookInstrumentedTest {
 
         // Calm default: toggle is visible on active sentence 0, footnote is collapsed.
         rule.onNodeWithTag("cue-toggle-0").assertIsDisplayed()
-        rule.onNodeWithTag("pronunciation-footnote-0").assertDoesNotExist()
+        rule.onNodeWithTag("pronunciation-footnote-0", useUnmergedTree = true).assertDoesNotExist()
 
         // Manual tap unfolds the recessed editorial footnote.
         rule.onNodeWithTag("cue-toggle-0").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("pronunciation-footnote-0").assertIsDisplayed()
+        rule.onNodeWithTag("pronunciation-footnote-0", useUnmergedTree = true).assertIsDisplayed()
 
         // Manual tap again collapses it cleanly.
         rule.onNodeWithTag("cue-toggle-0").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("pronunciation-footnote-0").assertDoesNotExist()
+        rule.onNodeWithTag("pronunciation-footnote-0", useUnmergedTree = true).assertDoesNotExist()
 
         // Switching to 0.65x slow speed on a fresh sentence auto-expands the footnote.
         rule.runOnUiThread {
@@ -197,7 +197,7 @@ class ExpressionBookInstrumentedTest {
             model.updateSpeed(0.65f)
         }
         rule.waitForIdle()
-        rule.onNodeWithTag("pronunciation-footnote-1").assertIsDisplayed()
+        rule.onNodeWithTag("pronunciation-footnote-1", useUnmergedTree = true).assertIsDisplayed()
 
         rule.runOnUiThread {
             model.updateSpeed(1.0f)

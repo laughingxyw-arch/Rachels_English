@@ -663,7 +663,7 @@ private fun formatSpeed(speed: Float): String = when {
                                                     .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.toggleSentenceCues(sentence.id)})
                                                     .testTag("cue-toggle-${sentence.id}")
                                                     .semantics {stateDescription=if(cuesExpanded)"已展开" else "已收起"}
-                                                    .padding(horizontal=6.dp,vertical=1.dp)
+                                                    .padding(horizontal=8.dp,vertical=4.dp)
                                             )
                                         }
                                     }
@@ -694,7 +694,7 @@ private fun formatSpeed(speed: Float): String = when {
                                                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.toggleSentenceCues(sentence.id)})
                                                             .testTag("cue-toggle-${sentence.id}")
                                                             .semantics {stateDescription=if(cuesExpanded)"已展开" else "已收起"}
-                                                            .padding(horizontal=6.dp,vertical=1.dp)
+                                                            .padding(horizontal=8.dp,vertical=4.dp)
                                                     )
                                                 }
                                             }
