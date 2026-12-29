@@ -6,20 +6,60 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlin.math.floor
 
 private data class ReadingStroke(val start: Int,val end: Int,val progress: State<Float>,val opacity: State<Float>)
+
+internal fun findExpressionRanges(fullText: String, expressions: List<Expression>): List<IntRange> {
+    if (fullText.isEmpty() || expressions.isEmpty()) return emptyList()
+    val candidates = mutableListOf<IntRange>()
+    for (expr in expressions) {
+        val needle = expr.text.trim()
+        if (needle.isEmpty()) continue
+        val idx = fullText.indexOf(needle, ignoreCase = true)
+        if (idx >= 0) {
+            candidates.add(idx until (idx + needle.length).coerceAtMost(fullText.length))
+        }
+    }
+    if (candidates.isEmpty()) return emptyList()
+    candidates.sortWith(compareBy<IntRange> { it.first }.thenByDescending { it.last })
+    val merged = mutableListOf<IntRange>()
+    for (range in candidates) {
+        val last = merged.lastOrNull()
+        if (last == null || range.first > last.last) {
+            merged.add(range)
+        }
+    }
+    return merged
+}
 
 @Composable fun ReadingText(sentence: Sentence,active: Boolean,sourceProvider: ()->Double,reduced: Boolean,onFocusLine: ((Int,Int)->Unit)?=null) {
     val palette=LocalPracticePalette.current
     val contrast=LocalMaterialStyle.current.highContrast
     val source=if(active)sourceProvider() else -1.0
     var layout by remember(sentence.id) {mutableStateOf<TextLayoutResult?>(null)}
+    val expressionRanges=remember(sentence.id,sentence.phrases,sentence.expressions) {
+        if(sentence.expressions.isEmpty()) emptyList()
+        else findExpressionRanges(sentence.phrases.joinToString(" ") {it.text},sentence.expressions)
+    }
+    val highlightColor=remember(palette.dark,contrast,active) {
+        val base=if(palette.dark) Color(0xFFF5B942) else Color(0xFFE8A838)
+        val alpha=when {
+            contrast&&active -> .28f
+            contrast -> .16f
+            active -> .22f
+            else -> .12f
+        }
+        base.copy(alpha=alpha)
+    }
     val strokes=mutableListOf<ReadingStroke>()
     var spokenOffset=0
     val text=buildAnnotatedString {
@@ -36,6 +76,9 @@ private data class ReadingStroke(val start: Int,val end: Int,val progress: State
             withStyle(SpanStyle(color=color)){append(p.text)}
             strokes.add(ReadingStroke(start,length,progress,opacity))
         }
+        expressionRanges.forEach {range ->
+            addStyle(SpanStyle(fontWeight=FontWeight.SemiBold),range.first,range.last+1)
+        }
     }
     val measured=layout
     val focusLine=measured?.let {it.getLineForOffset(spokenOffset.coerceIn(0,(it.layoutInput.text.length-1).coerceAtLeast(0)))}
@@ -43,8 +86,39 @@ private data class ReadingStroke(val start: Int,val end: Int,val progress: State
     val sourceReady=active&&source>=0
     LaunchedEffect(sourceReady,focusLine,measured?.getLineTop(focusLine?:0),measured?.getLineBottom(focusLine?:0)){if(sourceReady&&focusLine!=null&&measured!=null)report?.invoke(measured.getLineTop(focusLine).toInt(),measured.getLineBottom(focusLine).toInt())}
     Text(text,fontSize=21.sp,lineHeight=34.sp,onTextLayout={layout=it},modifier=Modifier.drawWithContent {
+        val measured=layout
+        if(measured!=null&&expressionRanges.isNotEmpty()) {
+            val hPad=3.dp.toPx()
+            val vPad=3.dp.toPx()
+            val radius=CornerRadius(6.dp.toPx(),6.dp.toPx())
+            val maxIndex=(measured.layoutInput.text.length-1).coerceAtLeast(0)
+            expressionRanges.forEach {range ->
+                val start=range.first.coerceIn(0,maxIndex)
+                val endExclusive=(range.last+1).coerceIn(start,measured.layoutInput.text.length)
+                if(endExclusive<=start)return@forEach
+                val firstLine=measured.getLineForOffset(start)
+                val lastLine=measured.getLineForOffset((endExclusive-1).coerceIn(0,maxIndex))
+                for(line in firstLine..lastLine) {
+                    val from=maxOf(start,measured.getLineStart(line))
+                    val to=minOf(endExclusive,measured.getLineEnd(line,visibleEnd=true))
+                    if(to<=from)continue
+                    val left=(measured.getBoundingBox(from).left-hPad).coerceAtLeast(0f)
+                    val right=(measured.getBoundingBox(to-1).right+hPad).coerceAtMost(size.width)
+                    val top=measured.getLineTop(line)+vPad
+                    val bottom=measured.getLineBottom(line)-vPad
+                    if(right>left&&bottom>top) {
+                        drawRoundRect(
+                            color=highlightColor,
+                            topLeft=Offset(left,top),
+                            size=Size(right-left,bottom-top),
+                            cornerRadius=radius
+                        )
+                    }
+                }
+            }
+        }
         drawContent()
-        val measured=layout?:return@drawWithContent
+        if(measured==null)return@drawWithContent
         strokes.forEach {trace ->
             if(trace.opacity.value<.01f||trace.progress.value<=0f||trace.end<=trace.start)return@forEach
             val read=trace.start+(trace.end-trace.start)*trace.progress.value
