@@ -9,6 +9,10 @@ for c in catalog['courses']:
   names=set(z.namelist());lesson=json.loads(z.read('lesson.json'))
   for i,g in enumerate(lesson['groups']):
    assert g['id']==i and g['audioFile'] in names and g.get('zh')
+   full_text=' '.join(p['text'] for p in g['phrases']).lower()
+   for expr in g.get('expressions',[]):
+    assert expr.get('text') and expr.get('phrase') and expr.get('zh')
+    assert expr['text'].lower() in full_text, f"{c['id']} g{i}: expression {expr['text']!r} not found in {full_text!r}"
   for block in lesson['drill']:
    assert block['audioFile'] in names and len(block['plays'])==block['repeats']
   continuous=lesson.get('continuous')

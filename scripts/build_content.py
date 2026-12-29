@@ -21,6 +21,8 @@ for c in courses:
   for f in sorted(files):add(f,(SITE/f).read_bytes())
  digest=hashlib.sha256(buf.read_bytes()).hexdigest();dest=f'packages/{c["id"]}-{digest[:16]}.zip';(OUT/dest).parent.mkdir(exist_ok=True);shutil.move(buf,OUT/dest)
  c.update(version=digest[:16],sha256=digest,bundle=dest,bundleBytes=(OUT/dest).stat().st_size)
+ expressions=[{'group':g['id'],'text':e['text'],'phrase':e['phrase'],'zh':e['zh']} for g in lesson['groups'] for e in g.get('expressions',[])]
+ if expressions:c['expressions']=expressions
 for f in used:
  for base in bases:
   if base==APP and not (f.startswith(('audio/','clips-v5/','covers/'))):continue

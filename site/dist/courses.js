@@ -1,5 +1,19 @@
 window.COURSES = [
   {
+    "id": "TIKRAMEN01",
+    "title": "辣鸡肉拉面是素食？",
+    "label": "日常吐槽 · 原声短课",
+    "videoTitle": "Spicy Chicken Ramen · Server Rant",
+    "excerpt": "They, in all seriousness, asked me if the spicy chicken ramen was vegetarian.",
+    "added": "2026-12-29",
+    "sourceSeconds": 25.259,
+    "sourceStartSeconds": 232.5,
+    "noSource": true,
+    "groupCount": 7,
+    "drillSeconds": 175.929,
+    "cover": "covers/TIKRAMEN01-scene.webp"
+  },
+  {
     "id": "HIMYM010601",
     "title": "寻妈记 · 万圣节的秘密",
     "label": "S01E06 · 剧集对白",
@@ -90,7 +104,7 @@ window.COURSES = [
     "videoTitle": "How I Met Your Mother · S01E01 · Pilot",
     "excerpt": "So, what do you do?",
     "added": "2026-11-04",
-    "sourceSeconds": 211.21,
+    "sourceSeconds": 211.222,
     "sourceStartSeconds": 429.5,
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=429",
     "groupCount": 69,
