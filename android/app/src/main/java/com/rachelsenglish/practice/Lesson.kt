@@ -2,9 +2,12 @@ package com.rachelsenglish.practice
 
 import org.json.JSONObject
 
+data class Expression(val text: String, val phrase: String, val zh: String)
+data class CourseExpression(val group: Int, val text: String, val phrase: String, val zh: String)
 data class Course(val id: String, val title: String, val label: String, val cover: String, val version: String,
     val sha256: String, val bundle: String, val seconds: Int, val count: Int,
-    val sourceUrl: String=courseSourceUrl(id,null))
+    val sourceUrl: String=courseSourceUrl(id,null),
+    val expressions: List<CourseExpression> = emptyList())
 /** Catalogs without a source keep the original YouTube behavior. */
 fun courseSourceUrl(id: String,source: String?): String {
     val fallback="https://www.youtube.com/watch?v=$id"
@@ -31,6 +34,7 @@ data class Sentence(
     val translation: String,
     val cues: List<String>,
     val spoken: String = "",
+    val expressions: List<Expression> = emptyList(),
     val originCourseId: String? = null,
     val originSentenceId: Int = id,
     val originCourseTitle: String = ""
@@ -54,7 +58,14 @@ data class Lesson(val groups: List<Sentence>, val drill: List<DrillBlock>,val co
                     phrases=(0 until phrases.length()).map { val p=phrases.getJSONObject(it);Phrase(p.getString("text"),p.getDouble("start"),p.getDouble("end")) },
                     translation=g.optString("zh"),
                     cues=cues?.optJSONArray(i)?.let { a -> (0 until a.length()).map(a::getString) }?:emptyList(),
-                    spoken=g.optString("spoken")
+                    spoken=g.optString("spoken"),
+                    expressions=g.optJSONArray("expressions")?.let { arr ->
+                        (0 until arr.length()).mapNotNull { j ->
+                            val e=arr.optJSONObject(j)?:return@mapNotNull null
+                            val t=e.optString("text").trim();val p=e.optString("phrase").trim();val z=e.optString("zh").trim()
+                            if(t.isNotEmpty()&&p.isNotEmpty()&&z.isNotEmpty()) Expression(t,p,z) else null
+                        }
+                    }?:emptyList()
                 )
             }
             require(sentences.isNotEmpty() && sentences.size<=1000)

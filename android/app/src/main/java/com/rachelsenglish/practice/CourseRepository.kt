@@ -37,7 +37,16 @@ class CourseRepository(private val context: Context) {
             val json=JSONObject(raw);require(json.getInt("schemaVersion")==1)
             val a=json.getJSONArray("courses");require(a.length()<=10000)
             val courses=(0 until a.length()).map { val c=a.getJSONObject(it)
-                Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),courseSourceUrl(c.getString("id"),c.optString("sourceUrl"))) }
+                val sourceUrl=if(c.optBoolean("noSource",false)) "" else courseSourceUrl(c.getString("id"),c.optString("sourceUrl"))
+                val exprs=c.optJSONArray("expressions")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { j ->
+                        val e=arr.optJSONObject(j)?:return@mapNotNull null
+                        val g=e.optInt("group",-1)
+                        val t=e.optString("text").trim();val p=e.optString("phrase").trim();val z=e.optString("zh").trim()
+                        if(g>=0&&t.isNotEmpty()&&p.isNotEmpty()&&z.isNotEmpty()) CourseExpression(g,t,p,z) else null
+                    }
+                }?:emptyList()
+                Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),sourceUrl,exprs) }
             require(courses.map { it.id }.distinct().size==courses.size)
             courses.forEach { require(it.id.matches(Regex("[A-Za-z0-9_-]{3,32}"))&&it.version.matches(Regex("[a-f0-9]{16}"))&&it.sha256.matches(Regex("[a-f0-9]{64}"))&&safePath(it.bundle)&&safePath(it.cover)) }
             return courses

@@ -200,9 +200,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         model=model,
                         totalWidth=maxWidth,
                         detailBackdrop=detailBackdrop,
-                        recordsVisible=utilityPage=="records",
+                        utilityPage=utilityPage,
                         onToggleRecords={utilityPage=if(utilityPage=="records")null else "records"},
-                        onCloseRecords={utilityPage=null},
+                        onToggleExpressions={utilityPage=if(utilityPage=="expressions")null else "expressions"},
+                        onCloseUtility={utilityPage=null},
                         onOpenSettings={settings=true},
                         sheetScale={
                             val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
@@ -222,7 +223,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         val shared=this
                         transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                             transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                            if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"})
+                            if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"},{utilityPage="expressions"})
                             else LessonScreen(model,open,shared,this)
                         }
                     }
@@ -232,19 +233,33 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
                     }
                     if(utilityPage!=null) {
-                        Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop).graphicsLayer {
+                        val isExpressions=utilityPage=="expressions"
+                        Box(Modifier.fillMaxSize().graphicsLayer {
                             translationX=size.width*(1f-recordsProgress.value)
                             val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
                             val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
                             scaleX=scale;scaleY=scale
-                        }.testTag("records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
-                            UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
+                        }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
+                            Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop)) {
+                                if(isExpressions) {
+                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)})
+                                } else {
+                                    UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
+                                }
+                            }
+                            if(isExpressions) {
+                                AnimatedVisibility(homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                                    enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
+                                    exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
+                                    CompositionLocalProvider(LocalBackdropSource provides recordsBackdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=true,home=true)}
+                                }
+                            }
                         }
                     }
-                    NoticePill(model,Modifier.align(Alignment.BottomCenter).padding(horizontal=24.dp).padding(bottom=if(homePlayback&&model.readingLesson==null)184.dp else if(model.readingLesson!=null)140.dp else 24.dp))
+                    NoticePill(model,Modifier.align(Alignment.BottomCenter).padding(horizontal=24.dp).padding(bottom=if(homePlayback&&(model.readingLesson==null||utilityPage=="expressions"))184.dp else if(model.readingLesson!=null)140.dp else 24.dp))
                 }
             }
-            if(settings&&(model.opened!=null||utilityPage!=null))SettingsSheet(model,environment.highContrast,settingsSheet,{sheetHeight=it},{settings=false},generalOnly=utilityPage!=null)
+            if(settings&&(model.opened!=null||utilityPage!=null))SettingsSheet(model,environment.highContrast,settingsSheet,{sheetHeight=it},{settings=false},generalOnly=utilityPage=="records"||(utilityPage=="expressions"&&model.opened==null))
         }
     }
 }
@@ -291,9 +306,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha=.55f)).padding(5.dp,2.dp))
     }
 }
-@Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,records: ()->Unit) {
+@Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,records: ()->Unit,expressions: ()->Unit) {
     val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
     val courses=model.courses
+    val expressionCount=remember(courses){totalExpressionCount(courses)}
     val today=model.currentDay
     val overview=remember(model,model.studyRevision,today){studyOverview(model.studySnapshot(),today)}
     val wideLibrary=LocalConfiguration.current.screenWidthDp>=720
@@ -367,10 +383,11 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 if(continueCourse!=null) {
                     val hasSaved=model.savedChunks.isNotEmpty()
+                    val hasExpressions=expressionCount>0
                     Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         val isResuming=model.lastCourseId==continueCourse.id
                         val accent=Accent
-                        Row(Modifier.weight(1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+                        Row(Modifier.weight(if(hasSaved&&hasExpressions)1.3f else 1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
                             .testTag("quick-continue").padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
@@ -383,11 +400,19 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                             })
                         }
                         if(hasSaved) {
-                            Column(Modifier.weight(.78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
+                            Column(Modifier.weight(if(hasExpressions).72f else .78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
                                 .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
-                                .testTag("quick-phrasebook").padding(horizontal=14.dp),verticalArrangement=Arrangement.Center) {
+                                .testTag("quick-phrasebook").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
                                 Text("收藏",fontSize=11.sp,color=accent,maxLines=1)
                                 Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                            }
+                        }
+                        if(hasExpressions) {
+                            Column(Modifier.weight(if(hasSaved).78f else .85f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
+                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
+                                .testTag("quick-expressions").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
+                                Text("表达本",fontSize=11.sp,color=accent,maxLines=1)
+                                Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
                             }
                         }
                     }
@@ -547,6 +572,7 @@ private fun formatSpeed(speed: Float): String = when {
     LaunchedEffect(open,reduced){if(reduced)handoff.snapTo(1f) else handoff.animateTo(1f,spring(1f,700f))}
     val handoffDistance=with(LocalDensity.current){8.dp.toPx()}
     val isPhrasebook=open.course.id==PHRASEBOOK_COURSE_ID
+    val lessonExpressions=remember(open.lesson){open.lesson.groups.flatMap {g->g.expressions.map {g.id to it}}}
     LazyColumn(state=list,modifier=Modifier.fillMaxSize().graphicsLayer {alpha=.65f+.35f*handoff.value;translationY=handoffDistance*(1f-handoff.value)}.testTag("dialogue-list").semantics {this[ReadingFirstItemKey]=list.firstVisibleItemIndex;this[ReadingFirstOffsetKey]=list.firstVisibleItemScrollOffset},contentPadding=PaddingValues(readingSidePad,12.dp,readingSidePad,tailSpace),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             item(key="header") {
                 Column(Modifier.padding(bottom=10.dp)) {
@@ -579,6 +605,15 @@ private fun formatSpeed(speed: Float): String = when {
                             val context=LocalContext.current
                             GlyphButton("打开原视频","external",{runCatching {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(open.course.sourceUrl)))}},edge=Alignment.CenterEnd)
                         }
+                    }
+                    if(lessonExpressions.isNotEmpty()&&!isPhrasebook) {
+                        LessonExpressionsCard(
+                            courseId=open.course.id,
+                            items=lessonExpressions,
+                            activeSentenceId=selected,
+                            onSelectSentence={model.start(it)},
+                            modifier=Modifier.padding(bottom=4.dp)
+                        )
                     }
                 }
             }
@@ -613,6 +648,9 @@ private fun formatSpeed(speed: Float): String = when {
                                 AnimatedVisibility(active&&model.cues&&sentence.cues.isNotEmpty(),enter=expandEnter,exit=expandExit) {
                                     Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
                                 }
+                                AnimatedVisibility(active&&sentence.expressions.isNotEmpty(),enter=expandEnter,exit=expandExit) {
+                                    InlineSentenceExpressions(sentence.expressions,sentence.id,Modifier.padding(top=8.dp))
+                                }
                             } else {
                                 Text(sentence.translation.ifEmpty {"先听原声并尝试脱口而出"},fontSize=17.sp,lineHeight=26.sp,color=if(active)Ink else Muted)
                                 AnimatedVisibility(showReflexAnswer,enter=expandEnter,exit=expandExit) {
@@ -623,6 +661,9 @@ private fun formatSpeed(speed: Float): String = when {
                                         }
                                         if(model.cues&&sentence.cues.isNotEmpty()) {
                                             Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
+                                        }
+                                        if(sentence.expressions.isNotEmpty()) {
+                                            InlineSentenceExpressions(sentence.expressions,sentence.id,Modifier.padding(top=8.dp))
                                         }
                                         if(!reflexRevealed&&peekedId==sentence.id) {
                                             Text("收起原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=8.dp)

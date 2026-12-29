@@ -342,6 +342,27 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             if(result.offlineFallback)notify("已打开本地课程")
         }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
+    fun playCourseSentence(course: Course, sentenceId: Int) {
+        val current=opened
+        if(current!=null&&current.course.id==course.id&&!courseChanging) {
+            val target=sentenceId.coerceIn(current.lesson.groups.indices)
+            start(selected=target,all=false,playWhenReady=true)
+            return
+        }
+        val wasChanging=courseChanging;cancelCourseSwitch();if(wasChanging)stopPlayback()
+        val token=++openToken;openJob?.cancel();loadingId=course.id;openJob=viewModelScope.launch {
+            try {
+                val result=courseOpener(course);if(token!=openToken)return@launch
+                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+                setArtwork(result)
+                val target=sentenceId.coerceIn(result.lesson.groups.indices)
+                playback=Playback(selected=target)
+                start(selected=target,all=false,playWhenReady=true)
+            }catch(e: kotlinx.coroutines.CancellationException){throw e}
+            catch(e: Exception){notify("课程音频加载失败，请稍后重试。",true)}
+            finally{if(token==openToken)loadingId=null}
+        }
+    }
     fun openPhrasebook(){
         val snapshot=savedChunks
         if(snapshot.isEmpty()){notify("在课程中点书签，即可收藏常听句子");return}

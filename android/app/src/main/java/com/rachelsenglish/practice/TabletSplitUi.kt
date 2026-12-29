@@ -51,15 +51,18 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     model: PracticeModel,
     totalWidth: Dp,
     detailBackdrop: BackdropSource,
-    recordsVisible: Boolean,
+    utilityPage: String?,
     onToggleRecords: () -> Unit,
-    onCloseRecords: () -> Unit,
+    onToggleExpressions: () -> Unit,
+    onCloseUtility: () -> Unit,
     onOpenSettings: () -> Unit,
     sheetScale: () -> Float
 ) {
     val palette = LocalPracticePalette.current
     val reduced = LocalReduced.current
     val sidebarWidth = remember(totalWidth) { tabletSidebarWidth(totalWidth) }
+    val recordsVisible = utilityPage == "records"
+    val expressionsVisible = utilityPage == "expressions"
 
     // Auto-open the last practiced course (or first course) so the right workspace is immediately useful.
     LaunchedEffect(model.courses, model.opened == null, model.loadingId == null) {
@@ -82,13 +85,15 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
         TabletCourseSidebar(
             model = model,
             recordsVisible = recordsVisible,
+            expressionsVisible = expressionsVisible,
             onToggleRecords = onToggleRecords,
+            onToggleExpressions = onToggleExpressions,
             onSelectCourse = { course ->
-                if (recordsVisible) onCloseRecords()
+                if (utilityPage != null) onCloseUtility()
                 if (model.opened?.course?.id != course.id) model.open(course)
             },
             onOpenPhrasebook = {
-                if (recordsVisible) onCloseRecords()
+                if (utilityPage != null) onCloseUtility()
                 model.openPhrasebook()
             },
             modifier = Modifier
@@ -111,26 +116,40 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
         ) {
             val detailWidthDp = maxWidth.value.toInt()
             val openLesson = model.opened
+            val showTransport = (!recordsVisible && !expressionsVisible && openLesson != null) ||
+                (expressionsVisible && openLesson != null && model.hasPlaybackTask)
             Box(
                 Modifier
                     .fillMaxSize()
                     .captureBackdrop(detailBackdrop)
             ) {
                 Crossfade(
-                    targetState = if (recordsVisible) Pair(true, null as OpenLesson?) else Pair(false, openLesson),
+                    targetState = Triple(utilityPage, openLesson?.course?.id, openLesson),
                     animationSpec = if (reduced) snap() else tween(160),
                     label = "tablet-detail-switch"
-                ) { (showRecords, targetLesson) ->
+                ) { (page, _, targetLesson) ->
                     when {
-                        showRecords -> {
+                        page == "records" -> {
                             UtilityPage(
                                 model = model,
-                                back = onCloseRecords,
+                                back = onCloseUtility,
                                 preferences = onOpenSettings,
                                 open = { course ->
-                                    onCloseRecords()
+                                    onCloseUtility()
                                     model.open(course)
                                 }
+                            )
+                        }
+                        page == "expressions" -> {
+                            ExpressionBookScreen(
+                                model = model,
+                                back = onCloseUtility,
+                                openCourse = { course ->
+                                    onCloseUtility()
+                                    if (model.opened?.course?.id != course.id) model.open(course)
+                                },
+                                paneWidthDp = detailWidthDp,
+                                showBack = false
                             )
                         }
                         targetLesson != null -> {
@@ -160,7 +179,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 }
             }
             androidx.compose.animation.AnimatedVisibility(
-                visible = !recordsVisible && openLesson != null,
+                visible = showTransport,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 enter = if (reduced) EnterTransition.None else fadeIn(tween(140)),
                 exit = if (reduced) ExitTransition.None else fadeOut(tween(100))
@@ -170,8 +189,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         model = model,
                         settings = onOpenSettings,
                         modifier = Modifier.fillMaxWidth(),
-                        interactive = !recordsVisible && openLesson != null,
-                        home = false
+                        interactive = showTransport,
+                        home = expressionsVisible
                     )
                 }
             }
@@ -180,7 +199,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 24.dp)
-                    .padding(bottom = if (!recordsVisible && openLesson != null) 140.dp else 24.dp)
+                    .padding(bottom = if (showTransport) 140.dp else 24.dp)
             )
         }
     }
@@ -189,7 +208,9 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
 @Composable private fun TabletCourseSidebar(
     model: PracticeModel,
     recordsVisible: Boolean,
+    expressionsVisible: Boolean,
     onToggleRecords: () -> Unit,
+    onToggleExpressions: () -> Unit,
     onSelectCourse: (Course) -> Unit,
     onOpenPhrasebook: () -> Unit,
     modifier: Modifier
@@ -197,6 +218,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     val palette = LocalPracticePalette.current
     val reduced = LocalReduced.current
     val courses = model.courses
+    val expressionCount = remember(courses) { totalExpressionCount(courses) }
     val selectedCourseId = model.opened?.course?.id
     val today = model.currentDay
     val overview = remember(model, model.studyRevision, today) { studyOverview(model.studySnapshot(), today) }
@@ -322,42 +344,86 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                             GlyphButton("学习记录", "history", onToggleRecords, edge = Alignment.Center)
                         }
                     }
-                    if (model.savedChunks.isNotEmpty()) {
-                        val phrasebookSelected = !recordsVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
+                    val hasSaved = model.savedChunks.isNotEmpty()
+                    val hasExpressions = expressionCount > 0
+                    if (hasSaved || hasExpressions) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(top = 10.dp)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (phrasebookSelected) palette.selected else palette.surface)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onOpenPhrasebook
-                                )
-                                .testTag("quick-phrasebook")
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            BookmarkIcon(true)
-                            Text(
-                                "直觉句库 · ${model.savedChunks.size} 句",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (phrasebookSelected) palette.accent else palette.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
+                            if (hasSaved) {
+                                val phrasebookSelected = !recordsVisible && !expressionsVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
+                                Row(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (phrasebookSelected) palette.selected else palette.surface)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = onOpenPhrasebook
+                                        )
+                                        .testTag("quick-phrasebook")
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    BookmarkIcon(true)
+                                    Text(
+                                        if (hasExpressions) "收藏 · ${model.savedChunks.size}" else "直觉句库 · ${model.savedChunks.size} 句",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (phrasebookSelected) palette.accent else palette.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (hasExpressions) {
+                                val swatch = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
+                                Row(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (expressionsVisible) palette.selected else palette.surface)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = onToggleExpressions
+                                        )
+                                        .testTag("quick-expressions")
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(8.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(swatch)
+                                    )
+                                    Text(
+                                        "表达本 · $expressionCount",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (expressionsVisible) palette.accent else palette.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
             items(courses, key = { it.id }) { course ->
-                val isSelected = !recordsVisible && selectedCourseId == course.id
+                val isSelected = !recordsVisible && !expressionsVisible && selectedCourseId == course.id
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val scale by animateFloatAsState(
