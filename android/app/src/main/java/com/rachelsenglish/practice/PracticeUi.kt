@@ -637,33 +637,70 @@ private fun formatSpeed(speed: Float): String = when {
                             if(isPhrasebook&&sentence.originCourseTitle.isNotEmpty()) {
                                 Text(sentence.originCourseTitle,fontSize=10.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=4.dp))
                             }
+                            val hasPronunciation=model.cues&&(sentence.spoken.isNotEmpty()||sentence.cues.isNotEmpty())
+                            val cuesExpanded=active&&hasPronunciation&&model.isSentenceCuesExpanded(sentence.id)
+                            val hasFooter=sentence.expressions.isNotEmpty()||hasPronunciation
                             if(!reflex) {
                                 ReadingText(sentence,active,{model.liveSource},reduced,onFocusLine=if(active)({top,bottom->focusLine=Triple(sentence.id,top,bottom)}) else null)
-                                AnimatedVisibility(active&&model.cues&&sentence.spoken.isNotEmpty(),enter=expandEnter,exit=expandExit) {
-                                    Text(sentence.spoken,fontSize=13.sp,lineHeight=20.sp,color=Accent,modifier=Modifier.padding(top=6.dp).testTag("spoken-${sentence.id}"))
-                                }
                                 if(model.translation&&sentence.translation.isNotEmpty()) {
-                                    Text(sentence.translation,fontSize=13.sp,lineHeight=21.sp,color=Muted,modifier=Modifier.padding(top=10.dp))
+                                    Text(sentence.translation,fontSize=13.5.sp,lineHeight=21.sp,color=Muted,modifier=Modifier.padding(top=8.dp))
                                 }
-                                AnimatedVisibility(active&&model.cues&&sentence.cues.isNotEmpty(),enter=expandEnter,exit=expandExit) {
-                                    Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
+                                AnimatedVisibility(active&&hasFooter,enter=expandEnter,exit=expandExit) {
+                                    Row(Modifier.fillMaxWidth().padding(top=10.dp),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                        Box(Modifier.weight(1f)) {
+                                            if(sentence.expressions.isNotEmpty()) {
+                                                InlineSentenceExpressions(sentence.expressions,sentence.id)
+                                            }
+                                        }
+                                        if(hasPronunciation) {
+                                            Text(
+                                                text=if(cuesExpanded)"收起 ▴" else "发音提示 ▾",
+                                                fontSize=11.sp,
+                                                lineHeight=18.sp,
+                                                color=Muted,
+                                                modifier=Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.toggleSentenceCues(sentence.id)})
+                                                    .testTag("cue-toggle-${sentence.id}")
+                                                    .semantics {stateDescription=if(cuesExpanded)"已展开" else "已收起"}
+                                                    .padding(horizontal=6.dp,vertical=1.dp)
+                                            )
+                                        }
+                                    }
                                 }
-                                AnimatedVisibility(active&&sentence.expressions.isNotEmpty(),enter=expandEnter,exit=expandExit) {
-                                    InlineSentenceExpressions(sentence.expressions,sentence.id,Modifier.padding(top=8.dp))
+                                AnimatedVisibility(cuesExpanded,enter=expandEnter,exit=expandExit) {
+                                    PronunciationFootnote(sentence.spoken,sentence.cues,sentence.id,Modifier.padding(top=10.dp))
                                 }
                             } else {
                                 Text(sentence.translation.ifEmpty {"先听原声并尝试脱口而出"},fontSize=17.sp,lineHeight=26.sp,color=if(active)Ink else Muted)
                                 AnimatedVisibility(showReflexAnswer,enter=expandEnter,exit=expandExit) {
                                     Column(Modifier.padding(top=10.dp).testTag("reflex-answer-${sentence.id}")) {
                                         ReadingText(sentence,active,{model.liveSource},reduced,onFocusLine=if(active)({top,bottom->focusLine=Triple(sentence.id,top,bottom)}) else null)
-                                        if(model.cues&&sentence.spoken.isNotEmpty()) {
-                                            Text(sentence.spoken,fontSize=13.sp,lineHeight=20.sp,color=Accent,modifier=Modifier.padding(top=6.dp).testTag("spoken-${sentence.id}"))
+                                        if(hasFooter) {
+                                            Row(Modifier.fillMaxWidth().padding(top=10.dp),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                                Box(Modifier.weight(1f)) {
+                                                    if(sentence.expressions.isNotEmpty()) {
+                                                        InlineSentenceExpressions(sentence.expressions,sentence.id)
+                                                    }
+                                                }
+                                                if(hasPronunciation) {
+                                                    Text(
+                                                        text=if(cuesExpanded)"收起 ▴" else "发音提示 ▾",
+                                                        fontSize=11.sp,
+                                                        lineHeight=18.sp,
+                                                        color=Muted,
+                                                        modifier=Modifier
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.toggleSentenceCues(sentence.id)})
+                                                            .testTag("cue-toggle-${sentence.id}")
+                                                            .semantics {stateDescription=if(cuesExpanded)"已展开" else "已收起"}
+                                                            .padding(horizontal=6.dp,vertical=1.dp)
+                                                    )
+                                                }
+                                            }
                                         }
-                                        if(model.cues&&sentence.cues.isNotEmpty()) {
-                                            Text(sentence.cues.joinToString(" · "),fontSize=11.sp,lineHeight=18.sp,color=Accent,modifier=Modifier.padding(top=8.dp).testTag("cues-${sentence.id}"))
-                                        }
-                                        if(sentence.expressions.isNotEmpty()) {
-                                            InlineSentenceExpressions(sentence.expressions,sentence.id,Modifier.padding(top=8.dp))
+                                        AnimatedVisibility(cuesExpanded,enter=expandEnter,exit=expandExit) {
+                                            PronunciationFootnote(sentence.spoken,sentence.cues,sentence.id,Modifier.padding(top=10.dp))
                                         }
                                         if(!reflexRevealed&&peekedId==sentence.id) {
                                             Text("收起原文",fontSize=11.sp,color=Accent,modifier=Modifier.padding(top=8.dp)

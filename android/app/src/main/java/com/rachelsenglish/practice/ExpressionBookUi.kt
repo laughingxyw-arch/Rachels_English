@@ -58,6 +58,9 @@ enum class ExpressionMaskMode(val label: String) {
 internal fun expressionHighlightSwatch(dark: Boolean): Color =
     if (dark) Color(0xFFF5B942) else Color(0xFFD4891C)
 
+internal fun shortExpressionGloss(zh: String): String =
+    zh.substringBefore('；').substringBefore(';').trim().ifEmpty { zh.trim() }
+
 /** Compact warm-amber expression gloss shown inside the active sentence card. */
 @Composable internal fun InlineSentenceExpressions(
     expressions: List<Expression>,
@@ -68,27 +71,98 @@ internal fun expressionHighlightSwatch(dark: Boolean): Color =
     val swatch = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
     Column(
         modifier = modifier.testTag("expressions-$sentenceId"),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         expressions.forEach { expr ->
             Row(
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(
                     Modifier
-                        .padding(top = 7.dp)
+                        .padding(top = 6.dp)
                         .size(5.dp)
                         .clip(CircleShape)
                         .background(swatch)
                 )
                 Text(
-                    text = "${expr.phrase}  ·  ${expr.zh}",
+                    text = "${expr.phrase} · ${shortExpressionGloss(expr.zh)}",
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
-                    color = palette.ink.copy(alpha = 0.86f)
+                    color = palette.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+    }
+}
+
+/**
+ * Quiet editorial footnote for spoken reduction & connected-speech cues.
+ * Uses a recessed muted left hairline and soft neutral inks so even when expanded,
+ * the primary English sentence & live blue voice trace stay the undisputed visual anchor.
+ */
+@Composable internal fun PronunciationFootnote(
+    spoken: String,
+    cues: List<String>,
+    sentenceId: Int,
+    modifier: Modifier = Modifier
+) {
+    if (spoken.isEmpty() && cues.isEmpty()) return
+    val palette = LocalPracticePalette.current
+    val contrast = LocalMaterialStyle.current.highContrast
+    val barColor = remember(palette, contrast) {
+        if (contrast) palette.muted.copy(alpha = 0.65f) else palette.track
+    }
+    val spokenColor = remember(palette, contrast) {
+        if (contrast) palette.ink else palette.ink.copy(alpha = 0.72f)
+    }
+    val labelColor = remember(palette, contrast) {
+        if (contrast) palette.muted else palette.muted.copy(alpha = 0.76f)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val barW = 2.dp.toPx()
+                drawRoundRect(
+                    color = barColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, 2.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(barW, (size.height - 4.dp.toPx()).coerceAtLeast(0f)),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f, barW / 2f)
+                )
+            }
+            .padding(start = 11.dp, top = 1.dp, bottom = 1.dp)
+            .testTag("pronunciation-footnote-$sentenceId"),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (spoken.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = "实听连读",
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = labelColor
+                )
+                Text(
+                    text = spoken,
+                    fontSize = 12.5.sp,
+                    lineHeight = 19.sp,
+                    color = spokenColor,
+                    modifier = Modifier.testTag("spoken-$sentenceId")
+                )
+            }
+        }
+        if (cues.isNotEmpty()) {
+            Text(
+                text = cues.joinToString(" · "),
+                fontSize = 11.5.sp,
+                lineHeight = 18.sp,
+                color = palette.muted,
+                modifier = Modifier.testTag("cues-$sentenceId")
+            )
         }
     }
 }

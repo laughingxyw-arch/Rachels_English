@@ -53,10 +53,9 @@ internal fun findExpressionRanges(fullText: String, expressions: List<Expression
     val highlightColor=remember(palette.dark,contrast,active) {
         val base=if(palette.dark) Color(0xFFF5B942) else Color(0xFFE8A838)
         val alpha=when {
-            contrast&&active -> .28f
-            contrast -> .16f
-            active -> .22f
-            else -> .12f
+            !active -> 0f
+            contrast -> if(palette.dark) .20f else .22f
+            else -> if(palette.dark) .14f else .15f
         }
         base.copy(alpha=alpha)
     }
@@ -77,7 +76,7 @@ internal fun findExpressionRanges(fullText: String, expressions: List<Expression
             strokes.add(ReadingStroke(start,length,progress,opacity))
         }
         expressionRanges.forEach {range ->
-            addStyle(SpanStyle(fontWeight=FontWeight.SemiBold),range.first,range.last+1)
+            addStyle(SpanStyle(fontWeight=if(active) FontWeight.SemiBold else FontWeight.Medium),range.first,range.last+1)
         }
     }
     val measured=layout
@@ -87,10 +86,10 @@ internal fun findExpressionRanges(fullText: String, expressions: List<Expression
     LaunchedEffect(sourceReady,focusLine,measured?.getLineTop(focusLine?:0),measured?.getLineBottom(focusLine?:0)){if(sourceReady&&focusLine!=null&&measured!=null)report?.invoke(measured.getLineTop(focusLine).toInt(),measured.getLineBottom(focusLine).toInt())}
     Text(text,fontSize=21.sp,lineHeight=34.sp,onTextLayout={layout=it},modifier=Modifier.drawWithContent {
         val measured=layout
-        if(measured!=null&&expressionRanges.isNotEmpty()) {
-            val hPad=3.dp.toPx()
-            val vPad=3.dp.toPx()
-            val radius=CornerRadius(6.dp.toPx(),6.dp.toPx())
+        if(measured!=null&&active&&expressionRanges.isNotEmpty()) {
+            val hPad=2.5.dp.toPx()
+            val vPad=5.dp.toPx()
+            val radius=CornerRadius(5.dp.toPx(),5.dp.toPx())
             val maxIndex=(measured.layoutInput.text.length-1).coerceAtLeast(0)
             expressionRanges.forEach {range ->
                 val start=range.first.coerceIn(0,maxIndex)

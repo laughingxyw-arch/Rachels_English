@@ -162,4 +162,46 @@ class ExpressionBookInstrumentedTest {
         rule.waitForIdle()
         rule.onNodeWithTag("library").assertIsDisplayed()
     }
+
+    @Test fun smartPronunciationFootnoteStartsCollapsedAndRespondsToManualToggleAndSlowSpeed() {
+        val model = (rule.activity.application as PracticeApplication).model
+        rule.waitUntil(60000) { !model.syncing && model.courses.isNotEmpty() }
+        val target = model.courses.first { it.id == "epfQlb_Tgco" }
+        rule.runOnUiThread {
+            model.updateCues(true)
+            model.updateSpeed(1.0f)
+            model.updateReflex(false)
+            model.open(target)
+        }
+        rule.waitUntil(15000) { model.readingLesson?.course?.id == target.id }
+        rule.runOnUiThread { model.start(0, playWhenReady = false) }
+        rule.waitForIdle()
+
+        // Calm default: toggle is visible on active sentence 0, footnote is collapsed.
+        rule.onNodeWithTag("cue-toggle-0").assertIsDisplayed()
+        rule.onNodeWithTag("pronunciation-footnote-0").assertDoesNotExist()
+
+        // Manual tap unfolds the recessed editorial footnote.
+        rule.onNodeWithTag("cue-toggle-0").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pronunciation-footnote-0").assertIsDisplayed()
+
+        // Manual tap again collapses it cleanly.
+        rule.onNodeWithTag("cue-toggle-0").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pronunciation-footnote-0").assertDoesNotExist()
+
+        // Switching to 0.65x slow speed on a fresh sentence auto-expands the footnote.
+        rule.runOnUiThread {
+            model.start(1, playWhenReady = false)
+            model.updateSpeed(0.65f)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("pronunciation-footnote-1").assertIsDisplayed()
+
+        rule.runOnUiThread {
+            model.updateSpeed(1.0f)
+            model.back()
+        }
+    }
 }
