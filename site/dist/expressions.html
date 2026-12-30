@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>表达本 · 原声练习</title>
+ <meta name="description" content="跨课汇总核心表达，支持遮罩自测与原句原声即点即听。">
+ <link rel="icon" href="icon.svg">
+ <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="motion.css">
+ <script src="motion.js" defer></script>
+</head>
+<body>
+ <main class="shell">
+  <header>
+   <a class="back-link" href="index.html" aria-label="返回课程首页">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+    课程
+   </a>
+   <div class="expr-header-row">
+    <span class="expr-header-dot" aria-hidden="true"></span>
+    <h1>表达本</h1>
+   </div>
+   <p id="expr-subtitle" class="expr-subtitle">正在加载核心表达…</p>
+   <div id="mask-bar" class="mask-bar" role="radiogroup" aria-label="自测遮罩" hidden>
+    <button type="button" data-mask="ALL" aria-pressed="true">全部显示</button>
+    <button type="button" data-mask="HIDE_EN" aria-pressed="false">遮英文</button>
+    <button type="button" data-mask="HIDE_ZH" aria-pressed="false">遮中文</button>
+   </div>
+  </header>
+  <section id="expr-content" aria-label="核心表达列表"></section>
+ </main>
+ <div id="expr-player-wrap" class="player-wrap" hidden>
+  <div class="player-stack">
+   <footer class="player" aria-label="音频控制">
+    <div class="player-inner">
+     <div class="player-top">
+      <a id="expr-dock-title" class="dock-title" href="index.html">正在播放</a>
+      <button id="expr-speed-btn" class="dock-quick" type="button" aria-label="切换播放倍速">1.0×</button>
+     </div>
+     <div class="controls">
+      <span style="width:44px"></span>
+      <button id="expr-play-btn" class="icon-btn primary" type="button" aria-label="暂停"></button>
+      <a id="expr-open-link" class="dock-quick" href="index.html">打开课程 ›</a>
+     </div>
+    </div>
+   </footer>
+   <div class="wait-caption"></div>
+  </div>
+ </div>
+ <script src="courses.js"></script>
+ <script src="expressions.js"></script>
+</body>
+</html>
