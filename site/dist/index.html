@@ -6,6 +6,7 @@
  <title>原声练习 · 课程</title>
  <meta name="description" content="每天一段原声，逐句听、分段复读、跟读练习。">
  <link rel="icon" href="icon.svg">
+ <script>try{var t=localStorage.getItem('practice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="motion.css">
  <script src="motion.js" defer></script>
@@ -17,6 +18,7 @@
    <div class="library-title">
     <h1>原声练习</h1>
     <span id="course-count"></span>
+    <button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button>
    </div>
    <div id="quick-row" class="quick-row" hidden></div>
   </header>

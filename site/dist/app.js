@@ -244,7 +244,7 @@
  }
 
  function focusGroup(id,scroll=false){
-  if(selected!==id)peekedId=null;
+  if(selected!==id){clearHighlight();peekedId=null;}
   selected=id;
   $('previous').disabled=id===0;
   $('next').disabled=id===groups.length-1;
@@ -463,6 +463,7 @@
      for(let i=0;i<queue.length;i++){if(queue[i].sourceStart<=source)idx=i;else break;}
      if(idx!==index){
       const prevG=queue[index]?.group;
+      clearHighlight();
       index=idx;
       const nextG=queue[index].group;
       if(prevG!==undefined&&prevG!==nextG)SmartCues.onAutoAdvance(prevG,nextG,loopMode,false,now);

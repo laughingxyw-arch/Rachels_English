@@ -18,6 +18,48 @@
  }
  const appearance=document.getElementById('appearance-toggle');if(appearance)appearance.addEventListener('click',()=>{const options=document.getElementById('appearance-options');options.hidden=!options.hidden;appearance.setAttribute('aria-expanded',String(!options.hidden));});
  visualSync();
+
+ /* Theme mode switcher: auto (system) / light / dark */
+ const THEME_KEY='practice.theme',THEMES=['auto','dark','light'];
+ const themeMeta={
+  auto:{label:'自动',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg>'},
+  light:{label:'浅色',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'},
+  dark:{label:'深色',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'}
+ };
+ function readTheme(){try{const v=localStorage.getItem(THEME_KEY);if(THEMES.includes(v))return v;}catch{}return 'auto';}
+ function applyTheme(mode){
+  const next=THEMES.includes(mode)?mode:'auto';
+  if(next==='auto')delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme=next;
+  try{localStorage.setItem(THEME_KEY,next);}catch{}
+  syncThemeUI(next);
+ }
+ function syncThemeUI(mode=readTheme()){
+  document.querySelectorAll('[data-theme-choice]').forEach(btn=>{
+   btn.setAttribute('aria-pressed',String(btn.dataset.themeChoice===mode));
+  });
+  const m=themeMeta[mode]||themeMeta.auto;
+  document.querySelectorAll('[data-theme-cycle]').forEach(btn=>{
+   btn.innerHTML=`${m.icon}<span>${m.label}</span>`;
+   btn.setAttribute('aria-label',`切换外观主题（当前：${m.label}）`);
+   btn.title=`外观：${m.label}（点击切换）`;
+  });
+ }
+ window.PracticeTheme={
+  get:readTheme,
+  set:applyTheme,
+  cycle(){const cur=readTheme();applyTheme(THEMES[(THEMES.indexOf(cur)+1)%THEMES.length]);},
+  sync:()=>syncThemeUI()
+ };
+ document.addEventListener('click',event=>{
+  const choice=event.target.closest('[data-theme-choice]');
+  if(choice){applyTheme(choice.dataset.themeChoice);return;}
+  const cyc=event.target.closest('[data-theme-cycle]');
+  if(cyc){window.PracticeTheme.cycle();}
+ });
+ addEventListener('storage',event=>{if(event.key===THEME_KEY)applyTheme(readTheme());});
+ addEventListener('pageshow',()=>applyTheme(readTheme()));
+ applyTheme(readTheme());
  // Each spring retains position and velocity when its target changes.
  function spring(draw,initial=0){let x=initial,v=0,target=initial,frame=0,last=0;const tick=time=>{const dt=Math.min((time-last)/1000||1/60,.032);last=time;v+=(500*(target-x)-45*v)*dt;x+=v*dt;draw(x);if(Math.abs(target-x)+Math.abs(v)>.02)frame=requestAnimationFrame(tick);else{x=target;v=0;frame=0;draw(x);}};return{to(value){target=value;if(reduced()){cancelAnimationFrame(frame);frame=0;x=target;v=0;draw(x);}else if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}},set(value){cancelAnimationFrame(frame);frame=0;x=target=value;v=0;draw(x);}};}
  const presses=new WeakMap();

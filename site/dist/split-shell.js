@@ -44,7 +44,8 @@
    return `<a class="sidebar-course${active?' active':''}" data-sidebar-course="${esc(c.id)}" href="lesson.html?id=${encodeURIComponent(c.id)}"${active?' aria-current="page"':''}><span class="sidebar-indicator" aria-hidden="true"></span><span class="sidebar-cover"><img src="${esc(c.cover)}" alt="" width="72" height="46" decoding="async"><span class="sidebar-dur">${Math.round(c.sourceSeconds)}s</span></span><span class="sidebar-info"><span class="sidebar-course-title">${esc(c.title)}</span><span class="sidebar-course-meta">${esc(c.label)} · ${c.groupCount} 句</span></span></a>`;
   }).join('');
 
-  aside.innerHTML=`<div class="sidebar-header"><span class="library-overline">RACHEL’S ENGLISH</span><div class="sidebar-title-row"><h2>原声练习</h2><span class="sidebar-count">${courses.length} 门课程</span></div>${shortcutsHtml}</div><nav class="sidebar-list" aria-label="全部课程">${listHtml}</nav>`;
+  aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-top-row"><span class="library-overline">RACHEL’S ENGLISH</span><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div class="sidebar-title-row"><h2>原声练习</h2><span class="sidebar-count">${courses.length} 门课程</span></div>${shortcutsHtml}</div><nav class="sidebar-list" aria-label="全部课程">${listHtml}</nav>`;
+  window.PracticeTheme?.sync();
  }
 
  aside.addEventListener('click',e=>{

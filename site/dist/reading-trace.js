@@ -7,6 +7,7 @@
   const button=el.closest('.sentence-button');
   if(!button)return null;
   const origin=button.getBoundingClientRect();
+  if(origin.width<=0||origin.height<=0)return null;
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
   const textNodes=[];
   let current;
@@ -22,7 +23,9 @@
    for(let i=0;i<node.length;i++){
     range.setStart(node,i);range.setEnd(node,i+1);
     const r=range.getBoundingClientRect();
-    if(r.width>0||r.height>0)chars.push({left:r.left-origin.left,right:r.right-origin.left,y:r.bottom-origin.top+1});
+    if(r.width>0&&r.height>0){
+     chars.push({left:r.left-origin.left,right:r.right-origin.left,y:r.bottom-origin.top+1});
+    }
    }
   }
   info={path,chars};cache.set(el,info);return info;
@@ -30,18 +33,23 @@
  window.ReadingTrace={
   draw(el,progress,speaking){
    const info=geometry(el);if(!info)return;
-   if(!speaking){info.path.style.opacity='0';return;}
-   const read=info.chars.length*progress,segments=[];
+   if(!speaking||progress<=0){info.path.style.opacity='0';info.path.setAttribute('d','');return;}
+   const read=info.chars.length*Math.min(1,progress),segments=[];
    for(let i=0;i<Math.ceil(read)&&i<info.chars.length;i++){
     const char=info.chars[i],right=char.left+(char.right-char.left)*Math.min(1,read-i);
     const last=segments[segments.length-1];
-    if(last&&Math.abs(last.y-char.y)<2.5)last.right=right;
+    if(last&&Math.abs(last.y-char.y)<4&&char.left>=last.left-2)last.right=Math.max(last.right,right);
     else segments.push({left:char.left,right,y:char.y});
    }
    info.path.setAttribute('d',segments.filter(s=>s.right>s.left).map(s=>`M${s.left.toFixed(2)},${s.y.toFixed(2)}H${s.right.toFixed(2)}`).join(' '));
    info.path.style.opacity='1';
   },
-  clear(){document.querySelectorAll('.reading-trace path').forEach(path=>path.style.opacity='0');},
+  clear(){
+   document.querySelectorAll('.reading-trace path').forEach(path=>{
+    path.style.opacity='0';
+    path.setAttribute('d','');
+   });
+  },
   invalidate(){document.querySelectorAll('.phrase').forEach(el=>cache.delete(el));}
  };
 })();

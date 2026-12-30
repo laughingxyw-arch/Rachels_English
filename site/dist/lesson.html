@@ -6,6 +6,7 @@
  <title>原声跟读</title>
  <meta name="description" content="点击句子听原声，分段复读、反射练习与智能发音提示。">
  <link rel="icon" href="icon.svg">
+ <script>try{var t=localStorage.getItem('practice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="motion.css">
  <script src="motion.js" defer></script>
@@ -89,6 +90,14 @@
          </div>
         </div>
         <label class="setting-row" for="cues"><span>智能发音提示</span><input id="cues" class="toggle" type="checkbox" role="switch" checked></label>
+        <div class="setting-block">
+         <span class="setting-caption">外观主题</span>
+         <div class="seg-group" role="radiogroup" aria-label="外观主题">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">自动</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+         </div>
+        </div>
         <button id="appearance-toggle" class="appearance-toggle" type="button" aria-expanded="false"><span>显示辅助</span><span id="appearance-value">自动</span></button>
         <div id="appearance-options" hidden>
          <label class="setting-row" for="reduce-transparency"><span>减少透明效果</span><input id="reduce-transparency" class="toggle" type="checkbox" role="switch"></label>
