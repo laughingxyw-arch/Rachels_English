@@ -83,3 +83,5 @@
 2.2.3 在平板横屏大屏窗口（`widthDp >= 840 && heightDp >= 500 && widthDp > heightDp`）启用「左 30% 课程侧栏 + 右 70% 阅读/记录主区」双栏工作台（`TabletSplitUi`）。左侧课程列表仅观察离散课程列表、当前课 ID 与学习快照，不订阅 32ms 音频帧状态；右侧阅读区拥有独立的 `detailBackdrop` 采样层，使主播放器 `FrostedSurface`（维持最大 `360dp × 104dp`）仅录制并模糊右侧阅读区而非整屏，降低宽屏录制面积；复用 `LessonDialogueContent` 且不新增全屏模糊或每帧布局测量，窄窗口与手机端路径保持不变。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
 2.3.0 新增核心表达标记（`ReadingText`）、单课折叠卡（`LessonExpressionsCard`）与跨课「表达本」（`ExpressionBookScreen`）。句内表达区间 `findExpressionRanges` 与暖琥珀色荧光底色均按句子与主题缓存，复用 `ReadingText` 既有的 `TextLayoutResult` 在 `drawWithContent` 阶段直接绘制圆角底色，不增加额外文本测量、子组件或每帧分配；首页「表达本」入口嵌入既有的 `58dp` 固定高度快捷行，不改变共享转场返回几何；「表达本」列表仅观察离散课程目录与低频 `playbackUi` 状态，不订阅 32ms 音频帧进度，且在播放时复用既有局部 `FrostedSurface`（最大 `360dp × 104dp`），不增加全屏模糊。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
+
+2.3.1 优化阅读句卡视觉层次与「智能发音提示」（`SmartCuesTracker`）。`SmartCuesTracker` 仅在离散用户/切句事件时更新 `cuesRevision`，且只有当前激活句订阅该离散版本号，完全不订阅 32ms 音频帧状态；展开后的静谧脚注区（`PronunciationFootnote`）使用单条 `drawBehind` 2dp 竖线与普通文字，无新增阴影、卡片嵌套或 GPU 模糊；`ReadingText` 仅对当前句绘制更轻薄的暖琥珀荧光底，非当前句零背景绘制。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。

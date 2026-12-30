@@ -58,6 +58,17 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var enhanceContrast by mutableStateOf(prefs.getBoolean("enhance-contrast",false));private set
     var translation by mutableStateOf(prefs.getBoolean("translation",false));private set
     var cues by mutableStateOf(prefs.getBoolean("cues",true));private set
+    private val smartCues=SmartCuesTracker()
+    var cuesRevision by mutableIntStateOf(0);private set
+    fun isSentenceCuesExpanded(sentenceId: Int): Boolean {
+        cuesRevision
+        return smartCues.shouldExpand(sentenceId,cues,speed)
+    }
+    fun toggleSentenceCues(sentenceId: Int) {
+        val current=smartCues.shouldExpand(sentenceId,cues,speed)
+        smartCues.onManualToggle(sentenceId,current)
+        cuesRevision++
+    }
     var loopMode by mutableStateOf(runCatching {PracticeLoop.valueOf(prefs.getString("loop-mode",null)?:if(prefs.getBoolean("loop",false))"SENTENCE" else "OFF")}.getOrDefault(PracticeLoop.OFF));private set
     val loop: Boolean get()=loopMode==PracticeLoop.SENTENCE
     private val anyLoop: Boolean get()=loopMode!=PracticeLoop.OFF
@@ -336,6 +347,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             lastCourseId=course.id;prefs.edit().putString("last-course",course.id).apply()
             val restoredPos=prefs.getInt("position.${course.id}",0).coerceIn(result.lesson.groups.indices)
             lastCoursePosition=restoredPos
+            smartCues.reset(restoredPos);cuesRevision++
             setArtwork(result)
             playback=Playback(selected=restoredPos)
             if(autoPlay)start(restoredPos,playWhenReady=true)
@@ -356,6 +368,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
                 setArtwork(result)
                 val target=sentenceId.coerceIn(result.lesson.groups.indices)
+                smartCues.reset(target);cuesRevision++
                 playback=Playback(selected=target)
                 start(selected=target,all=false,playWhenReady=true)
             }catch(e: kotlinx.coroutines.CancellationException){throw e}
@@ -382,6 +395,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 val virtual=buildPhrasebookLesson(snapshot,loaded,repository::audio)
                 if(virtual==null){notify("暂无可播放的收藏语块",true);return@launch}
                 stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=virtual;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+                smartCues.reset(0);cuesRevision++
                 setArtwork(virtual)
                 playback=Playback(selected=0)
             }catch(e: kotlinx.coroutines.CancellationException){throw e}
@@ -464,8 +478,9 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 if(result==null){stopPlayback();notify("暂时无法切换课程，请检查网络后重试。",true);return@launch}
                 val play=playback.running&&!playback.paused
                 stopPlayback();queue=emptyList();index=0;opened=result;inlineCourseId=if(readingVisible)result.course.id else null
+                smartCues.reset(0);cuesRevision++
                 setArtwork(result);playback=Playback();courseChanging=false;switchingAutomatically=false
-                start(0,playWhenReady=play,resetFailures=false)
+                start(0,playWhenReady=play,resetFailures=false,manual=false)
                 if(skipped&&!unavailableNoticeShown){unavailableNoticeShown=true;notify("部分课程暂不可用，已跳过")}
             }catch(e: TimeoutCancellationException){
                 if(token==courseSwitchToken){stopPlayback();cancelPrefetch();notify("暂时无法切换课程，请检查网络后重试。",true)}
@@ -473,7 +488,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
 
-    fun updateDrill(value: Boolean){if(drill==value)return;val resume=playback.running;val paused=playback.paused;stopPlayback();drill=value;mediaChanged?.invoke();playback=playback.copy(progress=0f);if(resume)start(playWhenReady=!paused)}
+    fun updateDrill(value: Boolean){if(drill==value)return;val resume=playback.running;val paused=playback.paused;stopPlayback();drill=value;mediaChanged?.invoke();playback=playback.copy(progress=0f);if(resume)start(playWhenReady=!paused,manual=false)}
     fun updateRepeatCount(value: Int){
         val count=value.coerceIn(2,5);if(count==repeatCount)return
         sampleStudy();repeatCount=count;prefs.edit().putInt("repeats",count).apply()
@@ -514,7 +529,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     private fun restartAtSource(source: Double,paused: Boolean){
         val selected=playback.selected;val all=playAll
-        start(selected,all,playWhenReady=!paused)
+        start(selected,all,playWhenReady=!paused,manual=false)
         val clip=queue.getOrNull(index)?:return
         if(continuousActive){
             val offset=((source-opened!!.lesson.continuous!!.sourceStart)*1000).toLong().coerceAtLeast(0)
@@ -547,8 +562,9 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         readingMode=mode;prefs.edit().putString("reading-mode",mode.name).apply()
         if(playback.running&&continuousActive!=canUseContinuous())restartAtSource(source,paused)
     }
-    fun start(selected: Int=playback.selected,all: Boolean=true,playWhenReady: Boolean=true,resetFailures: Boolean=true){
+    fun start(selected: Int=playback.selected,all: Boolean=true,playWhenReady: Boolean=true,resetFailures: Boolean=true,manual: Boolean=true){
         val data=opened?:return
+        if(manual&&playWhenReady){smartCues.onManualStart(selected,android.os.SystemClock.elapsedRealtime());cuesRevision++}
         if(resetFailures){cancelCourseSwitch();unavailableCourses.clear();unavailableNoticeShown=false}
         if(loopMode==PracticeLoop.ALL_COURSES&&playbackCourses.none {it.id==data.course.id})capturePlaybackCourses()
         stopPlayback();mediaTaskId++;playAll=all;taskStart=if(loopMode==PracticeLoop.LESSON&&all)0 else selected
@@ -622,6 +638,8 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val clip=queue.getOrNull(index)?:return
         val progress=((source-clip.sourceStart)/clip.duration).toFloat().coerceIn(0f,1f)
         if(playback.selected!=clip.group){
+            val prev=playback.selected
+            smartCues.onAutoAdvance(prev,clip.group,loopMode,drill,android.os.SystemClock.elapsedRealtime());cuesRevision++
             val cid=opened!!.course.id
             prefs.edit().putInt("position.$cid",clip.group).apply()
             if(cid==lastCourseId)lastCoursePosition=clip.group
@@ -630,7 +648,10 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     private fun finishContinuous(){
         sampleStudy()
-        if(loopMode==PracticeLoop.LESSON){mediaDiscontinuity++;index=0;begin()}
+        if(loopMode==PracticeLoop.LESSON){
+            smartCues.onAutoAdvance(playback.selected,0,loopMode,drill,android.os.SystemClock.elapsedRealtime());cuesRevision++
+            mediaDiscontinuity++;index=0;begin()
+        }
         else if(loopMode==PracticeLoop.ALL_COURSES){changeCourse(1,true)}
         else {index=queue.size;stop();playback=playback.copy(selected=queue.last().group,progress=1f,taskProgress=if(timeline.spansSentences)1f else null)}
     }
@@ -659,8 +680,16 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     private fun advance(){
         sampleStudy();val previous=index
+        val prevGroup=queue.getOrNull(previous)?.group
         val effectiveLoop=if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&loopMode==PracticeLoop.ALL_COURSES)PracticeLoop.LESSON else loopMode
-        index=nextClipIndex(queue,index,effectiveLoop);if(index<=previous)mediaDiscontinuity++;if(index<queue.size){begin();return}
+        index=nextClipIndex(queue,index,effectiveLoop);if(index<=previous)mediaDiscontinuity++
+        if(index<queue.size){
+            val nextGroup=queue[index].group
+            if(prevGroup!=null){
+                smartCues.onAutoAdvance(prevGroup,nextGroup,effectiveLoop,drill,android.os.SystemClock.elapsedRealtime());cuesRevision++
+            }
+            begin();return
+        }
         if(effectiveLoop==PracticeLoop.ALL_COURSES){changeCourse(1,true);return}
         stop();playback=playback.copy(progress=1f,taskProgress=if(!loop&&timeline.spansSentences)1f else null)
     }
