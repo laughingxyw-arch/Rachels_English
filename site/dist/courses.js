@@ -8,10 +8,10 @@ window.COURSES = [
     "added": "2026-12-30",
     "sourceSeconds": 32.619,
     "sourceStartSeconds": 18.25,
-    "noSource": true,
     "groupCount": 9,
     "drillSeconds": 240.901,
-    "cover": "covers/KOBE2009G2-scene.webp"
+    "cover": "covers/KOBE2009G2-scene.webp",
+    "sourceUrl": "https://www.youtube.com/watch?v=FBka7fv5PS4&t=18s"
   },
   {
     "id": "JOBS1997UX",
@@ -22,10 +22,10 @@ window.COURSES = [
     "added": "2026-12-30",
     "sourceSeconds": 39.5,
     "sourceStartSeconds": 113.8,
-    "noSource": true,
     "groupCount": 6,
     "drillSeconds": 275.18,
-    "cover": "covers/JOBS1997UX-scene.webp"
+    "cover": "covers/JOBS1997UX-scene.webp",
+    "sourceUrl": "https://www.youtube.com/watch?v=oeqPrUmVz-o&t=113s"
   },
   {
     "id": "OLSENWANDA",
@@ -36,10 +36,10 @@ window.COURSES = [
     "added": "2026-12-30",
     "sourceSeconds": 42.368,
     "sourceStartSeconds": 172.4,
-    "noSource": true,
     "groupCount": 9,
     "drillSeconds": 316.228,
-    "cover": "covers/OLSENWANDA-scene.webp"
+    "cover": "covers/OLSENWANDA-scene.webp",
+    "sourceUrl": "https://www.youtube.com/watch?v=Mgsu2lWjhWA&t=172s"
   },
   {
     "id": "SADIEELVN5",
@@ -50,10 +50,10 @@ window.COURSES = [
     "added": "2026-12-30",
     "sourceSeconds": 44.608,
     "sourceStartSeconds": 211.0,
-    "noSource": true,
     "groupCount": 9,
     "drillSeconds": 287.425,
-    "cover": "covers/SADIEELVN5-scene.webp"
+    "cover": "covers/SADIEELVN5-scene.webp",
+    "sourceUrl": "https://www.youtube.com/watch?v=qUK4TjFlnSE&t=211s"
   },
   {
     "id": "LEBRON2010",
@@ -64,10 +64,10 @@ window.COURSES = [
     "added": "2026-12-30",
     "sourceSeconds": 34.411,
     "sourceStartSeconds": 22.1,
-    "noSource": true,
     "groupCount": 8,
     "drillSeconds": 248.896,
-    "cover": "covers/LEBRON2010-scene.webp"
+    "cover": "covers/LEBRON2010-scene.webp",
+    "sourceUrl": "https://www.youtube.com/watch?v=YK5ttH4C2h8&t=22s"
   },
   {
     "id": "TIKRAMEN01",
