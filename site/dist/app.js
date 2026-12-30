@@ -51,6 +51,7 @@
   savedChunks=[updated,...savedChunks.filter(x=>!(x.courseId===cid&&x.sentenceId===sid))];
   try{localStorage.setItem('practice.savedChunks',JSON.stringify(savedChunks));}catch{}
   updateBookmarkUI(cid,sid);
+  window.dispatchEvent(new CustomEvent('practice:saved-changed'));
  }
 
  /* Smart Cues Tracker (exact parity with Android SmartCues.kt) */

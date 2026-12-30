@@ -2,6 +2,7 @@
 @view-transition{navigation:auto}
 ::view-transition-group(course-container){animation-duration:360ms;animation-timing-function:cubic-bezier(.18,.8,.22,1)}
 ::view-transition-group(course-cover),::view-transition-group(course-title){animation-duration:340ms;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-group(split-sidebar),::view-transition-old(split-sidebar),::view-transition-new(split-sidebar){animation:none}
 ::view-transition-old(root),::view-transition-new(root){animation:none}
 ::view-transition-old(course-container){animation:container-release 140ms ease-out both}
 ::view-transition-new(course-container){animation:container-arrive 240ms 50ms ease-out both}

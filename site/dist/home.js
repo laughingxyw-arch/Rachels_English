@@ -1,4 +1,18 @@
 'use strict';
+const splitQuery=matchMedia('(min-width: 840px) and (min-height: 500px) and (min-aspect-ratio: 1001/1000)');
+function maybeEnterSplitWorkbench(){
+ if(window.PracticeApp||!splitQuery.matches)return false;
+ const courses=window.COURSES||[];
+ if(!courses.length)return false;
+ let lastId='';
+ try{lastId=localStorage.getItem('practice.lastCourse')||'';}catch{}
+ const target=courses.find(c=>c.id===lastId)||courses[0];
+ location.replace(`lesson.html?id=${encodeURIComponent(target.id)}`);
+ return true;
+}
+if(maybeEnterSplitWorkbench()){/* Handed off directly to wide split-view workbench */}
+splitQuery.addEventListener('change',()=>{if(splitQuery.matches)maybeEnterSplitWorkbench();});
+
 const htmlEscape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function readSavedChunks(){
