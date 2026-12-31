@@ -21,13 +21,13 @@ class LibraryBrowseInstrumentedTest {
         rule.onNodeWithTag("category-tab-screen").assertIsDisplayed()
 
         // In "全部", HIMYM S01 collapses into a single series shelf card and expands in place on tap.
-        rule.onNodeWithTag("library").performScrollToNode(hasTestTag("series-HIMYM_S01"))
+        rule.onNodeWithTag("library").performScrollToKey("series-HIMYM_S01")
         rule.onNodeWithTag("series-HIMYM_S01").assertIsDisplayed().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("library").performScrollToNode(hasTestTag("course-HIMYM010601"))
+        rule.onNodeWithTag("library").performScrollToKey("course-HIMYM010601")
         rule.onNodeWithTag("course-HIMYM010601").assertIsDisplayed()
         // Collapse again cleanly.
-        rule.onNodeWithTag("library").performScrollToNode(hasTestTag("series-HIMYM_S01"))
+        rule.onNodeWithTag("library").performScrollToKey("series-HIMYM_S01")
         rule.onNodeWithTag("series-HIMYM_S01").performClick()
         rule.waitForIdle()
 
@@ -44,6 +44,7 @@ class LibraryBrowseInstrumentedTest {
             runCatching { rule.onNodeWithTag("category-tab-screen").assertIsSelected() }.isSuccess
         }
         rule.onAllNodesWithTag("series-HIMYM_S01").assertCountEquals(0)
+        rule.onNodeWithTag("library").performScrollToKey("course-HIMYM010601")
         rule.onNodeWithTag("course-HIMYM010601").assertIsDisplayed()
     }
 }

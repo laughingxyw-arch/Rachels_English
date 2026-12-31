@@ -19,7 +19,9 @@ class NativePracticeTest {
    val automatic=rule.mainClock.autoAdvance
    try {
     rule.mainClock.autoAdvance=true
-    rule.onNodeWithTag("library").performScrollToNode(hasTestTag("course-$id"))
+    if(runCatching {rule.onNodeWithTag("library").performScrollToKey("course-$id")}.isFailure) {
+     rule.onNodeWithTag("library").performScrollToNode(hasTestTag("course-$id"))
+    }
     rule.waitForIdle()
    } finally {rule.mainClock.autoAdvance=automatic}
   }
@@ -655,10 +657,8 @@ class NativePracticeTest {
   fun frame(){rule.mainClock.advanceTimeByFrame();rule.waitForIdle();Thread.sleep(10)}
   try {
    animationScale("1");rule.activityRule.scenario.recreate();rule.waitForIdle()
-   val libBeforeScroll=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    showCourse("4dXbgvm4_7g")
    rule.waitUntil(10000){rule.onAllNodesWithTag("cover-ready-4dXbgvm4_7g",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
-   val libAfterScroll=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    val target=rule.onNodeWithTag("course-4dXbgvm4_7g",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    showCourse("4dXbgvm4_7g")
    rule.onNodeWithTag("course-4dXbgvm4_7g").performClick()
@@ -688,10 +688,8 @@ class NativePracticeTest {
    }
    assertNotNull("A released back gesture must finish",landingHeight)
    val landed=landingHeight!!
-   val landedRect=rule.onNodeWithTag("course-4dXbgvm4_7g",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
-   val libAfterReturn=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
    screenshot("course-gesture-landed")
-   assertEquals("The final animation frame must land on the same height as the static card; target=$target landed=$landedRect libBefore=$libBeforeScroll libAfter=$libAfterScroll libReturn=$libAfterReturn tail=$samples",lastHeight,landed,1f)
+   assertEquals("The final animation frame must land on the same height as the static card; tail=$samples",lastHeight,landed,1f)
    assertEquals("The resting card must retain its original height",target.height,landed,1f)
    repeat(12){frame()}
    assertNull("The completed visual return must close the old lesson",model.opened)
