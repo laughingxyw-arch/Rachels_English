@@ -59,18 +59,18 @@
   if(hasSaved||hasExpr){
    const btns=[];
    if(hasSaved){
-    btns.push(`<a class="sidebar-pill${phraseSelected?' active':''}" href="lesson.html?id=__phrasebook__"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg><span>${hasExpr?`收藏 · ${savedCount}`:`直觉句库 · ${savedCount} 句`}</span></a>`);
+    btns.push(`<a class="sidebar-hub-item${phraseSelected?' active':''}" href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">${hasExpr?'收藏':'直觉句库'}</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${savedCount} 句</span></a>`);
    }
    if(hasExpr){
-    btns.push(`<a class="sidebar-pill${exprSelected?' active':''}" href="expressions.html"><span class="sidebar-dot" aria-hidden="true"></span><span>表达本 · ${exprCount}</span></a>`);
+    btns.push(`<a class="sidebar-hub-item${exprSelected?' active':''}" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${exprCount} 个</span></a>`);
    }
-   shortcutsHtml=`<div class="sidebar-shortcuts">${btns.join('')}</div>`;
+   shortcutsHtml=`<div class="sidebar-hub${btns.length===1?' single':''}">${btns.join('<span class="hub-divider" aria-hidden="true"></span>')}</div>`;
   }
 
   if(!pagerHandle){
    const tabsHtml=LB.CATEGORIES.map((cat,i)=>`<button class="cat-tab" type="button" role="tab" data-cat="${cat.id}" aria-selected="${i===0}">${esc(cat.label)}</button>`).join('')+'<span class="cat-indicator" aria-hidden="true"></span>';
    const panesHtml=LB.CATEGORIES.map(cat=>`<div class="cat-pane sidebar-pane" data-sidebar-pane="${cat.id}" role="tabpanel" aria-label="${esc(cat.label)}"></div>`).join('');
-   aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-top-row"><span class="library-overline">RACHEL’S ENGLISH</span><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div class="sidebar-title-row"><h2>原声练习</h2><span class="sidebar-count">${courses.length} 门课程</span></div><div id="sidebar-shortcuts-slot">${shortcutsHtml}</div><div class="cat-tabs sidebar-cat-tabs" role="tablist" aria-label="课程分类">${tabsHtml}</div></div><div class="cat-pager sidebar-pager">${panesHtml}</div>`;
+   aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-title-row"><h2>原声练习</h2><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div id="sidebar-shortcuts-slot">${shortcutsHtml}</div><div class="cat-tabs sidebar-cat-tabs" role="tablist" aria-label="课程分类">${tabsHtml}</div></div><div class="cat-pager sidebar-pager">${panesHtml}</div>`;
    renderSidebarPanes();
    pagerHandle=LB.mountPager({
     tabBarEl:aside.querySelector('.sidebar-cat-tabs'),

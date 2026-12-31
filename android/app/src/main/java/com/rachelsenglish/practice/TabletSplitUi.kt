@@ -308,43 +308,49 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 .fillMaxSize()
                 .graphicsLayer { translationY = 72.dp.toPx() * refreshState.distanceFraction }
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "RACHEL’S ENGLISH",
-                        fontSize = 10.sp,
-                        letterSpacing = 1.8.sp,
-                        color = palette.muted,
-                        modifier = Modifier.weight(1f)
-                    )
-                    val todayLabel = when {
-                        todayMs > 0L -> "今日 ${studyDuration(todayMs)}"
-                        overview.pendingTodayAudioMs > 0L -> "今日 ${overview.pendingTodayAudioMs / 1000} 秒"
-                        else -> ""
-                    }
-                    if (todayLabel.isNotEmpty()) {
-                        Text(
-                            todayLabel,
-                            fontSize = 11.sp,
-                            color = if (todayMs > 0L) palette.accent else palette.muted,
-                            modifier = Modifier.testTag("home-today-status")
-                        )
-                    }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
+                val todayLabel = when {
+                    todayMs > 0L -> "今日 ${studyDuration(todayMs)}"
+                    overview.pendingTodayAudioMs > 0L -> "今日 ${overview.pendingTodayAudioMs / 1000} 秒"
+                    else -> ""
                 }
+                val statusLabel = todayLabel.ifEmpty { "学习记录" }
+                val statusColor = if (recordsVisible || todayMs > 0L) palette.accent else palette.muted
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("原声练习", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = palette.ink)
-                        Text("${courses.size} 门课程", fontSize = 11.sp, color = palette.muted)
-                    }
-                    Box(
+                    Text(
+                        "原声练习",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(
                         Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(10.dp))
                             .background(if (recordsVisible) palette.selected else Color.Transparent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onToggleRecords
+                            )
+                            .semantics(mergeDescendants = true) { contentDescription = "学习记录" }
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        GlyphButton("学习记录", "history", onToggleRecords, edge = Alignment.Center)
+                        Text(
+                            statusLabel,
+                            fontSize = 11.sp,
+                            fontWeight = if (recordsVisible || todayMs > 0L) FontWeight.Medium else FontWeight.Normal,
+                            color = statusColor,
+                            modifier = if (todayLabel.isNotEmpty()) Modifier.testTag("home-today-status") else Modifier
+                        )
+                        Text("›", fontSize = 14.sp, color = statusColor.copy(alpha = 0.65f))
                     }
                 }
                 val hasSaved = model.savedChunks.isNotEmpty()
@@ -353,17 +359,19 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(top = 8.dp)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.surface),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (hasSaved) {
                             val phrasebookSelected = !recordsVisible && !expressionsVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
                             Row(
                                 Modifier
                                     .weight(1f)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (phrasebookSelected) palette.selected else palette.surface)
+                                    .fillMaxHeight()
+                                    .background(if (phrasebookSelected) palette.selected else Color.Transparent)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -371,13 +379,19 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                         onClick = onOpenPhrasebook
                                     )
                                     .testTag("quick-phrasebook")
-                                    .padding(horizontal = 10.dp),
+                                    .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = if (hasExpressions) Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(4.dp)
                             ) {
-                                BookmarkIcon(true)
                                 Text(
-                                    if (hasExpressions) "收藏 · ${model.savedChunks.size}" else "直觉句库 · ${model.savedChunks.size} 句",
+                                    if (hasExpressions) "收藏" else "直觉句库",
+                                    fontSize = 11.sp,
+                                    color = if (phrasebookSelected) palette.accent else palette.muted,
+                                    maxLines = 1
+                                )
+                                Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f))
+                                Text(
+                                    "${model.savedChunks.size} 句",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (phrasebookSelected) palette.accent else palette.ink,
@@ -386,14 +400,15 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                 )
                             }
                         }
+                        if (hasSaved && hasExpressions) {
+                            Box(Modifier.width(1.dp).height(14.dp).background(palette.track))
+                        }
                         if (hasExpressions) {
-                            val swatch = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
                             Row(
                                 Modifier
                                     .weight(1f)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (expressionsVisible) palette.selected else palette.surface)
+                                    .fillMaxHeight()
+                                    .background(if (expressionsVisible) palette.selected else Color.Transparent)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -401,18 +416,19 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                         onClick = onToggleExpressions
                                     )
                                     .testTag("quick-expressions")
-                                    .padding(horizontal = 10.dp),
+                                    .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = if (hasSaved) Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(4.dp)
                             ) {
-                                Box(
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(swatch)
-                                )
                                 Text(
-                                    "表达本 · $expressionCount",
+                                    "表达本",
+                                    fontSize = 11.sp,
+                                    color = if (expressionsVisible) palette.accent else palette.muted,
+                                    maxLines = 1
+                                )
+                                Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f))
+                                Text(
+                                    "$expressionCount 个",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (expressionsVisible) palette.accent else palette.ink,
@@ -432,7 +448,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         }
                     },
                     compact = true,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
             val expandedSet = remember(expandedSeries) { expandedSeries.toSet() }

@@ -386,52 +386,73 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
     Column(Modifier.fillMaxSize().graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=sidePad).padding(top=10.dp)) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("RACHEL’S ENGLISH",fontSize=10.sp,letterSpacing=2.sp,color=Muted,modifier=Modifier.weight(1f))
-                val todayLabel=when {
-                    todayMs>0L->"今日 ${studyDuration(todayMs)}"
-                    overview.pendingTodayAudioMs>0L->"今日 ${overview.pendingTodayAudioMs/1000} 秒"
-                    else->""
-                }
-                if(todayLabel.isNotEmpty())Text(todayLabel,fontSize=11.sp,color=if(todayMs>0L)Accent else Muted,modifier=Modifier.testTag("home-today-status"))
+            val todayLabel=when {
+                todayMs>0L->"今日 ${studyDuration(todayMs)}"
+                overview.pendingTodayAudioMs>0L->"今日 ${overview.pendingTodayAudioMs/1000} 秒"
+                else->""
             }
-            Row(Modifier.fillMaxWidth().padding(top=2.dp),verticalAlignment=Alignment.CenterVertically) {
-                Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-                Text("${model.courses.size} 门课程",fontSize=12.sp,color=Muted,modifier=Modifier.padding(end=4.dp))
-                GlyphButton("学习记录","history",records,edge=Alignment.CenterEnd)
+            val statusLabel=todayLabel.ifEmpty {"学习记录"}
+            val statusColor=if(todayMs>0L)Accent else Muted
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,color=Ink,modifier=Modifier.weight(1f))
+                Row(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(10.dp))
+                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=records)
+                    .semantics(mergeDescendants=true){contentDescription="学习记录"}
+                    .padding(start=10.dp,end=2.dp),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(statusLabel,fontSize=12.sp,fontWeight=if(todayMs>0L)FontWeight.Medium else FontWeight.Normal,color=statusColor,
+                        modifier=if(todayLabel.isNotEmpty())Modifier.testTag("home-today-status") else Modifier)
+                    Text("›",fontSize=15.sp,color=statusColor.copy(alpha=.65f))
+                }
             }
             if(continueCourse!=null) {
                 val hasSaved=model.savedChunks.isNotEmpty()
                 val hasExpressions=expressionCount>0
-                Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    val isResuming=model.lastCourseId==continueCourse.id
-                    val accent=Accent
-                    Row(Modifier.weight(if(hasSaved&&hasExpressions)1.3f else 1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+                val isResuming=model.lastCourseId==continueCourse.id
+                val accent=Accent
+                val track=LocalPracticePalette.current.track
+                Column(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=8.dp).clip(RoundedCornerShape(18.dp)).background(Surface)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min=58.dp)
                         .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
-                        .testTag("quick-continue").padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        .testTag("quick-continue").padding(horizontal=16.dp,vertical=10.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
-                            Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(continueCourse.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                            Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,fontWeight=FontWeight.Medium,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(continueCourse.title,fontSize=15.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
                         }
                         Box(Modifier.size(14.dp).drawWithCache {
                             val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
                             onDrawBehind {drawPath(path,accent)}
                         })
                     }
-                    if(hasSaved) {
-                        Column(Modifier.weight(if(hasExpressions).72f else .78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
-                            .testTag("quick-phrasebook").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
-                            Text("收藏",fontSize=11.sp,color=accent,maxLines=1)
-                            Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                        }
-                    }
-                    if(hasExpressions) {
-                        Column(Modifier.weight(if(hasSaved).78f else .85f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
-                            .testTag("quick-expressions").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
-                            Text("表达本",fontSize=11.sp,color=accent,maxLines=1)
-                            Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                    if(hasSaved||hasExpressions) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(track))
+                        Row(Modifier.fillMaxWidth().height(42.dp),verticalAlignment=Alignment.CenterVertically) {
+                            if(hasSaved) {
+                                Row(Modifier.weight(1f).fillMaxHeight()
+                                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
+                                    .testTag("quick-phrasebook").padding(horizontal=16.dp),
+                                    verticalAlignment=Alignment.CenterVertically,
+                                    horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                    Text("收藏",fontSize=12.sp,color=Muted,maxLines=1)
+                                    Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
+                                    Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
+                            if(hasSaved&&hasExpressions) {
+                                Box(Modifier.width(1.dp).height(14.dp).background(track))
+                            }
+                            if(hasExpressions) {
+                                Row(Modifier.weight(1f).fillMaxHeight()
+                                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
+                                    .testTag("quick-expressions").padding(horizontal=16.dp),
+                                    verticalAlignment=Alignment.CenterVertically,
+                                    horizontalArrangement=if(hasSaved)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                    Text("表达本",fontSize=12.sp,color=Muted,maxLines=1)
+                                    Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
+                                    Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
                         }
                     }
                 }
@@ -442,7 +463,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     if(reduced)pagerState.scrollToPage(idx)
                     else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
                 }},
-                modifier=Modifier.padding(top=2.dp)
+                modifier=Modifier.padding(top=6.dp)
             )
         }
         val expandedSet=remember(expandedSeries){expandedSeries.toSet()}

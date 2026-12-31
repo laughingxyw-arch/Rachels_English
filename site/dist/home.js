@@ -28,9 +28,9 @@ let pagerHandle=null;
 const expandedSeries=LB?LB.readExpandedSeries():new Set();
 
 function renderQuickRow(){
- const row=document.querySelector('#quick-row');
+ const hub=document.querySelector('#quick-row');
  const courses=window.COURSES||[];
- if(!courses.length){row.hidden=true;return;}
+ if(!courses.length){hub.hidden=true;return;}
  let lastId='';
  try{lastId=localStorage.getItem('practice.lastCourse')||'';}catch{}
  const continueCourse=courses.find(c=>c.id===lastId)||courses[0];
@@ -38,16 +38,16 @@ function renderQuickRow(){
  try{continuePos=Math.max(0,Number(localStorage.getItem('position.'+continueCourse.id))||0);}catch{}
  const isResuming=lastId===continueCourse.id;
  const saved=readSavedChunks();
- const parts=[];
- parts.push(`<a class="quick-card continue" href="lesson.html?id=${encodeURIComponent(continueCourse.id)}&autoplay=1"><span class="quick-meta"><span class="quick-eyebrow">${isResuming?`继续 · 第 ${continuePos+1} 句`:'开始今日练习'}</span><span class="quick-title">${htmlEscape(continueCourse.title)}</span></span><svg class="quick-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></svg></a>`);
+ const tools=[];
  if(saved.length){
-  parts.push(`<a class="quick-card tint" href="lesson.html?id=__phrasebook__"><span class="quick-eyebrow">收藏</span><span class="quick-title">${saved.length} 句</span></a>`);
+  tools.push(`<a class="hub-tool" href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">收藏</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${saved.length} 句</span></a>`);
  }
  if(expressionTotal>0){
-  parts.push(`<a class="quick-card tint" href="expressions.html"><span class="quick-eyebrow"><span class="quick-dot" aria-hidden="true"></span>表达本</span><span class="quick-title">${expressionTotal} 个</span></a>`);
+  tools.push(`<a class="hub-tool" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${expressionTotal} 个</span></a>`);
  }
- row.innerHTML=parts.join('');
- row.hidden=false;
+ const toolsHtml=tools.length?`<div class="hub-tools${tools.length===1?' single':''}">${tools.join('<span class="hub-divider" aria-hidden="true"></span>')}</div>`:'';
+ hub.innerHTML=`<a class="hub-continue" href="lesson.html?id=${encodeURIComponent(continueCourse.id)}&autoplay=1"><span class="quick-meta"><span class="quick-eyebrow">${isResuming?`继续 · 第 ${continuePos+1} 句`:'开始今日练习'}</span><span class="quick-title">${htmlEscape(continueCourse.title)}</span></span><svg class="quick-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></svg></a>${toolsHtml}`;
+ hub.hidden=false;
 }
 
 function courseCardHtml(c,inSeries,unseen){
@@ -74,7 +74,6 @@ function renderPaneContent(paneEl,courses,catId,seenSet){
 function renderCourses(){
  if(window.PracticeApp){try{window.COURSES=JSON.parse(PracticeApp.getCourses());}catch{}}
  const courses=window.COURSES||[];
- document.querySelector('#course-count').textContent=`${courses.length} 门课程`;
  const tabBar=document.querySelector('#category-tabs');
  const pager=document.querySelector('#course-pager');
  const seenSet=LB.readSeenSet();
