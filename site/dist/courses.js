@@ -1,5 +1,19 @@
 window.COURSES = [
   {
+    "id": "MKBHDOP16",
+    "title": "MKBHD · 一加 16 评测结语",
+    "label": "科技评测 · 原声短课",
+    "videoTitle": "OnePlus 16 Review But I Respect Your Time · Marques Brownlee",
+    "excerpt": "I love that the performance is staying snappy, and actually improving over time.",
+    "added": "2026-12-30",
+    "sourceSeconds": 33.75,
+    "sourceStartSeconds": 393.36,
+    "sourceUrl": "https://www.youtube.com/watch?v=UuPoIBXOttw&t=393s",
+    "groupCount": 7,
+    "drillSeconds": 266.67,
+    "cover": "covers/MKBHDOP16-scene.webp"
+  },
+  {
     "id": "KOBE2009G2",
     "title": "科比 · 事还没完",
     "label": "NBA 访谈 · 经典名场面",
