@@ -46,7 +46,7 @@ class CourseRepository(private val context: Context) {
                         if(g>=0&&t.isNotEmpty()&&p.isNotEmpty()&&z.isNotEmpty()) CourseExpression(g,t,p,z) else null
                     }
                 }?:emptyList()
-                Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),sourceUrl,exprs) }
+                Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),sourceUrl,exprs,c.optString("category"),c.optString("series"),c.optString("seriesTitle")) }
             require(courses.map { it.id }.distinct().size==courses.size)
             courses.forEach { require(it.id.matches(Regex("[A-Za-z0-9_-]{3,32}"))&&it.version.matches(Regex("[a-f0-9]{16}"))&&it.sha256.matches(Regex("[a-f0-9]{64}"))&&safePath(it.bundle)&&safePath(it.cover)) }
             return courses

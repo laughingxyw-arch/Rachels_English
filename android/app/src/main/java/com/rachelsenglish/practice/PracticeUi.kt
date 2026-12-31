@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -95,6 +97,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val recordsBackdrop=rememberBackdropSource()
     val detailBackdrop=rememberBackdropSource()
     val libraryState=rememberLazyGridState()
+    var libraryTab by rememberSaveable {mutableIntStateOf(0)}
+    var expandedSeries by rememberSaveable {mutableStateOf(emptyList<String>())}
     var utilityPage by rememberSaveable {mutableStateOf<String?>(null)}
     val recordsProgress=remember {Animatable(if(utilityPage!=null)1f else 0f)}
     var recordsSeeking by remember {mutableStateOf(false)}
@@ -223,7 +227,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         val shared=this
                         transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                             transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                            if(open==null)Library(model,shared,this,libraryState,{utilityPage="records"},{utilityPage="expressions"})
+                            if(open==null)Library(model,shared,this,libraryState,libraryTab,{libraryTab=it},expandedSeries,{sid->expandedSeries=if(sid in expandedSeries)expandedSeries-sid else expandedSeries+sid},{utilityPage="records"},{utilityPage="expressions"})
                             else LessonScreen(model,open,shared,this)
                         }
                     }
@@ -281,11 +285,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     return Modifier.sharedElement(rememberSharedContentState("title-${c.id}"),visibility,
         boundsTransform={_,_->if(reduced)snap() else tween(360,easing=LinearEasing)}).skipToLookaheadSize()
 }
-@Composable internal fun CourseTitle(c: Course,modifier: Modifier) {
+@Composable internal fun CourseTitle(c: Course,modifier: Modifier,tagged: Boolean=true,unseen: Boolean=false) {
     var lines by remember(c.id){mutableIntStateOf(0)}
-    Text(c.title,fontSize=17.sp,lineHeight=23.sp,fontWeight=FontWeight.Medium,
-        modifier=modifier.testTag("course-title-${c.id}").semantics {this[CourseTitleLineCountKey]=lines},
-        onTextLayout={if(lines!=it.lineCount)lines=it.lineCount})
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text(c.title,fontSize=17.sp,lineHeight=23.sp,fontWeight=FontWeight.Medium,
+            modifier=modifier.weight(1f,fill=false).then(if(tagged)Modifier.testTag("course-title-${c.id}").semantics {this[CourseTitleLineCountKey]=lines} else Modifier),
+            onTextLayout={if(lines!=it.lineCount)lines=it.lineCount})
+        if(unseen)UnseenDot()
+    }
 }
 @Composable private fun coverBadge(visibility: AnimatedVisibilityScope,library: Boolean): State<Float> {
     val reduced=LocalReduced.current
@@ -293,20 +300,31 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         if((it==EnterExitState.Visible)==library)1f else 0f
     }
 }
-@Composable internal fun Cover(c: Course,repo: CourseRepository,modifier: Modifier,badge: State<Float>) {
+@Composable internal fun Cover(c: Course,repo: CourseRepository,modifier: Modifier,badge: State<Float>,tagged: Boolean=true) {
     val bitmap by produceState<android.graphics.Bitmap?>(repo.cachedCover(c),c.id,c.version){
         // Decoding remains on IO; snapshot notifications return through the UI dispatcher.
         value=withContext(Dispatchers.Main.immediate){repo.cover(c)}
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Tint)) {
-        bitmap?.let {Image(it.asImageBitmap(),null,Modifier.fillMaxSize().testTag("cover-ready-${c.id}"),contentScale=ContentScale.Crop)}
+        bitmap?.let {Image(it.asImageBitmap(),null,Modifier.fillMaxSize().then(if(tagged)Modifier.testTag("cover-ready-${c.id}") else Modifier),contentScale=ContentScale.Crop)}
         Text("${c.seconds}s",fontSize=10.sp,color=Color.White,
             modifier=Modifier.align(Alignment.BottomEnd).padding(5.dp).graphicsLayer {alpha=badge.value}
-                .testTag("cover-duration-${c.id}").clearAndSetSemantics {this[CoverBadgeOpacityKey]=badge.value}
+                .then(if(tagged)Modifier.testTag("cover-duration-${c.id}").clearAndSetSemantics {this[CoverBadgeOpacityKey]=badge.value} else Modifier)
                 .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha=.55f)).padding(5.dp,2.dp))
     }
 }
-@Composable private fun Library(model: PracticeModel,shared: SharedTransitionScope,visibility: AnimatedVisibilityScope,list: LazyGridState,records: ()->Unit,expressions: ()->Unit) {
+@Composable private fun Library(
+    model: PracticeModel,
+    shared: SharedTransitionScope,
+    visibility: AnimatedVisibilityScope,
+    list: LazyGridState,
+    initialTab: Int,
+    onTabChange: (Int)->Unit,
+    expandedSeries: List<String>,
+    onToggleSeries: (String)->Unit,
+    records: ()->Unit,
+    expressions: ()->Unit
+) {
     val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
     val courses=model.courses
     val expressionCount=remember(courses){totalExpressionCount(courses)}
@@ -317,6 +335,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
     val continueCourse=remember(model.courses,model.lastCourseId){model.courses.firstOrNull {it.id==model.lastCourseId}?:model.courses.firstOrNull()}
     val continuePos=continueCourse?.let {model.savedPosition(it.id)}?:0
+    val pagerState=rememberPagerState(initialPage=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)){LibraryCategory.entries.size}
+    val gridStates=remember(list){List(LibraryCategory.entries.size){idx->if(idx==0)list else LazyGridState()}}
+    LaunchedEffect(pagerState){snapshotFlow {pagerState.settledPage}.collect {onTabChange(it)}}
     val refreshState=remember {RefreshMotion()}
     val scope=rememberCoroutineScope()
     val reduced=LocalReduced.current
@@ -363,83 +384,142 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     }}
     Box(Modifier.fillMaxSize().nestedScroll(connection)
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
-    LazyVerticalGrid(GridCells.Adaptive(360.dp),state=list,contentPadding=PaddingValues(sidePad,20.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
-        horizontalArrangement=Arrangement.spacedBy(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}.testTag("library")) {
-        item(span={GridItemSpan(maxLineSpan)}) {
-            Column {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Text("RACHEL’S ENGLISH",fontSize=10.sp,letterSpacing=2.sp,color=Muted,modifier=Modifier.weight(1f))
-                    val todayLabel=when {
-                        todayMs>0L->"今日 ${studyDuration(todayMs)}"
-                        overview.pendingTodayAudioMs>0L->"今日 ${overview.pendingTodayAudioMs/1000} 秒"
-                        else->""
+    Column(Modifier.fillMaxSize().graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=sidePad).padding(top=20.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("RACHEL’S ENGLISH",fontSize=10.sp,letterSpacing=2.sp,color=Muted,modifier=Modifier.weight(1f))
+                val todayLabel=when {
+                    todayMs>0L->"今日 ${studyDuration(todayMs)}"
+                    overview.pendingTodayAudioMs>0L->"今日 ${overview.pendingTodayAudioMs/1000} 秒"
+                    else->""
+                }
+                if(todayLabel.isNotEmpty())Text(todayLabel,fontSize=11.sp,color=if(todayMs>0L)Accent else Muted,modifier=Modifier.testTag("home-today-status"))
+            }
+            Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
+                Text("${model.courses.size} 门课程",fontSize=12.sp,color=Muted,modifier=Modifier.padding(end=4.dp))
+                GlyphButton("学习记录","history",records,edge=Alignment.CenterEnd)
+            }
+            if(continueCourse!=null) {
+                val hasSaved=model.savedChunks.isNotEmpty()
+                val hasExpressions=expressionCount>0
+                Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    val isResuming=model.lastCourseId==continueCourse.id
+                    val accent=Accent
+                    Row(Modifier.weight(if(hasSaved&&hasExpressions)1.3f else 1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+                        .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
+                        .testTag("quick-continue").padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                            Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(continueCourse.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                        }
+                        Box(Modifier.size(14.dp).drawWithCache {
+                            val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
+                            onDrawBehind {drawPath(path,accent)}
+                        })
                     }
-                    if(todayLabel.isNotEmpty())Text(todayLabel,fontSize=11.sp,color=if(todayMs>0L)Accent else Muted,modifier=Modifier.testTag("home-today-status"))
-                }
-                Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
-                    Text("${model.courses.size} 门课程",fontSize=12.sp,color=Muted,modifier=Modifier.padding(end=4.dp))
-                    GlyphButton("学习记录","history",records,edge=Alignment.CenterEnd)
-                }
-                if(continueCourse!=null) {
-                    val hasSaved=model.savedChunks.isNotEmpty()
-                    val hasExpressions=expressionCount>0
-                    Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                        val isResuming=model.lastCourseId==continueCourse.id
-                        val accent=Accent
-                        Row(Modifier.weight(if(hasSaved&&hasExpressions)1.3f else 1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
-                            .testTag("quick-continue").padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
-                                Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text(continueCourse.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                            }
-                            Box(Modifier.size(14.dp).drawWithCache {
-                                val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
-                                onDrawBehind {drawPath(path,accent)}
-                            })
+                    if(hasSaved) {
+                        Column(Modifier.weight(if(hasExpressions).72f else .78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
+                            .testTag("quick-phrasebook").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
+                            Text("收藏",fontSize=11.sp,color=accent,maxLines=1)
+                            Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
                         }
-                        if(hasSaved) {
-                            Column(Modifier.weight(if(hasExpressions).72f else .78f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
-                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
-                                .testTag("quick-phrasebook").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
-                                Text("收藏",fontSize=11.sp,color=accent,maxLines=1)
-                                Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                            }
-                        }
-                        if(hasExpressions) {
-                            Column(Modifier.weight(if(hasSaved).78f else .85f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
-                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
-                                .testTag("quick-expressions").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
-                                Text("表达本",fontSize=11.sp,color=accent,maxLines=1)
-                                Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                            }
+                    }
+                    if(hasExpressions) {
+                        Column(Modifier.weight(if(hasSaved).78f else .85f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Tint)
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
+                            .testTag("quick-expressions").padding(horizontal=12.dp),verticalArrangement=Arrangement.Center) {
+                            Text("表达本",fontSize=11.sp,color=accent,maxLines=1)
+                            Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
                         }
                     }
                 }
             }
+            LibraryCategoryTabs(
+                pagerState=pagerState,
+                onSelect={idx->scope.launch {
+                    if(reduced)pagerState.scrollToPage(idx)
+                    else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
+                }},
+                modifier=Modifier.padding(top=6.dp)
+            )
         }
-        items(courses,key={it.id}) {course ->
-            val interaction=remember {MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
-            val scale by animateFloatAsState(if(pressed).978f else 1f,if(LocalReduced.current)snap() else spring(1f,900f),label="card-pressure")
-            val practicedMs=overview.byCourse[course.id]?:0L
-            Row(with(shared){containerModifier(course,visibility)}.graphicsLayer {scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(18.dp)).background(if(activeCourse==course.id)Tint else Surface)
-                .then(with(shared){Modifier.skipToLookaheadSize()})
-                .clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={model.open(course)})
-                .testTag("course-${course.id}").semantics {stateDescription=if(activeCourse==course.id)"当前播放 · ${course.seconds} 秒 · ${course.count} 句" else "${course.seconds} 秒 · ${course.count} 句"}.fillMaxWidth().heightIn(min=90.dp).padding(10.dp),
-                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                Box {
-                    Cover(course,model.repository,with(shared){coverModifier(course,visibility)}.size(112.dp,70.dp),coverBadge(visibility,true))
-                    if(model.loadingId==course.id)CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp),color=Color.White,strokeWidth=2.dp)
+        val expandedSet=remember(expandedSeries){expandedSeries.toSet()}
+        val accentRail=Accent.copy(alpha=.30f)
+        HorizontalPager(
+            state=pagerState,
+            beyondViewportPageCount=1,
+            modifier=Modifier.weight(1f).fillMaxWidth().testTag("library-pager")
+        ) {pageIndex->
+            val cat=LibraryCategory.entries[pageIndex]
+            val isCurrentPage=pagerState.currentPage==pageIndex
+            val entries=remember(courses,cat,expandedSet,model.lastCourseId,model.seenCourseIds,overview){
+                buildLibraryEntries(courses,cat,expandedSet,model.lastCourseId){c->model.isCourseUnseen(c.id,overview.byCourse[c.id]?:0L)}
+            }
+            LazyVerticalGrid(
+                GridCells.Adaptive(360.dp),
+                state=gridStates[pageIndex],
+                contentPadding=PaddingValues(sidePad,12.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
+                horizontalArrangement=Arrangement.spacedBy(20.dp),
+                verticalArrangement=Arrangement.spacedBy(8.dp),
+                modifier=Modifier.fillMaxSize().then(if(isCurrentPage)Modifier.testTag("library") else Modifier.testTag("library-page-${cat.id}"))
+            ) {
+                items(entries,key={it.stableKey}) {entry->
+                    when(entry) {
+                        is LibraryEntry.SeriesShelf -> {
+                            val interaction=remember {MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
+                            val scale by animateFloatAsState(if(pressed).978f else 1f,if(LocalReduced.current)snap() else spring(1f,900f),label="series-pressure")
+                            Row(Modifier.graphicsLayer {scaleX=scale;scaleY=scale}.clip(RoundedCornerShape(18.dp)).background(Surface)
+                                .clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={onToggleSeries(entry.id)})
+                                .then(if(isCurrentPage)Modifier.testTag("series-${entry.id}") else Modifier)
+                                .semantics {stateDescription=if(entry.expanded)"已展开 · ${entry.courses.size} 节" else "已折叠 · ${entry.courses.size} 节"}
+                                .fillMaxWidth().heightIn(min=90.dp).padding(10.dp),
+                                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                                SeriesStackedCover(entry.leadCourse,entry.courses.size,model.repository,112.dp,70.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                        Text(entry.title,fontSize=17.sp,lineHeight=23.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        if(entry.unseenCount>0)UnseenDot()
+                                    }
+                                    Text(seriesShortSubtitle(entry.leadCourse),fontSize=12.sp,lineHeight=18.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=4.dp))
+                                }
+                                SeriesChevron(entry.expanded,Muted,Modifier.padding(end=6.dp))
+                            }
+                        }
+                        is LibraryEntry.CourseItem -> {
+                            val course=entry.course
+                            val interaction=remember {MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
+                            val scale by animateFloatAsState(if(pressed).978f else 1f,if(LocalReduced.current)snap() else spring(1f,900f),label="card-pressure")
+                            val practicedMs=overview.byCourse[course.id]?:0L
+                            val cardShape=if(entry.inSeries)RoundedCornerShape(topStart=10.dp,bottomStart=10.dp,topEnd=18.dp,bottomEnd=18.dp) else RoundedCornerShape(18.dp)
+                            val baseMod=if(isCurrentPage)with(shared){containerModifier(course,visibility)} else Modifier
+                            val railMod=if(entry.inSeries)Modifier.padding(start=10.dp).drawBehind {
+                                drawRect(accentRail,topLeft=Offset.Zero,size=Size(2.dp.toPx(),size.height))
+                            } else Modifier
+                            Row(railMod.then(baseMod).graphicsLayer {scaleX=scale;scaleY=scale}.clip(cardShape).background(if(activeCourse==course.id)Tint else Surface)
+                                .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
+                                .clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={model.open(course)})
+                                .then(if(isCurrentPage)Modifier.testTag("course-${course.id}") else Modifier)
+                                .semantics {stateDescription=if(activeCourse==course.id)"当前播放 · ${course.seconds} 秒 · ${course.count} 句" else "${course.seconds} 秒 · ${course.count} 句"}
+                                .fillMaxWidth().heightIn(min=90.dp).padding(10.dp),
+                                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                                Box {
+                                    Cover(course,model.repository,(if(isCurrentPage)with(shared){coverModifier(course,visibility)} else Modifier).size(112.dp,70.dp),coverBadge(visibility,true),tagged=isCurrentPage)
+                                    if(model.loadingId==course.id)CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp),color=Color.White,strokeWidth=2.dp)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    CourseTitle(course,if(isCurrentPage)with(shared){titleModifier(course,visibility)} else Modifier,tagged=isCurrentPage,unseen=entry.unseen)
+                                    val meta=if(practicedMs>=60_000L)"${course.label} · ${course.count} 句 · 已练 ${studyDuration(practicedMs)}" else "${course.label} · ${course.count} 句"
+                                    Text(meta,fontSize=12.sp,lineHeight=18.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=4.dp))
+                                }
+                            }
+                        }
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    CourseTitle(course,with(shared){titleModifier(course,visibility)})
-                    val meta=if(practicedMs>=60_000L)"${course.label} · ${course.count} 句 · 已练 ${studyDuration(practicedMs)}" else "${course.label} · ${course.count} 句"
-                    Text(meta,fontSize=12.sp,lineHeight=18.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=4.dp))
-                }
+                if(entries.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("该分类暂无课程。",color=Muted)}
             }
         }
-        if(courses.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("没有找到这门课程。",color=Muted)}
     }
     RefreshIndicator(refreshState,refreshing,refreshComplete,Modifier.align(Alignment.TopCenter))
     }

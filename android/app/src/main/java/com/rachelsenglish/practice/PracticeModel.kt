@@ -79,6 +79,15 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     val reflex: Boolean get()=readingMode==ReadingMode.REFLEX
     var lastCourseId by mutableStateOf(prefs.getString("last-course",null));private set
     var lastCoursePosition by mutableIntStateOf(lastCourseId?.let {prefs.getInt("position.$it",0)}?:0);private set
+    var seenCourseIds by mutableStateOf((prefs.getStringSet("seen-courses",emptySet())?:emptySet()).toSet());private set
+    fun isCourseUnseen(courseId: String,practicedMs: Long): Boolean =
+        courseId!=PHRASEBOOK_COURSE_ID&&courseId!=lastCourseId&&practicedMs<=0L&&courseId !in seenCourseIds&&savedPosition(courseId)<=0
+    private fun markCourseSeen(courseId: String) {
+        if(courseId==PHRASEBOOK_COURSE_ID||courseId in seenCourseIds)return
+        val updated=seenCourseIds+courseId
+        seenCourseIds=updated
+        prefs.edit().putStringSet("seen-courses",updated).apply()
+    }
     private var allSavedChunks: List<SavedChunk> = emptyList()
     var savedChunks by mutableStateOf<List<SavedChunk>>(emptyList());private set
     var savedKeySet by mutableStateOf<Set<Pair<String,Int>>>(emptySet());private set
@@ -345,6 +354,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         try {val result=courseOpener(course);if(token!=openToken)return@launch
             stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
             lastCourseId=course.id;prefs.edit().putString("last-course",course.id).apply()
+            markCourseSeen(course.id)
             val restoredPos=prefs.getInt("position.${course.id}",0).coerceIn(result.lesson.groups.indices)
             lastCoursePosition=restoredPos
             smartCues.reset(restoredPos);cuesRevision++

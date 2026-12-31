@@ -11,7 +11,10 @@
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=8092",
     "groupCount": 23,
     "drillSeconds": 435.367,
-    "cover": "covers/HIMYM010701-scene.webp"
+    "cover": "covers/HIMYM010701-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010801",
@@ -25,7 +28,10 @@
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=9408",
     "groupCount": 26,
     "drillSeconds": 515.564,
-    "cover": "covers/HIMYM010801-scene.webp"
+    "cover": "covers/HIMYM010801-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010901",
@@ -39,6 +45,9 @@
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=10604",
     "groupCount": 26,
     "drillSeconds": 593.79,
-    "cover": "covers/HIMYM010901-scene.webp"
+    "cover": "covers/HIMYM010901-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   }
 ]

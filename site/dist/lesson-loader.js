@@ -79,6 +79,7 @@ if(lessonId===PHRASEBOOK_ID){
  if(!course){location.replace('index.html');}
  else{
   window.CURRENT_COURSE=course;
+  window.LibraryBrowse?.markSeen(course.id);
   const cover=document.createElement('img');
   cover.className='lesson-cover';
   cover.src=course.cover;

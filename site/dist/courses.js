@@ -11,7 +11,8 @@ window.COURSES = [
     "sourceUrl": "https://www.youtube.com/watch?v=3hpQkgZn8J0&t=0s",
     "groupCount": 8,
     "drillSeconds": 315.615,
-    "cover": "covers/CALEB950NY-scene.webp"
+    "cover": "covers/CALEB950NY-scene.webp",
+    "category": "street"
   },
   {
     "id": "HARDKNOCKS",
@@ -25,7 +26,8 @@ window.COURSES = [
     "sourceUrl": "https://www.youtube.com/watch?v=VW2t21zzYl8&t=247s",
     "groupCount": 7,
     "drillSeconds": 303.66,
-    "cover": "covers/HARDKNOCKS-scene.webp"
+    "cover": "covers/HARDKNOCKS-scene.webp",
+    "category": "street"
   },
   {
     "id": "SUBWAYWOOD",
@@ -39,7 +41,8 @@ window.COURSES = [
     "sourceUrl": "https://www.youtube.com/watch?v=vdICwrN0mkw&t=26s",
     "groupCount": 7,
     "drillSeconds": 247.224,
-    "cover": "covers/SUBWAYWOOD-scene.webp"
+    "cover": "covers/SUBWAYWOOD-scene.webp",
+    "category": "street"
   },
   {
     "id": "KLEPPER01",
@@ -53,7 +56,8 @@ window.COURSES = [
     "sourceUrl": "https://www.youtube.com/watch?v=eFQhw3VVToQ&t=104s",
     "groupCount": 8,
     "drillSeconds": 237.3,
-    "cover": "covers/KLEPPER01-scene.webp"
+    "cover": "covers/KLEPPER01-scene.webp",
+    "category": "street"
   },
   {
     "id": "MKBHDOP16",
@@ -67,7 +71,8 @@ window.COURSES = [
     "sourceUrl": "https://www.youtube.com/watch?v=UuPoIBXOttw&t=393s",
     "groupCount": 7,
     "drillSeconds": 266.67,
-    "cover": "covers/MKBHDOP16-scene.webp"
+    "cover": "covers/MKBHDOP16-scene.webp",
+    "category": "interview"
   },
   {
     "id": "KOBE2009G2",
@@ -81,7 +86,8 @@ window.COURSES = [
     "groupCount": 9,
     "drillSeconds": 240.901,
     "cover": "covers/KOBE2009G2-scene.webp",
-    "sourceUrl": "https://www.youtube.com/watch?v=FBka7fv5PS4&t=18s"
+    "sourceUrl": "https://www.youtube.com/watch?v=FBka7fv5PS4&t=18s",
+    "category": "interview"
   },
   {
     "id": "JOBS1997UX",
@@ -95,7 +101,8 @@ window.COURSES = [
     "groupCount": 6,
     "drillSeconds": 275.18,
     "cover": "covers/JOBS1997UX-scene.webp",
-    "sourceUrl": "https://www.youtube.com/watch?v=oeqPrUmVz-o&t=113s"
+    "sourceUrl": "https://www.youtube.com/watch?v=oeqPrUmVz-o&t=113s",
+    "category": "interview"
   },
   {
     "id": "OLSENWANDA",
@@ -109,7 +116,8 @@ window.COURSES = [
     "groupCount": 9,
     "drillSeconds": 316.228,
     "cover": "covers/OLSENWANDA-scene.webp",
-    "sourceUrl": "https://www.youtube.com/watch?v=Mgsu2lWjhWA&t=172s"
+    "sourceUrl": "https://www.youtube.com/watch?v=Mgsu2lWjhWA&t=172s",
+    "category": "interview"
   },
   {
     "id": "SADIEELVN5",
@@ -123,7 +131,8 @@ window.COURSES = [
     "groupCount": 9,
     "drillSeconds": 287.425,
     "cover": "covers/SADIEELVN5-scene.webp",
-    "sourceUrl": "https://www.youtube.com/watch?v=qUK4TjFlnSE&t=211s"
+    "sourceUrl": "https://www.youtube.com/watch?v=qUK4TjFlnSE&t=211s",
+    "category": "interview"
   },
   {
     "id": "LEBRON2010",
@@ -137,7 +146,8 @@ window.COURSES = [
     "groupCount": 8,
     "drillSeconds": 248.896,
     "cover": "covers/LEBRON2010-scene.webp",
-    "sourceUrl": "https://www.youtube.com/watch?v=YK5ttH4C2h8&t=22s"
+    "sourceUrl": "https://www.youtube.com/watch?v=YK5ttH4C2h8&t=22s",
+    "category": "interview"
   },
   {
     "id": "TIKRAMEN01",
@@ -151,7 +161,8 @@ window.COURSES = [
     "noSource": true,
     "groupCount": 7,
     "drillSeconds": 175.929,
-    "cover": "covers/TIKRAMEN01-scene.webp"
+    "cover": "covers/TIKRAMEN01-scene.webp",
+    "category": "street"
   },
   {
     "id": "HIMYM010601",
@@ -165,7 +176,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=6629",
     "groupCount": 28,
     "drillSeconds": 532.039,
-    "cover": "covers/HIMYM010601-scene.webp"
+    "cover": "covers/HIMYM010601-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010501",
@@ -179,7 +193,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=5360",
     "groupCount": 35,
     "drillSeconds": 584.162,
-    "cover": "covers/HIMYM010501-scene.webp"
+    "cover": "covers/HIMYM010501-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010301",
@@ -193,7 +210,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=2778",
     "groupCount": 26,
     "drillSeconds": 585.667,
-    "cover": "covers/HIMYM010301-scene.webp"
+    "cover": "covers/HIMYM010301-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010402",
@@ -207,7 +227,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=4270",
     "groupCount": 84,
     "drillSeconds": 1434.753,
-    "cover": "covers/HIMYM010402-scene.webp"
+    "cover": "covers/HIMYM010402-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010201",
@@ -221,7 +244,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=1447",
     "groupCount": 65,
     "drillSeconds": 1167.594,
-    "cover": "covers/HIMYM010201-scene.webp"
+    "cover": "covers/HIMYM010201-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010202",
@@ -235,7 +261,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=1703",
     "groupCount": 63,
     "drillSeconds": 1011.589,
-    "cover": "covers/HIMYM010202-scene.webp"
+    "cover": "covers/HIMYM010202-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010102",
@@ -249,7 +278,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=429",
     "groupCount": 69,
     "drillSeconds": 825.991,
-    "cover": "covers/HIMYM010102-scene.webp"
+    "cover": "covers/HIMYM010102-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "HIMYM010103",
@@ -263,7 +295,10 @@ window.COURSES = [
     "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=642",
     "groupCount": 64,
     "drillSeconds": 886.659,
-    "cover": "covers/HIMYM010103-scene.webp"
+    "cover": "covers/HIMYM010103-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
   },
   {
     "id": "2JnnSu53QS0",
@@ -276,7 +311,8 @@ window.COURSES = [
     "sourceStartSeconds": 60.6,
     "groupCount": 9,
     "drillSeconds": 189.435,
-    "cover": "covers/2JnnSu53QS0-scene.webp"
+    "cover": "covers/2JnnSu53QS0-scene.webp",
+    "category": "screen"
   },
   {
     "id": "kwz6Z1rsX9A",
@@ -289,7 +325,8 @@ window.COURSES = [
     "sourceStartSeconds": 53.16,
     "groupCount": 10,
     "drillSeconds": 111.145,
-    "cover": "covers/kwz6Z1rsX9A-scene.webp"
+    "cover": "covers/kwz6Z1rsX9A-scene.webp",
+    "category": "screen"
   },
   {
     "id": "robx0RPxyd4",
@@ -302,7 +339,8 @@ window.COURSES = [
     "sourceStartSeconds": 12.52,
     "groupCount": 13,
     "drillSeconds": 96.444,
-    "cover": "covers/robx0RPxyd4-scene.webp"
+    "cover": "covers/robx0RPxyd4-scene.webp",
+    "category": "screen"
   },
   {
     "id": "hLgMIwFeE88",
@@ -315,7 +353,8 @@ window.COURSES = [
     "sourceStartSeconds": 7869.54,
     "groupCount": 7,
     "drillSeconds": 121.37,
-    "cover": "covers/hLgMIwFeE88-scene.webp"
+    "cover": "covers/hLgMIwFeE88-scene.webp",
+    "category": "screen"
   },
   {
     "id": "epfQlb_Tgco",
@@ -327,7 +366,8 @@ window.COURSES = [
     "sourceSeconds": 17.97,
     "groupCount": 11,
     "drillSeconds": 91.835,
-    "cover": "covers/epfQlb_Tgco-scene.webp"
+    "cover": "covers/epfQlb_Tgco-scene.webp",
+    "category": "screen"
   },
   {
     "id": "4dXbgvm4_7g",
@@ -339,6 +379,7 @@ window.COURSES = [
     "sourceSeconds": 22.9,
     "groupCount": 9,
     "drillSeconds": 170.905,
-    "cover": "covers/4dXbgvm4_7g-scene.webp"
+    "cover": "covers/4dXbgvm4_7g-scene.webp",
+    "category": "interview"
   }
 ];
