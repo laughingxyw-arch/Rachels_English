@@ -689,7 +689,7 @@ class NativePracticeTest {
    assertNotNull("A released back gesture must finish",landingHeight)
    val landed=landingHeight!!
    screenshot("course-gesture-landed")
-   assertEquals("The final animation frame must land on the same height as the static card; tail=$samples",lastHeight,landed,1f)
+   assertEquals("The final animation frame must land on the same height as the static card; target=$target tail=$samples",lastHeight,landed,1f)
    assertEquals("The resting card must retain its original height",target.height,landed,1f)
    repeat(12){frame()}
    assertNull("The completed visual return must close the old lesson",model.opened)

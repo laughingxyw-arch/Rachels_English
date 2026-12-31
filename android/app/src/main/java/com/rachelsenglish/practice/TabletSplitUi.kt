@@ -437,10 +437,14 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
             }
             val expandedSet = remember(expandedSeries) { expandedSeries.toSet() }
             val accentRail = palette.accent.copy(alpha = 0.30f)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val pagerWidth = maxWidth
+            val pagerHeight = maxHeight
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
-                modifier = Modifier.weight(1f).fillMaxWidth().testTag("library-pager")
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier.size(pagerWidth, pagerHeight).testTag("library-pager")
             ) { pageIndex ->
                 val cat = LibraryCategory.entries[pageIndex]
                 val isCurrentPage = pagerState.currentPage == pageIndex
@@ -454,7 +458,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
-                        .fillMaxSize()
+                        .size(pagerWidth, pagerHeight)
                         .then(if (isCurrentPage) Modifier.testTag("library") else Modifier.testTag("library-page-${cat.id}"))
                 ) {
                     items(entries, key = { it.stableKey }) { entry ->
@@ -621,6 +625,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         }
                     }
                 }
+            }
             }
         }
         RefreshIndicator(refreshState, refreshing, refreshComplete, Modifier.align(Alignment.TopCenter))
