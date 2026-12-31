@@ -7,7 +7,10 @@ data class CourseExpression(val group: Int, val text: String, val phrase: String
 data class Course(val id: String, val title: String, val label: String, val cover: String, val version: String,
     val sha256: String, val bundle: String, val seconds: Int, val count: Int,
     val sourceUrl: String=courseSourceUrl(id,null),
-    val expressions: List<CourseExpression> = emptyList())
+    val expressions: List<CourseExpression> = emptyList(),
+    val category: String = "",
+    val series: String = "",
+    val seriesTitle: String = "")
 /** Catalogs without a source keep the original YouTube behavior. */
 fun courseSourceUrl(id: String,source: String?): String {
     val fallback="https://www.youtube.com/watch?v=$id"
