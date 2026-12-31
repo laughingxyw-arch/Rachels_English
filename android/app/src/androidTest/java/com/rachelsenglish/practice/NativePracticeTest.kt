@@ -671,7 +671,6 @@ class NativePracticeTest {
    showCourse("4dXbgvm4_7g")
    rule.waitUntil(10000){rule.onAllNodesWithTag("cover-ready-4dXbgvm4_7g",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
    val target=rule.onNodeWithTag("course-4dXbgvm4_7g",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
-   val dbgBefore=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().config[LibraryDebugKey]
    showCourse("4dXbgvm4_7g")
    rule.onNodeWithTag("course-4dXbgvm4_7g").performClick()
    rule.waitUntil(10000){rule.onAllNodesWithTag("lesson").fetchSemanticsNodes().isNotEmpty()}
@@ -701,8 +700,7 @@ class NativePracticeTest {
    assertNotNull("A released back gesture must finish",landingHeight)
    val landed=landingHeight!!
    screenshot("course-gesture-landed")
-   val dbgAfter=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().config[LibraryDebugKey]
-   assertEquals("The final animation frame must land on the same height as the static card; target=$target dbgBefore=[$dbgBefore] dbgAfter=[$dbgAfter] tail=$samples",lastHeight,landed,1f)
+   assertEquals("The final animation frame must land on the same height as the static card; tail=$samples",lastHeight,landed,1f)
    assertEquals("The resting card must retain its original height",target.height,landed,1f)
    repeat(12){frame()}
    assertNull("The completed visual return must close the old lesson",model.opened)
