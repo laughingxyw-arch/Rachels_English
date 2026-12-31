@@ -84,6 +84,7 @@ val ReadingFirstItemKey=SemanticsPropertyKey<Int>("ReadingFirstItem")
 val ReadingFirstOffsetKey=SemanticsPropertyKey<Int>("ReadingFirstOffset")
 val CourseTitleLineCountKey=SemanticsPropertyKey<Int>("CourseTitleLineCount")
 val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
+val LibraryDebugKey=SemanticsPropertyKey<String>("LibraryDebug")
 @Composable fun PracticeApp(model: PracticeModel) {
     val view=LocalView.current
     val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask}}
@@ -467,7 +468,11 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 contentPadding=PaddingValues(sidePad,8.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
                 horizontalArrangement=Arrangement.spacedBy(20.dp),
                 verticalArrangement=Arrangement.spacedBy(8.dp),
-                modifier=Modifier.size(pagerWidth,pagerHeight).then(if(isCurrentPage)Modifier.testTag("library") else Modifier.testTag("library-page-${cat.id}"))
+                modifier=Modifier.size(pagerWidth,pagerHeight).then(if(isCurrentPage)Modifier.testTag("library").semantics {
+                    val info=gridStates[pageIndex].layoutInfo
+                    val vis=info.visibleItemsInfo.joinToString(","){"${it.index}:${it.offset.y}+${it.size.height}"}
+                    this[LibraryDebugKey]="vp=${info.viewportSize} pad=${info.beforeContentPadding}/${info.afterContentPadding} tot=${info.totalItemsCount} first=${gridStates[pageIndex].firstVisibleItemIndex}+${gridStates[pageIndex].firstVisibleItemScrollOffset} pager=${pagerWidth.value.toInt()}x${pagerHeight.value.toInt()} vis=[$vis]"
+                } else Modifier.testTag("library-page-${cat.id}"))
             ) {
                 items(entries,key={it.stableKey}) {entry->
                     when(entry) {
