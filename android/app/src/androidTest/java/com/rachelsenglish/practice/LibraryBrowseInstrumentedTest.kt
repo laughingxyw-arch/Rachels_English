@@ -9,6 +9,8 @@ class LibraryBrowseInstrumentedTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Test fun categoryTabsSwipeAndSeriesShelfToggleWorkSmoothly() {
+        val model = (rule.activity.application as PracticeApplication).model
+        rule.waitUntil(120000) { !model.syncing && model.courses.size > 5 }
         rule.waitUntil(5000) {
             rule.onAllNodesWithTag("category-tabs").fetchSemanticsNodes().isNotEmpty()
         }
