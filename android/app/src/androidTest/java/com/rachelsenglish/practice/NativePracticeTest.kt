@@ -13,7 +13,12 @@ import org.junit.Test
 import kotlinx.coroutines.launch
 class NativePracticeTest {
  private fun showCourse(id: String) {
-  if(runCatching {rule.onNodeWithTag("course-$id").assertIsDisplayed()}.isFailure) {
+  val clippedOrMissing=runCatching {
+   val card=rule.onNodeWithTag("course-$id",useUnmergedTree=true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+   val lib=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+   card.top<lib.top+1f||card.bottom>lib.bottom-1f
+  }.getOrDefault(true)
+  if(clippedOrMissing) {
    // Scrolling is fixture setup, before the measured interaction. Frozen
    // animation-clock tests still need a layout pass to reveal a lazy item.
    val automatic=rule.mainClock.autoAdvance
@@ -23,6 +28,12 @@ class NativePracticeTest {
      rule.onNodeWithTag("library").performScrollToNode(hasTestTag("course-$id"))
     }
     rule.waitForIdle()
+    val card=rule.onNodeWithTag("course-$id",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+    val lib=rule.onNodeWithTag("library",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot
+    if(card.bottom>lib.bottom-1f) {
+     rule.onNodeWithTag("library").performTouchInput {swipeUp()}
+     rule.waitForIdle()
+    }
    } finally {rule.mainClock.autoAdvance=automatic}
   }
  }
