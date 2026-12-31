@@ -178,7 +178,7 @@ internal fun LibraryCategoryTabs(
 ) {
     val palette = LocalPracticePalette.current
     val categories = LibraryCategory.entries
-    val height = if (compact) 38.dp else 42.dp
+    val height = if (compact) 36.dp else 38.dp
     val fontSize = if (compact) 13.sp else 14.sp
     Row(
         modifier = modifier

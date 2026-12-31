@@ -385,7 +385,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     Box(Modifier.fillMaxSize().nestedScroll(connection)
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
     Column(Modifier.fillMaxSize().graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=sidePad).padding(top=20.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=sidePad).padding(top=10.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text("RACHEL’S ENGLISH",fontSize=10.sp,letterSpacing=2.sp,color=Muted,modifier=Modifier.weight(1f))
                 val todayLabel=when {
@@ -395,7 +395,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 if(todayLabel.isNotEmpty())Text(todayLabel,fontSize=11.sp,color=if(todayMs>0L)Accent else Muted,modifier=Modifier.testTag("home-today-status"))
             }
-            Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top=2.dp),verticalAlignment=Alignment.CenterVertically) {
                 Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
                 Text("${model.courses.size} 门课程",fontSize=12.sp,color=Muted,modifier=Modifier.padding(end=4.dp))
                 GlyphButton("学习记录","history",records,edge=Alignment.CenterEnd)
@@ -403,7 +403,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             if(continueCourse!=null) {
                 val hasSaved=model.savedChunks.isNotEmpty()
                 val hasExpressions=expressionCount>0
-                Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=12.dp,bottom=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     val isResuming=model.lastCourseId==continueCourse.id
                     val accent=Accent
                     Row(Modifier.weight(if(hasSaved&&hasExpressions)1.3f else 1.35f).height(58.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
@@ -442,7 +442,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     if(reduced)pagerState.scrollToPage(idx)
                     else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
                 }},
-                modifier=Modifier.padding(top=6.dp)
+                modifier=Modifier.padding(top=2.dp)
             )
         }
         val expandedSet=remember(expandedSeries){expandedSeries.toSet()}
@@ -460,7 +460,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             LazyVerticalGrid(
                 GridCells.Adaptive(360.dp),
                 state=gridStates[pageIndex],
-                contentPadding=PaddingValues(sidePad,12.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
+                contentPadding=PaddingValues(sidePad,8.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
                 horizontalArrangement=Arrangement.spacedBy(20.dp),
                 verticalArrangement=Arrangement.spacedBy(8.dp),
                 modifier=Modifier.fillMaxSize().then(if(isCurrentPage)Modifier.testTag("library") else Modifier.testTag("library-page-${cat.id}"))

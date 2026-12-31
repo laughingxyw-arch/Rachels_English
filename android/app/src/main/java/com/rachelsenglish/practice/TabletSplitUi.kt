@@ -308,7 +308,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 .fillMaxSize()
                 .graphicsLayer { translationY = 72.dp.toPx() * refreshState.distanceFraction }
         ) {
-            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "RACHEL’S ENGLISH",
