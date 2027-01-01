@@ -55,9 +55,15 @@ import kotlin.random.Random
 
 const val QUIZ_MILESTONE_STEP = 5
 
-enum class QuizCardMode { CHOICE, RECALL }
+enum class QuizCardMode { CHOICE, RECALL, LISTEN }
 
-data class QuizMemoryEntry(val seen: Int = 0, val missed: Int = 0, val lastAt: Long = 0L)
+data class QuizMemoryEntry(
+    val seen: Int = 0,
+    val missed: Int = 0,
+    val lastAt: Long = 0L,
+    val stability: Double = 0.0,
+    val difficulty: Double = 5.0
+)
 data class QuizDailyStat(val cards: Int = 0, val rounds: Int = 0)
 
 data class FlatExpression(
@@ -72,7 +78,8 @@ data class QuizCard(
     val expression: CourseExpression,
     val mode: QuizCardMode,
     val options: List<String>,
-    val isRetry: Boolean = false
+    val isRetry: Boolean = false,
+    val rescueHint: Boolean = false
 )
 
 internal fun flattenExpressions(courses: List<Course>): List<FlatExpression> {
@@ -128,18 +135,24 @@ internal fun parseQuizMemory(raw: String?): Map<String, QuizMemoryEntry> {
     val out = LinkedHashMap<String, QuizMemoryEntry>()
     raw.lineSequence().forEach { line ->
         val parts = line.split('|')
-        if (parts.size == 4 && parts[0].isNotBlank()) {
+        if ((parts.size == 4 || parts.size == 6) && parts[0].isNotBlank()) {
             val s = parts[1].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
             val m = parts[2].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
             val t = parts[3].toLongOrNull()?.coerceAtLeast(0L) ?: return@forEach
-            out[parts[0]] = QuizMemoryEntry(seen = s, missed = m, lastAt = t)
+            val stability = if (parts.size == 6) parts[4].toDoubleOrNull()?.coerceIn(0.0, 365.0) ?: 0.0
+            else if (s > 0) (if (m > 0) 0.8 else 2.2) else 0.0
+            val difficulty = if (parts.size == 6) parts[5].toDoubleOrNull()?.coerceIn(1.0, 10.0) ?: 5.0
+            else (5.0 + m * 0.7).coerceIn(1.0, 10.0)
+            out[parts[0]] = QuizMemoryEntry(seen = s, missed = m, lastAt = t, stability = stability, difficulty = difficulty)
         }
     }
     return out
 }
 
 internal fun serializeQuizMemory(memory: Map<String, QuizMemoryEntry>): String =
-    memory.entries.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|${v.seen}|${v.missed}|${v.lastAt}" }
+    memory.entries.joinToString("\n") { (k, v) ->
+        "${k.replace('|', '_')}|${v.seen}|${v.missed}|${v.lastAt}|${"%.3f".format(java.util.Locale.US, v.stability)}|${"%.2f".format(java.util.Locale.US, v.difficulty)}"
+    }
 
 internal fun parseQuizDaily(raw: String?): Map<String, QuizDailyStat> {
     if (raw.isNullOrBlank()) return emptyMap()
@@ -159,10 +172,10 @@ internal fun serializeQuizDaily(daily: Map<String, QuizDailyStat>): String =
     daily.entries.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|${v.cards}|${v.rounds}" }
 
 /**
- * Picks one next zero-pressure card from the active pool:
- * - Prioritizes weak expressions (`missed > 0`), bookmarked sentences, and unseen/oldest items
- * - Avoids recently shown keys so cards flow freshly
- * - Mixes ~2/3 fast 4-choice cards with ~1/3 active-recall flip cards (always starting with CHOICE).
+ * Picks one next zero-pressure card from the learned pool using FSRS DSR priority:
+ * - Saves phrases currently closest to the forgetting edge (lowest retrievability R) first
+ * - Smoothly upgrades retrieval stage with memory stability: CHOICE -> RECALL -> LISTEN (blind audio)
+ * - Avoids repeating the most recently served cards.
  */
 internal fun pickNextQuizCard(
     pool: List<FlatExpression>,
@@ -171,28 +184,30 @@ internal fun pickNextQuizCard(
     savedKeys: Set<Pair<String, Int>>,
     recentKeys: List<String>,
     turnIndex: Int,
+    muted: Boolean = false,
+    nowMs: Long = System.currentTimeMillis(),
     random: Random = Random.Default
 ): QuizCard? {
     if (pool.isEmpty()) return null
     val recentSet = recentKeys.takeLast(minOf(6, (pool.size - 1).coerceAtLeast(0))).toSet()
     val candidates = pool.filter { it.key !in recentSet }.ifEmpty { pool }
 
-    val scored = candidates.shuffled(random).sortedWith(
-        compareByDescending<FlatExpression> { (memory[it.key]?.missed ?: 0) > 0 }
-            .thenByDescending { memory[it.key]?.missed ?: 0 }
-            .thenByDescending { (it.course.id to it.expression.group) in savedKeys }
-            .thenBy { (memory[it.key]?.seen ?: 0) > 0 }
-            .thenBy { memory[it.key]?.lastAt ?: 0L }
-    )
-    // Add slight variety among the top 3 candidates so it feels organic rather than mechanical.
-    val topSlice = scored.take(minOf(3, scored.size))
+    val scored = candidates.shuffled(random).sortedByDescending { flat ->
+        fsrsPriorityScore(
+            entry = memory[flat.key],
+            bookmarked = (flat.course.id to flat.expression.group) in savedKeys,
+            nowMs = nowMs
+        )
+    }
+    // Slight variety among top 2 candidates so consecutive sessions feel fresh.
+    val topSlice = scored.take(minOf(2, scored.size))
     val chosen = topSlice[random.nextInt(topSlice.size)]
+    val chosenEntry = memory[chosen.key]
 
     val poolPhrases = pool.map { it.expression.phrase }.distinctBy { it.lowercase() }
     val allPhrases = allExpressions.map { it.expression.phrase }.distinctBy { it.lowercase() }
     val canChoice = allPhrases.size >= 4
-    val wantRecall = turnIndex > 0 && turnIndex % 3 == 2
-    val mode = if (!canChoice || wantRecall) QuizCardMode.RECALL else QuizCardMode.CHOICE
+    val mode = fsrsTargetMode(chosenEntry, canChoice, muted, turnIndex)
 
     val options = if (mode == QuizCardMode.CHOICE) {
         val targetLower = chosen.expression.phrase.lowercase()
@@ -204,13 +219,17 @@ internal fun pickNextQuizCard(
         (listOf(chosen.expression.phrase) + distractors).shuffled(random)
     } else emptyList()
 
+    val r = fsrsRetrievability(chosenEntry, nowMs)
+    val rescueHint = chosenEntry != null && chosenEntry.seen > 0 && r < 0.90
+
     return QuizCard(
         key = chosen.key,
         course = chosen.course,
         expression = chosen.expression,
         mode = mode,
         options = options,
-        isRetry = false
+        isRetry = false,
+        rescueHint = rescueHint
     )
 }
 
@@ -456,17 +475,27 @@ internal fun ExpressionQuizPane(
                 memory = model.quizMemory,
                 savedKeys = model.savedKeySet,
                 recentKeys = recentKeys,
-                turnIndex = cardTurn
+                turnIndex = cardTurn,
+                muted = model.quizMuted
             )
         }
     }
 
     // Per-card transient state
+    val cardShownAtMs = remember(cardTurn, currentCard?.key) { System.currentTimeMillis() }
     var selectedOption by remember(cardTurn, currentCard?.key) { mutableStateOf<String?>(null) }
     var revealedRecall by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     var cardResolved by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     var cardMissed by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     val shakeOffset = remember(cardTurn, currentCard?.key) { Animatable(0f) }
+
+    // Stage 3 blind-listening cards automatically play native sentence audio on arrival.
+    LaunchedEffect(cardTurn, currentCard?.key, isActivePage, showMilestone) {
+        val c = currentCard
+        if (isActivePage && !showMilestone && c != null && c.mode == QuizCardMode.LISTEN && !model.quizMuted) {
+            model.playQuizSentence(c.course, c.expression.group)
+        }
+    }
 
     fun dealNextCard() {
         val nextTurn = cardTurn + 1
@@ -485,7 +514,8 @@ internal fun ExpressionQuizPane(
             memory = model.quizMemory,
             savedKeys = model.savedKeySet,
             recentKeys = recentKeys,
-            turnIndex = nextTurn
+            turnIndex = nextTurn,
+            muted = model.quizMuted
         )
     }
 
@@ -504,7 +534,8 @@ internal fun ExpressionQuizPane(
         if (retryQueue.none { it.second.key == card.key }) {
             retryQueue = retryQueue + ((cardTurn + 3) to card)
         }
-        model.recordQuizAnswer(card.key, missed = true)
+        val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
+        model.recordQuizAnswer(card.key, missed = true, responseMs = elapsed)
         triggerAudio(card)
         if (!reduced) {
             scope.launch {
@@ -522,7 +553,8 @@ internal fun ExpressionQuizPane(
         cardResolved = true
         recentKeys = (recentKeys + card.key).takeLast(12)
         val prevLifetime = model.lifetimeQuizCards
-        model.recordQuizAnswer(card.key, missed = false)
+        val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
+        model.recordQuizAnswer(card.key, missed = false, responseMs = elapsed)
         batchCleared++
         wordSparkleKey++
         lastGainBanner = "+1 · 已记入今日学习"
@@ -885,14 +917,14 @@ internal fun ExpressionQuizPane(
                                             Modifier
                                                 .fillMaxWidth()
                                                 .then(
-                                                    if (activeCard.mode == QuizCardMode.RECALL && !revealedRecall) {
+                                                    if ((activeCard.mode == QuizCardMode.RECALL || activeCard.mode == QuizCardMode.LISTEN) && !revealedRecall) {
                                                         Modifier.clickable(
                                                             interactionSource = remember { MutableInteractionSource() },
                                                             indication = null,
                                                             role = Role.Button,
                                                             onClick = {
                                                                 revealedRecall = true
-                                                                triggerAudio(activeCard)
+                                                                if (activeCard.mode == QuizCardMode.RECALL) triggerAudio(activeCard)
                                                             }
                                                         )
                                                     } else if (cardResolved) {
@@ -911,16 +943,21 @@ internal fun ExpressionQuizPane(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
+                                                val prefix = when {
+                                                    activeCard.isRetry -> "再巩固 · "
+                                                    activeCard.mode == QuizCardMode.LISTEN -> "盲听直觉 · "
+                                                    activeCard.rescueHint -> "快忘了 · 帮你捞回来 · "
+                                                    else -> ""
+                                                }
                                                 Text(
-                                                    text = (if (activeCard.isRetry) "再巩固 · " else "") +
-                                                        "${quizShortCourseTitle(activeCard.course.title)} · 第 ${activeCard.expression.group + 1} 句",
+                                                    text = prefix + "${quizShortCourseTitle(activeCard.course.title)} · 第 ${activeCard.expression.group + 1} 句",
                                                     fontSize = 11.sp,
-                                                    color = if (activeCard.isRetry) amber else palette.muted,
+                                                    color = if (activeCard.isRetry || activeCard.rescueHint) amber else palette.muted,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
                                                 )
-                                                if (cardResolved || revealedRecall) {
+                                                if (cardResolved || revealedRecall || activeCard.mode == QuizCardMode.LISTEN) {
                                                     Text(
                                                         text = "再听 ▸",
                                                         fontSize = 12.sp,
@@ -940,16 +977,21 @@ internal fun ExpressionQuizPane(
                                             }
 
                                             Spacer(Modifier.height(18.dp))
-                                            Text(
-                                                text = activeCard.expression.zh,
-                                                fontSize = 23.sp,
-                                                lineHeight = 32.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = palette.ink
-                                            )
-
-                                            if (activeCard.mode == QuizCardMode.RECALL && revealedRecall) {
-                                                Spacer(Modifier.height(14.dp))
+                                            if (activeCard.mode == QuizCardMode.LISTEN && !revealedRecall) {
+                                                Text(
+                                                    text = "听原声，抓住里面的地道表达",
+                                                    fontSize = 20.sp,
+                                                    lineHeight = 29.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.ink
+                                                )
+                                                Text(
+                                                    text = "可随时点右上角「再听 ▸」重播原句",
+                                                    fontSize = 12.sp,
+                                                    color = palette.muted,
+                                                    modifier = Modifier.padding(top = 8.dp)
+                                                )
+                                            } else if (activeCard.mode == QuizCardMode.LISTEN && revealedRecall) {
                                                 Text(
                                                     text = activeCard.expression.phrase,
                                                     fontSize = 22.sp,
@@ -957,6 +999,14 @@ internal fun ExpressionQuizPane(
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = palette.accent,
                                                     modifier = Modifier.testTag("quiz-recall-answer")
+                                                )
+                                                Text(
+                                                    text = activeCard.expression.zh,
+                                                    fontSize = 16.sp,
+                                                    lineHeight = 24.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.ink,
+                                                    modifier = Modifier.padding(top = 8.dp)
                                                 )
                                                 if (!activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
                                                     Text(
@@ -967,16 +1017,45 @@ internal fun ExpressionQuizPane(
                                                         modifier = Modifier.padding(top = 6.dp)
                                                     )
                                                 }
-                                            } else if (cardResolved && !activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
+                                            } else {
                                                 Text(
-                                                    text = activeCard.expression.text,
-                                                    fontSize = 12.sp,
-                                                    lineHeight = 18.sp,
-                                                    color = palette.muted,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.padding(top = 10.dp)
+                                                    text = activeCard.expression.zh,
+                                                    fontSize = 23.sp,
+                                                    lineHeight = 32.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.ink
                                                 )
+
+                                                if (activeCard.mode == QuizCardMode.RECALL && revealedRecall) {
+                                                    Spacer(Modifier.height(14.dp))
+                                                    Text(
+                                                        text = activeCard.expression.phrase,
+                                                        fontSize = 22.sp,
+                                                        lineHeight = 29.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.accent,
+                                                        modifier = Modifier.testTag("quiz-recall-answer")
+                                                    )
+                                                    if (!activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
+                                                        Text(
+                                                            text = activeCard.expression.text,
+                                                            fontSize = 12.sp,
+                                                            lineHeight = 18.sp,
+                                                            color = palette.muted,
+                                                            modifier = Modifier.padding(top = 6.dp)
+                                                        )
+                                                    }
+                                                } else if (cardResolved && !activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
+                                                    Text(
+                                                        text = activeCard.expression.text,
+                                                        fontSize = 12.sp,
+                                                        lineHeight = 18.sp,
+                                                        color = palette.muted,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(top = 10.dp)
+                                                    )
+                                                }
                                             }
                                         }
 
@@ -1055,13 +1134,18 @@ internal fun ExpressionQuizPane(
                                                         role = Role.Button,
                                                         onClick = {
                                                             revealedRecall = true
-                                                            triggerAudio(activeCard)
+                                                            if (activeCard.mode == QuizCardMode.RECALL) triggerAudio(activeCard)
                                                         }
                                                     )
                                                     .testTag("quiz-recall-reveal"),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text("先试着说出来 · 点此揭晓", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = palette.accent)
+                                                Text(
+                                                    if (activeCard.mode == QuizCardMode.LISTEN) "听出表达了 · 点此揭晓" else "先试着说出来 · 点此揭晓",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.accent
+                                                )
                                             }
                                         } else {
                                             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1100,7 +1184,12 @@ internal fun ExpressionQuizPane(
                                                         .testTag("quiz-recall-gotit"),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Text("脱口而出 ✓", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = emerald)
+                                                    Text(
+                                                        if (activeCard.mode == QuizCardMode.LISTEN) "听懂了 ✓" else "脱口而出 ✓",
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = emerald
+                                                    )
                                                 }
                                             }
                                         }

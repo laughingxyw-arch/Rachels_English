@@ -413,6 +413,14 @@
   await playCurrentAudio(token,item);
  }
 
+ function boostPassiveForGroup(groupId){
+  const g=groups[groupId];
+  if(!g||!g.expressions||!g.expressions.length)return;
+  const originCid=g.originCourseId||course.id;
+  const originSid=g.originSentenceId??g.id;
+  window.ExpressionQuiz?.passiveBoostSentence(originCid,originSid,g.expressions.length);
+ }
+
  async function playCurrentAudio(token,item){
   phase='loading';
   syncCardViews();
@@ -436,7 +444,7 @@
     await new Promise(resolve=>{audio.addEventListener('seeked',resolve,{once:true});audio.currentTime=item.start;});
    }
    if(token!==serial||!running)return;
-   if(!paused){await audio.play();if(token!==serial||!running)return;}
+   if(!paused){await audio.play();if(token!==serial||!running)return;boostPassiveForGroup(item.group);}
    phase='audio';played=true;
    if(paused)audio.pause();
    syncCardViews();
@@ -508,6 +516,7 @@
       index=idx;
       const nextG=queue[index].group;
       if(prevG!==undefined&&prevG!==nextG)SmartCues.onAutoAdvance(prevG,nextG,loopMode,false,now);
+      boostPassiveForGroup(nextG);
       focusGroup(nextG,true);
      }
      const cur=queue[index];

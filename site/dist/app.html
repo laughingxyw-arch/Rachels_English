@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>原声练习 · 课程</title>
+ <meta name="description" content="每天一段原声，逐句听、分段复读、跟读练习与 FSRS 随手抽查。">
+ <link rel="icon" href="icon.svg">
+ <script>try{var t=localStorage.getItem('practice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+ <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="motion.css">
+ <script src="motion.js" defer></script>
+</head>
+<body class="home">
+ <div id="root-pager" class="root-pager" aria-label="主工作区">
+  <section id="quiz-screen" class="root-page quiz-root-page" aria-label="随手抽查"></section>
+  <main id="home-screen" class="root-page">
+   <div class="shell">
+    <header class="library-header">
+     <div class="library-title">
+      <h1>原声练习</h1>
+      <button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button>
+     </div>
+    </header>
+    <div id="category-tabs" class="cat-tabs" role="tablist" aria-label="课程分类"></div>
+    <div id="course-pager" class="cat-pager" aria-label="课程列表"></div>
+   </div>
+  </main>
+ </div>
+ <script src="courses.js"></script>
+ <script src="library-browse.js"></script>
+ <script src="expr-quiz.js"></script>
+ <script src="home.js"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@
  const DAILY_KEY = 'practice.quizDaily';
  const MUTED_KEY = 'practice.quizMuted';
  const MILESTONE_STEP = 5;
+ const MS_PER_DAY = 86400000;
+ const PASSIVE_BOOST_COOLDOWN_MS = 12 * 3600000;
 
  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const reducedMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.hasAttribute('data-reduced-motion');
@@ -27,6 +29,18 @@
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
  }
 
+ function normalizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return { s: 0, m: 0, t: 0, st: 0, d: 5.0 };
+  const s = Math.max(0, Number(raw.s) || 0);
+  const m = Math.max(0, Number(raw.m) || 0);
+  const t = Math.max(0, Number(raw.t) || 0);
+  const hasSt = Number.isFinite(Number(raw.st)) && Number(raw.st) > 0;
+  const st = hasSt ? Math.min(365, Math.max(0, Number(raw.st))) : (s > 0 ? (m > 0 ? 0.8 : 2.2) : 0);
+  const hasD = Number.isFinite(Number(raw.d)) && Number(raw.d) >= 1;
+  const d = hasD ? Math.min(10, Math.max(1, Number(raw.d))) : Math.min(10, Math.max(1, 5.0 + m * 0.7));
+  return { s, m, t, st, d };
+ }
+
  function readMemory() { return readJson(MEMORY_KEY); }
  function readDaily() { return readJson(DAILY_KEY); }
  function isMuted() {
@@ -48,6 +62,121 @@
    rounds += Number(daily[k]?.r) || 0;
   }
   return { cards, rounds };
+ }
+
+ /* Lightweight FSRS (DSR) mirroring Android FsrsScheduler.kt */
+ function fsrsImplicitGrade(missed, responseMs) {
+  if (missed) return 1; // AGAIN
+  if (responseMs > 0 && responseMs <= 2500) return 4; // EASY
+  if (responseMs > 6500) return 2; // HARD
+  return 3; // GOOD
+ }
+
+ function fsrsRetrievability(entry, nowMs) {
+  if (!entry || entry.st <= 0 || entry.t <= 0) return 1.0;
+  const elapsedDays = Math.max(0, (nowMs - entry.t) / MS_PER_DAY);
+  return Math.min(1, Math.max(0, Math.pow(1 + elapsedDays / (9 * entry.st), -1)));
+ }
+
+ function fsrsReview(rawEntry, grade, nowMs) {
+  const prev = normalizeEntry(rawEntry);
+  const isMiss = grade === 1;
+  const nextS = prev.s + 1;
+  const nextM = isMiss ? prev.m + 1 : Math.max(0, prev.m - 1);
+
+  if (prev.st <= 0) {
+   const init = grade === 1 ? [0.4, 7.0]
+    : grade === 2 ? [1.0, 5.8]
+    : grade === 4 ? [5.8, 3.6]
+    : [2.4, 4.9];
+   return { s: nextS, m: nextM, t: nowMs, st: init[0], d: init[1] };
+  }
+
+  const r = fsrsRetrievability(prev, nowMs);
+  const rawD = prev.d - 0.65 * (grade - 3);
+  const nextD = Math.min(10, Math.max(1, 0.9 * rawD + 0.1 * 5.0));
+
+  let nextSt;
+  if (isMiss) {
+   nextSt = Math.max(0.35, 0.32 * Math.pow(prev.st, 0.45) * Math.pow(11 - nextD, 0.15));
+  } else {
+   const mult = grade === 2 ? 0.72 : grade === 4 ? 1.38 : 1.0;
+   const spacingBonus = Math.max(0.18, Math.exp(0.95 * (1 - r)) - 1);
+   const growth = 1 + 1.85 * (11 - nextD) * Math.pow(prev.st, -0.18) * spacingBonus * mult;
+   nextSt = Math.min(365, Math.max(0.4, prev.st * growth));
+  }
+  return {
+   s: nextS,
+   m: nextM,
+   t: nowMs,
+   st: Number(nextSt.toFixed(3)),
+   d: Number(nextD.toFixed(2))
+  };
+ }
+
+ function fsrsPassiveBoost(rawEntry, nowMs) {
+  const prev = rawEntry ? normalizeEntry(rawEntry) : null;
+  if (prev && prev.t > 0 && nowMs - prev.t < PASSIVE_BOOST_COOLDOWN_MS) return null;
+  if (!prev || prev.st <= 0) {
+   return { s: prev ? prev.s : 0, m: prev ? prev.m : 0, t: nowMs, st: 1.0, d: 5.0 };
+  }
+  return {
+   s: prev.s,
+   m: prev.m,
+   t: nowMs,
+   st: Number(Math.min(365, Math.max(0.4, prev.st * 1.08)).toFixed(3)),
+   d: prev.d
+  };
+ }
+
+ function fsrsFamiliarity(rawEntry) {
+  if (!rawEntry) return { tier: 'unseen', label: '' };
+  const e = normalizeEntry(rawEntry);
+  if (e.s === 0 && e.st <= 0) return { tier: 'unseen', label: '' };
+  if (e.st >= 10) return { tier: 'intuitive', label: '直觉' };
+  if (e.st >= 2) return { tier: 'learning', label: '渐熟' };
+  return { tier: 'new', label: '初识' };
+ }
+
+ function getFamiliarity(key) {
+  const mem = readMemory();
+  return fsrsFamiliarity(mem[key]);
+ }
+
+ function passiveBoostSentence(courseId, sentenceId, exprCount) {
+  if (!courseId || !Number.isInteger(sentenceId) || !exprCount) return;
+  const mem = readMemory();
+  const nowMs = Date.now();
+  let changed = false;
+  for (let idx = 0; idx < exprCount; idx++) {
+   const key = `${courseId}:${sentenceId}:${idx}`;
+   const next = fsrsPassiveBoost(mem[key], nowMs);
+   if (next) {
+    mem[key] = next;
+    changed = true;
+   }
+  }
+  if (changed) writeJson(MEMORY_KEY, mem);
+ }
+
+ function fsrsTargetMode(entry, canChoice, muted, turnIndex) {
+  const st = entry ? entry.st : 0;
+  const missed = entry ? entry.m : 0;
+  if (st >= 10 && missed === 0) return muted ? 'recall' : 'listen';
+  if (st >= 2 && missed === 0) return 'recall';
+  if (!canChoice) return 'recall';
+  return (turnIndex > 0 && turnIndex % 4 === 3 && (entry?.s || 0) > 0) ? 'recall' : 'choice';
+ }
+
+ function fsrsPriorityScore(rawEntry, bookmarked, nowMs) {
+  const bookmarkBonus = bookmarked ? 0.15 : 0;
+  const entry = rawEntry ? normalizeEntry(rawEntry) : null;
+  if (!entry || entry.s === 0) return 1.35 + bookmarkBonus;
+  const r = fsrsRetrievability(entry, nowMs);
+  const missBoost = entry.m > 0 ? 0.65 + Math.min(entry.m, 4) * 0.15 : 0;
+  const forgettingUrgency = (1 - r) * 2.4;
+  const dueBoost = r < 0.92 ? 0.85 : 0;
+  return dueBoost + forgettingUrgency + missBoost + bookmarkBonus;
  }
 
  function shortGloss(zh) {
@@ -120,28 +249,21 @@
   return { learned: out, savedKeys };
  }
 
- function pickNextCard(pool, allFlat, memory, savedKeys, recentKeys, turnIndex) {
+ function pickNextCard(pool, allFlat, memory, savedKeys, recentKeys, turnIndex, muted = false, nowMs = Date.now()) {
   if (!pool.length) return null;
   const recentSet = new Set(recentKeys.slice(-Math.min(6, Math.max(0, pool.length - 1))));
   const candidates = pool.filter(it => !recentSet.has(it.key));
   const list = candidates.length ? candidates : pool;
 
   const scored = shuffle(list).sort((a, b) => {
-   const ma = memory[a.key]?.m || 0;
-   const mb = memory[b.key]?.m || 0;
-   if ((mb > 0) !== (ma > 0)) return mb > 0 ? 1 : -1;
-   if (mb !== ma) return mb - ma;
-   const ba = savedKeys.has(`${a.course.id}:${a.expr.group}`) ? 1 : 0;
-   const bb = savedKeys.has(`${b.course.id}:${b.expr.group}`) ? 1 : 0;
-   if (bb !== ba) return bb - ba;
-   const sa = (memory[a.key]?.s || 0) > 0 ? 1 : 0;
-   const sb = (memory[b.key]?.s || 0) > 0 ? 1 : 0;
-   if (sa !== sb) return sa - sb;
-   return (memory[a.key]?.t || 0) - (memory[b.key]?.t || 0);
+   const sa = fsrsPriorityScore(memory[a.key], savedKeys.has(`${a.course.id}:${a.expr.group}`), nowMs);
+   const sb = fsrsPriorityScore(memory[b.key], savedKeys.has(`${b.course.id}:${b.expr.group}`), nowMs);
+   return sb - sa;
   });
 
-  const topSlice = scored.slice(0, Math.min(3, scored.length));
+  const topSlice = scored.slice(0, Math.min(2, scored.length));
   const chosen = topSlice[Math.floor(Math.random() * topSlice.length)];
+  const chosenEntry = memory[chosen.key] ? normalizeEntry(memory[chosen.key]) : null;
 
   const uniqueOf = arr => {
    const seen = new Set();
@@ -155,8 +277,7 @@
   const poolPhrases = uniqueOf(pool);
   const allPhrases = uniqueOf(allFlat);
   const canChoice = allPhrases.length >= 4;
-  const wantRecall = turnIndex > 0 && turnIndex % 3 === 2;
-  const mode = (!canChoice || wantRecall) ? 'recall' : 'choice';
+  const mode = fsrsTargetMode(chosenEntry, canChoice, muted, turnIndex);
 
   let options = [];
   if (mode === 'choice') {
@@ -166,7 +287,9 @@
    const distractors = samePool.concat(extras).slice(0, 3);
    options = shuffle([chosen.expr.phrase, ...distractors]);
   }
-  return { key: chosen.key, course: chosen.course, expr: chosen.expr, mode, options, isRetry: false };
+  const r = fsrsRetrievability(chosenEntry, nowMs);
+  const rescueHint = Boolean(chosenEntry && chosenEntry.s > 0 && r < 0.90);
+  return { key: chosen.key, course: chosen.course, expr: chosen.expr, mode, options, isRetry: false, rescueHint };
  }
 
  function milestoneTitle(totalCardsAfter, prevCards, perfectBatch) {
@@ -298,6 +421,8 @@
   let muted = isMuted();
   let selectedOption = null;
   let revealedRecall = false;
+  let cardShownAt = performance.now();
+  let revealLatencyMs = 0;
   let resolved = false;
   let missed = false;
   let lastGain = '';
@@ -310,14 +435,10 @@
    return { pool, allFlat, savedKeys };
   }
 
-  function recordAnswer(key, isMissed) {
+  function recordAnswer(key, isMissed, responseMs = 0) {
    const mem = readMemory();
-   const prev = mem[key] || { s: 0, m: 0, t: 0 };
-   mem[key] = {
-    s: (prev.s || 0) + 1,
-    m: isMissed ? (prev.m || 0) + 1 : Math.max(0, (prev.m || 0) - 1),
-    t: Date.now()
-   };
+   const grade = fsrsImplicitGrade(isMissed, responseMs);
+   mem[key] = fsrsReview(mem[key], grade, Date.now());
    writeJson(MEMORY_KEY, mem);
    if (!isMissed) {
     const daily = readDaily();
@@ -340,24 +461,28 @@
    if (onStatsChange) onStatsChange();
   }
 
-  function dealNext(resetTurn = false) {
+  function dealNext(resetTurn = false, autoplayListen = true) {
    clearTimeout(autoTimer);
    if (!resetTurn) turnIndex++;
    selectedOption = null;
    revealedRecall = false;
+   cardShownAt = performance.now();
+   revealLatencyMs = 0;
    resolved = false;
    missed = false;
    lastGain = '';
    const dueIdx = retryQueue.findIndex(r => r.dueAt <= turnIndex);
    if (dueIdx >= 0) {
     const due = retryQueue.splice(dueIdx, 1)[0];
-    currentCard = { ...due.card, isRetry: true };
-    render();
-    return;
+    currentCard = { ...due.card, isRetry: true, rescueHint: false };
+   } else {
+    const { pool, allFlat, savedKeys } = activePoolData();
+    currentCard = pickNextCard(pool, allFlat, readMemory(), savedKeys, recentKeys, turnIndex, muted, Date.now());
    }
-   const { pool, allFlat, savedKeys } = activePoolData();
-   currentCard = pickNextCard(pool, allFlat, readMemory(), savedKeys, recentKeys, turnIndex);
    render();
+   if (autoplayListen && currentCard && currentCard.mode === 'listen' && !muted) {
+    playSentenceAudio(currentCard.course.id, currentCard.expr.group);
+   }
   }
 
   function advanceAfterResolved() {
@@ -370,7 +495,7 @@
    dealNext(false);
   }
 
-  function handleMiss(card) {
+  function handleMiss(card, responseMs) {
    missed = true;
    resolved = true;
    lastGain = '';
@@ -378,19 +503,19 @@
    if (!retryQueue.some(r => r.card.key === card.key)) {
     retryQueue.push({ dueAt: turnIndex + 3, card });
    }
-   recordAnswer(card.key, true);
-   if (!muted) playSentenceAudio(card.course.id, card.expr.group);
+   recordAnswer(card.key, true, responseMs);
+   if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
   }
 
-  function handleSuccess(card, allowSilentAutoAdvance) {
+  function handleSuccess(card, allowSilentAutoAdvance, responseMs) {
    missed = false;
    resolved = true;
    recentKeys = recentKeys.concat(card.key).slice(-12);
    const prevLifetime = getLifetimeStats().cards;
-   recordAnswer(card.key, false);
+   recordAnswer(card.key, false, responseMs);
    batchCleared++;
    lastGain = '+1 · 已记入今日学习';
-   if (!muted) playSentenceAudio(card.course.id, card.expr.group);
+   if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
    const hitMilestone = batchCleared >= MILESTONE_STEP;
    if (hitMilestone) {
     recordMilestoneRound();
@@ -427,15 +552,27 @@
     centerHtml = `<div class="quiz-celebrate"><canvas class="quiz-sparkles" aria-hidden="true"></canvas><div class="quiz-celebrate-body"><div class="quiz-check-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></div><h2 class="quiz-milestone">${esc(milestoneText || `又拿下 ${MILESTONE_STEP} 个表达`)}</h2><p class="quiz-complete-sub">今日已刷 ${todayCount} 词 · 全部记入学习记录</p>${struggledHtml}<div class="quiz-milestone-actions">${stopBtn}<button type="button" class="quiz-primary-btn" data-quiz-continue>继续刷</button></div></div></div>`;
    } else if (currentCard) {
     const card = currentCard;
-    const sourceLabel = `${card.isRetry ? '再巩固 · ' : ''}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
+    const prefix = card.isRetry ? '再巩固 · ' : (card.rescueHint ? '快忘了 · ' : '');
+    const sourceLabel = `${prefix}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
     const showOrig = card.expr.text && card.expr.text.toLowerCase() !== card.expr.phrase.toLowerCase();
-    const replayHtml = (resolved || revealedRecall) ? `<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button>` : '';
+    const showReplay = resolved || revealedRecall || card.mode === 'listen';
+    const replayHtml = showReplay ? `<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button>` : '';
 
-    let promptExtra = '';
-    if (card.mode === 'recall' && revealedRecall) {
-     promptExtra = `<div class="quiz-answer-phrase">${esc(card.expr.phrase)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
-    } else if (resolved && showOrig) {
-     promptExtra = `<div class="quiz-orig">${esc(card.expr.text)}</div>`;
+    let promptBody = '';
+    if (card.mode === 'listen') {
+     if (!revealedRecall) {
+      promptBody = `<div class="quiz-listen-prompt"><button type="button" class="quiz-listen-btn" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="m8 5 12 7-12 7Z"/></svg><span>听原声 · 脑中反应含义</span></button><p class="quiz-listen-hint">直觉级盲听检验 · 想不出随时揭晓</p></div>`;
+     } else {
+      promptBody = `<div class="quiz-answer-phrase" style="margin-top:0">${esc(card.expr.phrase)}</div><div class="quiz-prompt-zh" style="font-size:18px;margin-top:8px">${esc(card.expr.zh)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
+     }
+    } else {
+     let promptExtra = '';
+     if (card.mode === 'recall' && revealedRecall) {
+      promptExtra = `<div class="quiz-answer-phrase">${esc(card.expr.phrase)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
+     } else if (resolved && showOrig) {
+      promptExtra = `<div class="quiz-orig">${esc(card.expr.text)}</div>`;
+     }
+     promptBody = `<div class="quiz-prompt-zh">${esc(card.expr.zh)}</div>${promptExtra}`;
     }
 
     let bottomZone = '';
@@ -454,16 +591,19 @@
      }).join('');
      bottomZone = `<div class="quiz-row-list">${opts}</div>`;
     } else if (!revealedRecall) {
-     bottomZone = `<button type="button" class="quiz-reveal-row" data-quiz-reveal>先试着说出来 · 点此揭晓</button>`;
+     const cta = card.mode === 'listen' ? '听懂了或想核对 · 点此揭晓' : '先试着说出来 · 点此揭晓';
+     bottomZone = `<button type="button" class="quiz-reveal-row" data-quiz-reveal>${cta}</button>`;
     } else {
-     bottomZone = `<div class="quiz-recall-row"><button type="button" class="quiz-recall-cell muted" data-quiz-recall-miss>再巩固</button><span class="quiz-recall-sep"></span><button type="button" class="quiz-recall-cell ok" data-quiz-recall-hit>脱口而出 ✓</button></div>`;
+     const okLabel = card.mode === 'listen' ? '一听就懂 ✓' : '脱口而出 ✓';
+     bottomZone = `<div class="quiz-recall-row"><button type="button" class="quiz-recall-cell muted" data-quiz-recall-miss>再巩固</button><span class="quiz-recall-sep"></span><button type="button" class="quiz-recall-cell ok" data-quiz-recall-hit>${okLabel}</button></div>`;
     }
 
     const nextSlot = (resolved && card.mode === 'choice')
      ? `<button type="button" class="quiz-next-pill${missed ? ' missed' : ''}" data-quiz-next>${!missed && lastGain ? `<span class="quiz-gain">${esc(lastGain)}</span><span class="quiz-gain-dot">·</span>` : ''}<span>${missed ? '记住了 · 下一个 ›' : '下一个 ›'}</span></button>`
      : '';
 
-    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${card.isRetry ? ' retry' : ''}">${esc(sourceLabel)}</span>${replayHtml}</div><div class="quiz-prompt-zh">${esc(card.expr.zh)}</div>${promptExtra}</div><div class="quiz-card-sep"></div>${bottomZone}</div><div class="quiz-next-slot">${nextSlot}</div>`;
+    const tagCls = card.isRetry ? ' retry' : (card.rescueHint ? ' rescue' : '');
+    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${tagCls}">${esc(sourceLabel)}</span>${replayHtml}</div>${promptBody}</div><div class="quiz-card-sep"></div>${bottomZone}</div><div class="quiz-next-slot">${nextSlot}</div>`;
    }
 
    container.innerHTML = `<div class="quiz-stage">${topBar}<div class="quiz-center">${centerHtml}</div></div>`;
@@ -512,7 +652,8 @@
    if (!card) return;
    if (e.target.closest('[data-quiz-reveal]')) {
     revealedRecall = true;
-    if (!muted) playSentenceAudio(card.course.id, card.expr.group);
+    revealLatencyMs = Math.max(1, Math.round(performance.now() - cardShownAt));
+    if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
     render();
     return;
    }
@@ -520,20 +661,21 @@
    if (optBtn && !resolved) {
     const idx = Number(optBtn.dataset.quizOpt);
     const picked = card.options[idx];
+    const responseMs = Math.max(1, Math.round(performance.now() - cardShownAt));
     selectedOption = picked;
     const ok = picked && picked.toLowerCase() === card.expr.phrase.toLowerCase();
-    if (ok) handleSuccess(card, true); else handleMiss(card);
+    if (ok) handleSuccess(card, true, responseMs); else handleMiss(card, responseMs);
     render();
     if (ok) requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-micro-sparkles'), true));
     return;
    }
    if (e.target.closest('[data-quiz-recall-miss]')) {
-    handleMiss(card);
+    handleMiss(card, revealLatencyMs || Math.max(1, Math.round(performance.now() - cardShownAt)));
     dealNext(false);
     return;
    }
    if (e.target.closest('[data-quiz-recall-hit]')) {
-    handleSuccess(card, false);
+    handleSuccess(card, false, revealLatencyMs || Math.max(1, Math.round(performance.now() - cardShownAt)));
     advanceAfterResolved();
     return;
    }
@@ -542,22 +684,27 @@
    }
   });
 
-  dealNext(true);
+  dealNext(true, false);
 
   return {
    setCourses: newCourses => {
     currentCourses = newCourses || [];
     const { pool } = activePoolData();
     if (!currentCard || !pool.some(p => p.key === currentCard.key)) {
-     dealNext(true);
+     dealNext(true, false);
     } else {
      render();
     }
    },
    refresh: () => {
     const { pool } = activePoolData();
-    if (!currentCard || !pool.some(p => p.key === currentCard.key)) dealNext(true);
-    else render();
+    if (!currentCard || !pool.some(p => p.key === currentCard.key)) dealNext(true, true);
+    else {
+     render();
+     if (currentCard && currentCard.mode === 'listen' && !revealedRecall && !muted) {
+      playSentenceAudio(currentCard.course.id, currentCard.expr.group);
+     }
+    }
    },
    pauseAudio: () => sharedAudio.pause()
   };
@@ -570,6 +717,8 @@
   shortCourseTitle,
   getTodayQuizCards,
   getLifetimeStats,
+  getFamiliarity,
+  passiveBoostSentence,
   mountQuiz
  };
 })();

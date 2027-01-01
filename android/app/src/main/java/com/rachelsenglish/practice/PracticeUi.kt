@@ -1043,7 +1043,9 @@ private fun formatSpeed(speed: Float): String = when {
             Setting("发音提示",model.cues,model::updateCues)
             Text("长按上一句／下一句可切换课程",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=8.dp,bottom=4.dp))
             Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={moreExpanded=!moreExpanded}).testTag("more-settings").semantics {stateDescription=if(moreExpanded)"已展开" else "已收起"},verticalAlignment=Alignment.CenterVertically) {
-                Text("更多设置",fontSize=15.sp,modifier=Modifier.weight(1f));Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=moreRotation.value})
+                Text("更多设置",fontSize=15.sp,modifier=Modifier.weight(1f))
+                if(model.hasAppUpdate&&!moreExpanded)UnseenDot(Modifier.padding(end=8.dp))
+                Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=moreRotation.value})
             }
             }
             AnimatedVisibility(generalOnly||moreExpanded,enter=if(LocalReduced.current)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(120)),exit=if(LocalReduced.current)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))) {
@@ -1051,6 +1053,7 @@ private fun formatSpeed(speed: Float): String = when {
                     if(generalOnly)Setting("发音提示",model.cues,model::updateCues)
                     AppearanceSetting(model,systemContrast)
                     CloudStudySetting(model)
+                    AppUpdateSetting(model)
                 }
             }
         }
@@ -1117,6 +1120,82 @@ private fun formatSpeed(speed: Float): String = when {
                 Setting("减少透明效果",model.reduceTransparency,model::updateReduceTransparency)
                 Setting(if(systemContrast)"增强对比度 · 系统已启用" else "增强对比度",model.enhanceContrast||systemContrast,model::updateEnhanceContrast,enabled=!systemContrast)
             }
+        }
+    }
+}
+@Composable private fun AppUpdateSetting(model: PracticeModel) {
+    val palette=LocalPracticePalette.current
+    val context=LocalContext.current
+    val state=model.appUpdateState
+    Column(Modifier.fillMaxWidth().testTag("app-update-setting")) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min=56.dp)
+                .clickable(
+                    enabled=state !is AppUpdateState.Checking&&state !is AppUpdateState.Downloading,
+                    interactionSource=remember {MutableInteractionSource()},
+                    indication=null,
+                    role=Role.Button,
+                    onClick={
+                        when(state) {
+                            is AppUpdateState.Available -> model.downloadAndInstallAppUpdate()
+                            is AppUpdateState.ReadyToInstall -> model.installReadyAppUpdate()
+                            else -> model.checkForAppUpdate(explicit=true)
+                        }
+                    }
+                ),
+            verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(8.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("应用版本",fontSize=15.sp,color=palette.ink)
+                Text("当前 v${BuildConfig.VERSION_NAME}",fontSize=11.sp,color=palette.muted)
+            }
+            when(state) {
+                is AppUpdateState.Idle -> Text("检查更新 ›",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.Checking -> Text("检查中…",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.UpToDate -> Text("已是最新",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.Available -> {
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        UnseenDot(Modifier.size(5.dp))
+                        Text("更新 v${state.release.version}",fontSize=13.sp,fontWeight=FontWeight.Medium,color=palette.accent)
+                    }
+                }
+                is AppUpdateState.Downloading -> {
+                    val pct=if(state.totalBytes>0L)((state.downloadedBytes*100L)/state.totalBytes).toInt().coerceIn(0,100) else 0
+                    Text("下载中 $pct%",fontSize=12.sp,color=palette.accent,style=TextStyle(fontFeatureSettings="tnum"))
+                }
+                is AppUpdateState.ReadyToInstall -> Text("立即安装 v${state.release.version}",fontSize=13.sp,fontWeight=FontWeight.Medium,color=palette.accent)
+                is AppUpdateState.Failed -> Text("重试",fontSize=12.sp,color=palette.accent)
+            }
+        }
+        when(state) {
+            is AppUpdateState.Available -> {
+                if(state.release.notes.isNotBlank()) {
+                    Text(state.release.notes,fontSize=11.sp,lineHeight=17.sp,color=palette.muted,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=8.dp))
+                }
+            }
+            is AppUpdateState.Downloading -> {
+                val frac=if(state.totalBytes>0L)(state.downloadedBytes.toFloat()/state.totalBytes.toFloat()).coerceIn(0f,1f) else 0f
+                Box(Modifier.fillMaxWidth().padding(bottom=10.dp).height(3.dp).clip(RoundedCornerShape(999.dp)).background(palette.track).drawBehind {
+                    val w=size.width*frac
+                    if(w>0f)drawRoundRect(palette.accent,size=Size(w,size.height),cornerRadius=androidx.compose.ui.geometry.CornerRadius(size.height/2f))
+                })
+            }
+            is AppUpdateState.Failed -> {
+                Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(state.message,fontSize=11.sp,color=palette.muted,modifier=Modifier.weight(1f))
+                    Text(
+                        "浏览器打开 ↗",
+                        fontSize=11.sp,
+                        color=palette.accent,
+                        modifier=Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={
+                                runCatching {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(state.releaseUrl)))}
+                            }).padding(horizontal=6.dp,vertical=4.dp)
+                    )
+                }
+            }
+            else -> {}
         }
     }
 }

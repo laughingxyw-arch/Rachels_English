@@ -356,7 +356,11 @@ html[data-solid-material] .settings-panel{background:var(--surface);backdrop-fil
 .quiz-prompt-zone[data-quiz-card-next]{cursor:pointer}
 .quiz-card-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
 .quiz-source-tag{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.quiz-source-tag.retry{color:var(--expr-swatch)}
+.quiz-source-tag.retry,.quiz-source-tag.rescue{color:var(--expr-swatch)}
+.quiz-listen-prompt{padding:10px 0 4px}
+.quiz-listen-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:var(--selected);color:var(--accent);font-size:15px;font-weight:550}
+.quiz-listen-btn:hover{opacity:.9}
+.quiz-listen-hint{margin:12px 0 0;font-size:12px;color:var(--muted)}
 .quiz-replay-link{padding:2px 6px;font-size:12px;font-weight:550;color:var(--accent);border-radius:8px;flex-shrink:0}
 .quiz-replay-link:hover{background:var(--selected)}
 .quiz-prompt-zh{font-size:23px;line-height:1.42;font-weight:550;color:var(--ink)}
@@ -444,6 +448,12 @@ html[data-theme="dark"] .quiz-check-badge{background:rgba(82,201,158,.16);color:
 .expr-card-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;color:var(--muted)}
 .expr-card.playing .expr-card-side{color:var(--accent)}
 .expr-card-sent{font-size:10px;font-variant-numeric:tabular-nums}
+.expr-fam{font-size:10px;line-height:1;padding:3px 6px;border-radius:999px;font-weight:500;letter-spacing:.2px}
+.expr-fam.new{color:var(--muted);background:var(--bg)}
+.expr-fam.learning{color:var(--accent);background:var(--selected)}
+.expr-fam.intuitive{color:#228765;background:rgba(46,158,120,.14)}
+html[data-theme="dark"] .expr-fam.intuitive{color:#52c99e;background:rgba(82,201,158,.16)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .expr-fam.intuitive{color:#52c99e;background:rgba(82,201,158,.16)}}
 .empty-box{background:var(--surface);border-radius:16px;padding:24px;font-size:13px;line-height:1.7;color:var(--muted)}
 
 /* Tablet landscape & desktop split-view workbench (matches Android width>=840 && height>=500 && width>height) */

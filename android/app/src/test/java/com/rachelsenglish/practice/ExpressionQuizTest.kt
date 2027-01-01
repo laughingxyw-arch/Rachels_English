@@ -42,20 +42,39 @@ class ExpressionQuizTest {
         assertFalse("Unreached sentence 74 while at sentence 25 must NOT be quizzed", "HIMYM_LONG:74:2" in keys)
     }
 
-    @Test fun pickNextCardPrioritizesWeakAndMixesModesCleanly() {
+    @Test fun pickNextCardUsesFsrsPriorityAndProgressiveModes() {
         val courses = sampleCourses()
         val all = flattenExpressions(courses)
         val learned = all.filter { it.course.id == "COURSE_A" }
-        val memory = mapOf("COURSE_A:0:0" to QuizMemoryEntry(seen = 2, missed = 3, lastAt = 1000L))
-        val first = pickNextQuizCard(learned, all, memory, emptySet(), emptyList(), turnIndex = 0, random = Random(42))
+        val now = 20L * 86_400_000L
+        val memory = mapOf(
+            "COURSE_A:0:0" to QuizMemoryEntry(seen = 2, missed = 3, lastAt = now - 86_400_000L, stability = 0.5, difficulty = 7.0),
+            "COURSE_A:1:1" to QuizMemoryEntry(seen = 3, missed = 0, lastAt = now - 8 * 86_400_000L, stability = 4.0, difficulty = 4.5),
+            "COURSE_A:2:2" to QuizMemoryEntry(seen = 5, missed = 0, lastAt = now - 25 * 86_400_000L, stability = 14.0, difficulty = 3.8)
+        )
+        // Weak card (S < 2d) should get CHOICE with 4 options containing the answer.
+        val weakOnly = learned.filter { it.key == "COURSE_A:0:0" }
+        val first = pickNextQuizCard(weakOnly, all, memory, emptySet(), emptyList(), turnIndex = 0, muted = false, nowMs = now, random = Random(42))
         assertNotNull(first)
         assertEquals(QuizCardMode.CHOICE, first!!.mode)
         assertEquals(4, first.options.size)
         assertTrue(first.expression.phrase in first.options)
 
-        val third = pickNextQuizCard(learned, all, memory, emptySet(), listOf(first.key), turnIndex = 2, random = Random(42))
-        assertNotNull(third)
-        assertEquals(QuizCardMode.RECALL, third!!.mode)
+        // Consolidating card (2d <= S < 10d) should upgrade to active RECALL.
+        val midOnly = learned.filter { it.key == "COURSE_A:1:1" }
+        val second = pickNextQuizCard(midOnly, all, memory, emptySet(), emptyList(), turnIndex = 0, muted = false, nowMs = now, random = Random(42))
+        assertNotNull(second)
+        assertEquals(QuizCardMode.RECALL, second!!.mode)
+        assertTrue(second.rescueHint)
+
+        // Mature card (S >= 10d) should upgrade to audio-first LISTEN when unmuted, and fall back to RECALL when muted.
+        val matureOnly = learned.filter { it.key == "COURSE_A:2:2" }
+        val listenCard = pickNextQuizCard(matureOnly, all, memory, emptySet(), emptyList(), turnIndex = 0, muted = false, nowMs = now, random = Random(42))
+        assertNotNull(listenCard)
+        assertEquals(QuizCardMode.LISTEN, listenCard!!.mode)
+        val mutedCard = pickNextQuizCard(matureOnly, all, memory, emptySet(), emptyList(), turnIndex = 0, muted = true, nowMs = now, random = Random(42))
+        assertNotNull(mutedCard)
+        assertEquals(QuizCardMode.RECALL, mutedCard!!.mode)
     }
 
     @Test fun milestoneTitlesCelebrateCrossedThresholdsAndPerfectBatches() {
@@ -65,8 +84,12 @@ class ExpressionQuizTest {
     }
 
     @Test fun memoryAndDailyStatsRoundTripCleanly() {
-        val mem = mapOf("A:0:0" to QuizMemoryEntry(seen = 4, missed = 1, lastAt = 123456L))
+        val mem = mapOf("A:0:0" to QuizMemoryEntry(seen = 4, missed = 1, lastAt = 123456L, stability = 3.25, difficulty = 4.8))
         assertEquals(mem, parseQuizMemory(serializeQuizMemory(mem)))
+        // Legacy 4-column records migrate cleanly into FSRS entries.
+        val migrated = parseQuizMemory("B:1:0|2|0|999999")
+        assertEquals(2, migrated["B:1:0"]?.seen)
+        assertTrue((migrated["B:1:0"]?.stability ?: 0.0) > 1.0)
         val daily = mapOf("2027-01-01" to QuizDailyStat(cards = 15, rounds = 1))
         assertEquals(daily, parseQuizDaily(serializeQuizDaily(daily)))
     }
