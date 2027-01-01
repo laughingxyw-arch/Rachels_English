@@ -10,4 +10,4 @@
 
 导入新课程提取「核心表达」（`expressions`）时：既收字面与语感有落差的地道惯用法/高频热梗（如 `sth. will be studied`、`just my two cents`、`sleep on it`），也保留虽基础但有助于训练口语直觉脱口而出的高频动词/搭配框架（如 `figure out`、`manage to do sth.`、`come up with`、`make sense`、`in case`）；过滤掉无语块价值的零散程度词、普通过渡词和纯概念名词（如 `pretty good`、`first of all`、`liquid glass`）。
 
-导入新课程切分单句卡片（`groups`）时：以自然的一口气语块或单轮短句为准，单卡控制在约 5–13 词 / 1.5–3.8 秒（对标 Friends / Tower Bridge / 寻妈记节奏）；避免把两三句长对白或长复合句塞进同一个卡片造成跟读压力，优先在真实音频停顿谷点切开。
+导入新课程切分单句卡片（`groups`）时：以**语义完整的自然单句**为首要原则，目标约 10–17 词 / 2.8–5.5 秒；绝不在 `if`、`that`、`and`、`or`、`figure out` 等从句或动宾结构中间硬切，也不留 2–4 词碎尾；只有当单轮包含多句完整对白或超过约 18–20 词 / 6 秒的长复合句时，才在独立从句的真实停顿谷点切开。

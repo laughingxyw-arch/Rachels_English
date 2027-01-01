@@ -1,1 +1,512 @@
-window.LESSON = {"groups": [{"id": 0, "start": 0.0, "end": 1.78, "zh": "对了，既然聊到这儿了，", "phrases": [{"text": "And hey, while we're here, uh,", "start": 0.0, "end": 1.78}], "audioFile": "audio/MKBHDOP16/g001.m4a", "lead": 0.0, "duration": 1.86, "spoken": "An' hey, while we're here, uh,", "expressions": [{"text": "while we're here", "phrase": "while we're here", "zh": "既然聊到这儿了；顺便提一句"}]}, {"id": 1, "start": 1.78, "end": 3.92, "zh": "一加 15 我已经用了差不多一年了。", "phrases": [{"text": "you know, I've been using the 15 for like a year now.", "start": 1.78, "end": 3.92}], "audioFile": "audio/MKBHDOP16/g002.m4a", "lead": 0.08, "duration": 2.3, "spoken": "y'know, I've bin usin' the fifteen for like-a year now."}, {"id": 2, "start": 3.92, "end": 6.08, "zh": "它这段时间推的 ColorOS 系统更新，", "phrases": [{"text": "These ColorOS updates that it's been getting —", "start": 3.92, "end": 6.08}], "audioFile": "audio/MKBHDOP16/g003.m4a", "lead": 0.08, "duration": 2.32, "spoken": "These ColorOS updates thad-it's bin geddin' —"}, {"id": 3, "start": 6.08, "end": 7.54, "zh": "整体上还挺不错的。", "phrases": [{"text": "they're mostly pretty good.", "start": 6.08, "end": 7.54}], "audioFile": "audio/MKBHDOP16/g004.m4a", "lead": 0.08, "duration": 1.62, "spoken": "they're mos'ly priddy good."}, {"id": 4, "start": 7.54, "end": 10.26, "zh": "我很喜欢它的性能一直保持流畅跟手，", "phrases": [{"text": "I love that the performance is staying snappy,", "start": 7.54, "end": 10.26}], "audioFile": "audio/MKBHDOP16/g005.m4a", "lead": 0.08, "duration": 2.88, "spoken": "I love that the performance-iz stayin' snappy,", "expressions": [{"text": "staying snappy", "phrase": "stay snappy", "zh": "保持流畅跟手；响应干脆"}]}, {"id": 5, "start": 10.26, "end": 11.9, "zh": "而且越用越顺。", "phrases": [{"text": "and actually improving over time.", "start": 10.26, "end": 11.9}], "audioFile": "audio/MKBHDOP16/g006.m4a", "lead": 0.08, "duration": 1.8, "spoken": "an' ac-shully improvin' over time.", "expressions": [{"text": "over time", "phrase": "over time", "zh": "随着时间推移；久而久之"}]}, {"id": 6, "start": 11.9, "end": 14.9, "zh": "不过多了很多外观改动，", "phrases": [{"text": "But there is a lot of aesthetic changes", "start": 11.9, "end": 14.9}], "audioFile": "audio/MKBHDOP16/g007.m4a", "lead": 0.08, "duration": 3.16, "spoken": "But there-iz a lod-uv aesthetic changes"}, {"id": 7, "start": 14.9, "end": 19.6, "zh": "像液态玻璃、半透明效果这类以前没有的东西，", "phrases": [{"text": "and like liquid glass and transparency stuff that wasn't here before,", "start": 14.9, "end": 19.6}], "audioFile": "audio/MKBHDOP16/g008.m4a", "lead": 0.08, "duration": 4.86, "spoken": "an' like liquid glass an' transparency stuff that wasn' here before,"}, {"id": 8, "start": 19.6, "end": 22.78, "zh": "但我不太喜欢那些，觉得其实没必要。", "phrases": [{"text": "and I didn't love that, I didn't think we needed it.", "start": 19.6, "end": 22.78}], "audioFile": "audio/MKBHDOP16/g009.m4a", "lead": 0.08, "duration": 3.34, "spoken": "an' I didn' love that, I didn' think we need-ed-it."}, {"id": 9, "start": 22.78, "end": 23.74, "zh": "个人拙见。", "phrases": [{"text": "Just my two cents.", "start": 22.78, "end": 23.74}], "audioFile": "audio/MKBHDOP16/g010.m4a", "lead": 0.08, "duration": 1.12, "spoken": "Jus' my two cents.", "expressions": [{"text": "Just my two cents", "phrase": "just my two cents", "zh": "个人拙见；仅代表我的一点看法"}]}, {"id": 10, "start": 23.74, "end": 26.35, "zh": "你知道，当我说“一加的没落值得写进教科书研究”的时候，", "phrases": [{"text": "You know, when I said the downfall of OnePlus will be studied", "start": 23.74, "end": 26.35}], "audioFile": "audio/MKBHDOP16/g011.m4a", "lead": 0.08, "duration": 2.77, "spoken": "Y'know, when-I said the downfall-uv OnePlus will be studied", "expressions": [{"text": "will be studied", "phrase": "sth. will be studied", "zh": "（热梗）值得被写进教科书研究"}]}, {"id": 11, "start": 26.35, "end": 27.72, "zh": "那是在今年一月份，", "phrases": [{"text": "back in January,", "start": 26.35, "end": 27.72}], "audioFile": "audio/MKBHDOP16/g012.m4a", "lead": 0.08, "duration": 1.53, "spoken": "back-in January,"}, {"id": 12, "start": 27.72, "end": 30.8, "zh": "首先，当时视频一发，我记得收到一堆评论，", "phrases": [{"text": "first of all, when I published that I remember getting a lot of comments", "start": 27.72, "end": 30.8}], "audioFile": "audio/MKBHDOP16/g013.m4a", "lead": 0.08, "duration": 3.24, "spoken": "firs'-uv-all, when-I publish'-that I remember geddin' a lod-uv comments"}, {"id": 13, "start": 30.8, "end": 33.75, "zh": "说我下结论太早了——可如今你看。", "phrases": [{"text": "about how that take was maybe a little early, but now here we are.", "start": 30.8, "end": 33.75}], "audioFile": "audio/MKBHDOP16/g014.m4a", "lead": 0.08, "duration": 3.03, "spoken": "abou' how that take was maybe a liddle early, but now here we are.", "expressions": [{"text": "that take", "phrase": "one's take (on sth.)", "zh": "那个观点/看法"}, {"text": "now here we are", "phrase": "now here we are", "zh": "结果如今你看；果然走到这一步了"}]}], "drill": [{"group": 0, "whole": true, "text": "And hey, while we're here, uh,", "audioFile": "audio/MKBHDOP16/g001.m4a", "lead": 0.0, "sourceStart": 0.0, "sourceEnd": 1.78, "duration_seconds": 1.86, "repeats": 3, "start_seconds": 0.0, "plays": [{"start_seconds": 0.0, "duration_seconds": 1.86}, {"start_seconds": 2.56, "duration_seconds": 1.86}, {"start_seconds": 5.12, "duration_seconds": 1.86}], "end_seconds": 6.98}, {"group": 1, "whole": true, "text": "you know, I've been using the 15 for like a year now.", "audioFile": "audio/MKBHDOP16/g002.m4a", "lead": 0.08, "sourceStart": 1.78, "sourceEnd": 3.92, "duration_seconds": 2.3, "repeats": 3, "start_seconds": 8.18, "plays": [{"start_seconds": 8.18, "duration_seconds": 2.3}, {"start_seconds": 11.18, "duration_seconds": 2.3}, {"start_seconds": 14.18, "duration_seconds": 2.3}], "end_seconds": 16.48}, {"group": 2, "whole": true, "text": "These ColorOS updates that it's been getting —", "audioFile": "audio/MKBHDOP16/g003.m4a", "lead": 0.08, "sourceStart": 3.92, "sourceEnd": 6.08, "duration_seconds": 2.32, "repeats": 3, "start_seconds": 17.68, "plays": [{"start_seconds": 17.68, "duration_seconds": 2.32}, {"start_seconds": 20.7, "duration_seconds": 2.32}, {"start_seconds": 23.72, "duration_seconds": 2.32}], "end_seconds": 26.04}, {"group": 3, "whole": true, "text": "they're mostly pretty good.", "audioFile": "audio/MKBHDOP16/g004.m4a", "lead": 0.08, "sourceStart": 6.08, "sourceEnd": 7.54, "duration_seconds": 1.62, "repeats": 3, "start_seconds": 27.24, "plays": [{"start_seconds": 27.24, "duration_seconds": 1.62}, {"start_seconds": 29.56, "duration_seconds": 1.62}, {"start_seconds": 31.88, "duration_seconds": 1.62}], "end_seconds": 33.5}, {"group": 4, "whole": true, "text": "I love that the performance is staying snappy,", "audioFile": "audio/MKBHDOP16/g005.m4a", "lead": 0.08, "sourceStart": 7.54, "sourceEnd": 10.26, "duration_seconds": 2.88, "repeats": 3, "start_seconds": 34.7, "plays": [{"start_seconds": 34.7, "duration_seconds": 2.88}, {"start_seconds": 38.28, "duration_seconds": 2.88}, {"start_seconds": 41.86, "duration_seconds": 2.88}], "end_seconds": 44.74}, {"group": 5, "whole": true, "text": "and actually improving over time.", "audioFile": "audio/MKBHDOP16/g006.m4a", "lead": 0.08, "sourceStart": 10.26, "sourceEnd": 11.9, "duration_seconds": 1.8, "repeats": 3, "start_seconds": 45.94, "plays": [{"start_seconds": 45.94, "duration_seconds": 1.8}, {"start_seconds": 48.44, "duration_seconds": 1.8}, {"start_seconds": 50.94, "duration_seconds": 1.8}], "end_seconds": 52.74}, {"group": 6, "whole": true, "text": "But there is a lot of aesthetic changes", "audioFile": "audio/MKBHDOP16/g007.m4a", "lead": 0.08, "sourceStart": 11.9, "sourceEnd": 14.9, "duration_seconds": 3.16, "repeats": 3, "start_seconds": 53.94, "plays": [{"start_seconds": 53.94, "duration_seconds": 3.16}, {"start_seconds": 57.8, "duration_seconds": 3.16}, {"start_seconds": 61.66, "duration_seconds": 3.16}], "end_seconds": 64.82}, {"group": 7, "whole": true, "text": "and like liquid glass and transparency stuff that wasn't here before,", "audioFile": "audio/MKBHDOP16/g008.m4a", "lead": 0.08, "sourceStart": 14.9, "sourceEnd": 19.6, "duration_seconds": 4.86, "repeats": 3, "start_seconds": 66.02, "plays": [{"start_seconds": 66.02, "duration_seconds": 4.86}, {"start_seconds": 71.58, "duration_seconds": 4.86}, {"start_seconds": 77.14, "duration_seconds": 4.86}], "end_seconds": 82.0}, {"group": 8, "whole": true, "text": "and I didn't love that, I didn't think we needed it.", "audioFile": "audio/MKBHDOP16/g009.m4a", "lead": 0.08, "sourceStart": 19.6, "sourceEnd": 22.78, "duration_seconds": 3.34, "repeats": 3, "start_seconds": 83.2, "plays": [{"start_seconds": 83.2, "duration_seconds": 3.34}, {"start_seconds": 87.24, "duration_seconds": 3.34}, {"start_seconds": 91.28, "duration_seconds": 3.34}], "end_seconds": 94.62}, {"group": 9, "whole": true, "text": "Just my two cents.", "audioFile": "audio/MKBHDOP16/g010.m4a", "lead": 0.08, "sourceStart": 22.78, "sourceEnd": 23.74, "duration_seconds": 1.12, "repeats": 3, "start_seconds": 95.82, "plays": [{"start_seconds": 95.82, "duration_seconds": 1.12}, {"start_seconds": 97.64, "duration_seconds": 1.12}, {"start_seconds": 99.46, "duration_seconds": 1.12}], "end_seconds": 100.58}, {"group": 10, "whole": true, "text": "You know, when I said the downfall of OnePlus will be studied", "audioFile": "audio/MKBHDOP16/g011.m4a", "lead": 0.08, "sourceStart": 23.74, "sourceEnd": 26.35, "duration_seconds": 2.77, "repeats": 3, "start_seconds": 101.78, "plays": [{"start_seconds": 101.78, "duration_seconds": 2.77}, {"start_seconds": 105.25, "duration_seconds": 2.77}, {"start_seconds": 108.72, "duration_seconds": 2.77}], "end_seconds": 111.49}, {"group": 11, "whole": true, "text": "back in January,", "audioFile": "audio/MKBHDOP16/g012.m4a", "lead": 0.08, "sourceStart": 26.35, "sourceEnd": 27.72, "duration_seconds": 1.53, "repeats": 3, "start_seconds": 112.69, "plays": [{"start_seconds": 112.69, "duration_seconds": 1.53}, {"start_seconds": 114.92, "duration_seconds": 1.53}, {"start_seconds": 117.15, "duration_seconds": 1.53}], "end_seconds": 118.68}, {"group": 12, "whole": true, "text": "first of all, when I published that I remember getting a lot of comments", "audioFile": "audio/MKBHDOP16/g013.m4a", "lead": 0.08, "sourceStart": 27.72, "sourceEnd": 30.8, "duration_seconds": 3.24, "repeats": 3, "start_seconds": 119.88, "plays": [{"start_seconds": 119.88, "duration_seconds": 3.24}, {"start_seconds": 123.82, "duration_seconds": 3.24}, {"start_seconds": 127.76, "duration_seconds": 3.24}], "end_seconds": 131.0}, {"group": 13, "whole": true, "text": "about how that take was maybe a little early, but now here we are.", "audioFile": "audio/MKBHDOP16/g014.m4a", "lead": 0.08, "sourceStart": 30.8, "sourceEnd": 33.75, "duration_seconds": 3.03, "repeats": 3, "start_seconds": 132.2, "plays": [{"start_seconds": 132.2, "duration_seconds": 3.03}, {"start_seconds": 135.93, "duration_seconds": 3.03}, {"start_seconds": 139.66, "duration_seconds": 3.03}], "end_seconds": 142.69}], "cues": [["while we're here → 顺便过渡引出话题的高频口语"], ["been → 美音弱读成 bin；for like a 快速连读，重音落在 year now"], ["that it's → t 闪音连成 thad-it's；getting 闪音弱收成 geddin'"], ["mostly 省去 t 读成 mos'ly，pretty 美音闪音读成 priddy"], ["performance is 辅元连读成 performance-iz；snappy 重读干脆"], ["actually 口语缩读成 ac-shully，over time 平稳落音"], ["a lot of → t 闪音连读成 a lod-uv，lot 刻意拉长强调改动很多"], ["wasn't here → 省略 t 顺滑滑入 here before"], ["didn't 两个 t 均省略；needed it 闪音连读成 need-ed-it"], ["Just my two cents → 省略 t 连成 jus' my two cents，收尾克制俏皮"], ["when I / downfall of 辅元连读；will be studied 后带出轻笑停顿"], ["back in → 辅元连读成 back-in，引出后续反转"], ["first of all → 省去 t 连成 firs'-uv-all；getting a lot of 连读流畅"], ["a little 闪音读成 a liddle；最后 but now here we are 放慢落地"]], "continuous": {"audioFile": "audio/MKBHDOP16/continuous.m4a", "sourceStart": 0, "duration": 33.75, "sha256": "f0b544f243cdb22864948b0851320522fe3a788ece8018e0a14d9d7b9dfeff1a"}};
+window.LESSON = {
+  "groups": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 3.92,
+      "zh": "对了，既然聊到这儿了，一加 15 我已经用了差不多一年了。",
+      "phrases": [
+        {
+          "text": "And hey, while we're here, uh,",
+          "start": 0.0,
+          "end": 1.78
+        },
+        {
+          "text": "you know, I've been using the 15 for like a year now.",
+          "start": 1.78,
+          "end": 3.92
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g001.m4a",
+      "lead": 0.0,
+      "duration": 4.02,
+      "spoken": "An' hey, while we're here, uh, y'know, I've bin usin' the fifteen for like-a year now.",
+      "expressions": [
+        {
+          "text": "while we're here",
+          "phrase": "while we're here",
+          "zh": "既然聊到这儿了；顺便提一句"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "start": 3.92,
+      "end": 7.54,
+      "zh": "它这段时间推的 ColorOS 系统更新，整体上还挺不错的。",
+      "phrases": [
+        {
+          "text": "These ColorOS updates that it's been getting —",
+          "start": 3.92,
+          "end": 6.08
+        },
+        {
+          "text": "they're mostly pretty good.",
+          "start": 6.08,
+          "end": 7.54
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g002.m4a",
+      "lead": 0.08,
+      "duration": 3.8,
+      "spoken": "These ColorOS updates thad-it's bin geddin' — they're mos'ly priddy good."
+    },
+    {
+      "id": 2,
+      "start": 7.54,
+      "end": 11.9,
+      "zh": "我很喜欢它的性能一直保持流畅跟手，而且越用越顺。",
+      "phrases": [
+        {
+          "text": "I love that the performance is staying snappy,",
+          "start": 7.54,
+          "end": 10.26
+        },
+        {
+          "text": "and actually improving over time.",
+          "start": 10.26,
+          "end": 11.9
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g003.m4a",
+      "lead": 0.08,
+      "duration": 4.54,
+      "spoken": "I love that the performance-iz stayin' snappy, an' ac-shully improvin' over time.",
+      "expressions": [
+        {
+          "text": "staying snappy",
+          "phrase": "stay snappy",
+          "zh": "保持流畅跟手；响应干脆"
+        },
+        {
+          "text": "over time",
+          "phrase": "over time",
+          "zh": "随着时间推移；久而久之"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "start": 11.9,
+      "end": 14.9,
+      "zh": "不过多了很多外观改动，",
+      "phrases": [
+        {
+          "text": "But there is a lot of aesthetic changes",
+          "start": 11.9,
+          "end": 14.9
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g004.m4a",
+      "lead": 0.08,
+      "duration": 3.18,
+      "spoken": "But there-iz a lod-uv aesthetic changes"
+    },
+    {
+      "id": 4,
+      "start": 14.9,
+      "end": 19.6,
+      "zh": "像液态玻璃、半透明效果这类以前没有的东西，",
+      "phrases": [
+        {
+          "text": "and like liquid glass and transparency stuff that wasn't here before,",
+          "start": 14.9,
+          "end": 19.6
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g005.m4a",
+      "lead": 0.08,
+      "duration": 4.88,
+      "spoken": "an' like liquid glass an' transparency stuff that wasn' here before,"
+    },
+    {
+      "id": 5,
+      "start": 19.6,
+      "end": 23.74,
+      "zh": "但我不太喜欢那些，觉得其实没必要。个人拙见。",
+      "phrases": [
+        {
+          "text": "and I didn't love that, I didn't think we needed it.",
+          "start": 19.6,
+          "end": 22.78
+        },
+        {
+          "text": "Just my two cents.",
+          "start": 22.78,
+          "end": 23.74
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g006.m4a",
+      "lead": 0.08,
+      "duration": 4.32,
+      "spoken": "an' I didn' love that, I didn' think we need-ed-it. Jus' my two cents.",
+      "expressions": [
+        {
+          "text": "Just my two cents",
+          "phrase": "just my two cents",
+          "zh": "个人拙见；仅代表我的一点看法"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "start": 23.74,
+      "end": 27.72,
+      "zh": "你知道，当我说“一加的没落值得写进教科书研究”的时候，那是在今年一月份，",
+      "phrases": [
+        {
+          "text": "You know, when I said the downfall of OnePlus will be studied",
+          "start": 23.74,
+          "end": 26.35
+        },
+        {
+          "text": "back in January,",
+          "start": 26.35,
+          "end": 27.72
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g007.m4a",
+      "lead": 0.08,
+      "duration": 4.16,
+      "spoken": "Y'know, when-I said the downfall-uv OnePlus will be studied back-in January,",
+      "expressions": [
+        {
+          "text": "will be studied",
+          "phrase": "sth. will be studied",
+          "zh": "（热梗）值得被写进教科书研究"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "start": 27.72,
+      "end": 30.8,
+      "zh": "首先，当时视频一发，我记得收到一堆评论，",
+      "phrases": [
+        {
+          "text": "first of all, when I published that I remember getting a lot of comments",
+          "start": 27.72,
+          "end": 30.8
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g008.m4a",
+      "lead": 0.08,
+      "duration": 3.26,
+      "spoken": "firs'-uv-all, when-I publish'-that I remember geddin' a lod-uv comments"
+    },
+    {
+      "id": 8,
+      "start": 30.8,
+      "end": 33.75,
+      "zh": "说我下结论太早了——可如今你看。",
+      "phrases": [
+        {
+          "text": "about how that take was maybe a little early, but now here we are.",
+          "start": 30.8,
+          "end": 33.75
+        }
+      ],
+      "audioFile": "audio/MKBHDOP16/g009.m4a",
+      "lead": 0.08,
+      "duration": 3.03,
+      "spoken": "abou' how that take was maybe a liddle early, but now here we are.",
+      "expressions": [
+        {
+          "text": "that take",
+          "phrase": "one's take (on sth.)",
+          "zh": "那个观点/看法"
+        },
+        {
+          "text": "now here we are",
+          "phrase": "now here we are",
+          "zh": "结果如今你看；果然走到这一步了"
+        }
+      ]
+    }
+  ],
+  "drill": [
+    {
+      "group": 0,
+      "whole": true,
+      "text": "And hey, while we're here, uh, you know, I've been using the 15 for like a year now.",
+      "audioFile": "audio/MKBHDOP16/g001.m4a",
+      "lead": 0.0,
+      "sourceStart": 0.0,
+      "sourceEnd": 3.92,
+      "duration_seconds": 4.02,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.02
+        },
+        {
+          "start_seconds": 4.72,
+          "duration_seconds": 4.02
+        },
+        {
+          "start_seconds": 9.44,
+          "duration_seconds": 4.02
+        }
+      ],
+      "end_seconds": 13.46
+    },
+    {
+      "group": 1,
+      "whole": true,
+      "text": "These ColorOS updates that it's been getting — they're mostly pretty good.",
+      "audioFile": "audio/MKBHDOP16/g002.m4a",
+      "lead": 0.08,
+      "sourceStart": 3.92,
+      "sourceEnd": 7.54,
+      "duration_seconds": 3.8,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.8
+        },
+        {
+          "start_seconds": 4.5,
+          "duration_seconds": 3.8
+        },
+        {
+          "start_seconds": 9.0,
+          "duration_seconds": 3.8
+        }
+      ],
+      "end_seconds": 12.8
+    },
+    {
+      "group": 2,
+      "whole": true,
+      "text": "I love that the performance is staying snappy, and actually improving over time.",
+      "audioFile": "audio/MKBHDOP16/g003.m4a",
+      "lead": 0.08,
+      "sourceStart": 7.54,
+      "sourceEnd": 11.9,
+      "duration_seconds": 4.54,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.54
+        },
+        {
+          "start_seconds": 5.24,
+          "duration_seconds": 4.54
+        },
+        {
+          "start_seconds": 10.48,
+          "duration_seconds": 4.54
+        }
+      ],
+      "end_seconds": 15.02
+    },
+    {
+      "group": 3,
+      "whole": true,
+      "text": "But there is a lot of aesthetic changes",
+      "audioFile": "audio/MKBHDOP16/g004.m4a",
+      "lead": 0.08,
+      "sourceStart": 11.9,
+      "sourceEnd": 14.9,
+      "duration_seconds": 3.18,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.18
+        },
+        {
+          "start_seconds": 3.88,
+          "duration_seconds": 3.18
+        },
+        {
+          "start_seconds": 7.76,
+          "duration_seconds": 3.18
+        }
+      ],
+      "end_seconds": 10.94
+    },
+    {
+      "group": 4,
+      "whole": true,
+      "text": "and like liquid glass and transparency stuff that wasn't here before,",
+      "audioFile": "audio/MKBHDOP16/g005.m4a",
+      "lead": 0.08,
+      "sourceStart": 14.9,
+      "sourceEnd": 19.6,
+      "duration_seconds": 4.88,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.88
+        },
+        {
+          "start_seconds": 5.58,
+          "duration_seconds": 4.88
+        },
+        {
+          "start_seconds": 11.16,
+          "duration_seconds": 4.88
+        }
+      ],
+      "end_seconds": 16.04
+    },
+    {
+      "group": 5,
+      "whole": true,
+      "text": "and I didn't love that, I didn't think we needed it. Just my two cents.",
+      "audioFile": "audio/MKBHDOP16/g006.m4a",
+      "lead": 0.08,
+      "sourceStart": 19.6,
+      "sourceEnd": 23.74,
+      "duration_seconds": 4.32,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.32
+        },
+        {
+          "start_seconds": 5.02,
+          "duration_seconds": 4.32
+        },
+        {
+          "start_seconds": 10.04,
+          "duration_seconds": 4.32
+        }
+      ],
+      "end_seconds": 14.36
+    },
+    {
+      "group": 6,
+      "whole": true,
+      "text": "You know, when I said the downfall of OnePlus will be studied back in January,",
+      "audioFile": "audio/MKBHDOP16/g007.m4a",
+      "lead": 0.08,
+      "sourceStart": 23.74,
+      "sourceEnd": 27.72,
+      "duration_seconds": 4.16,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.16
+        },
+        {
+          "start_seconds": 4.86,
+          "duration_seconds": 4.16
+        },
+        {
+          "start_seconds": 9.72,
+          "duration_seconds": 4.16
+        }
+      ],
+      "end_seconds": 13.88
+    },
+    {
+      "group": 7,
+      "whole": true,
+      "text": "first of all, when I published that I remember getting a lot of comments",
+      "audioFile": "audio/MKBHDOP16/g008.m4a",
+      "lead": 0.08,
+      "sourceStart": 27.72,
+      "sourceEnd": 30.8,
+      "duration_seconds": 3.26,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.26
+        },
+        {
+          "start_seconds": 3.96,
+          "duration_seconds": 3.26
+        },
+        {
+          "start_seconds": 7.92,
+          "duration_seconds": 3.26
+        }
+      ],
+      "end_seconds": 11.18
+    },
+    {
+      "group": 8,
+      "whole": true,
+      "text": "about how that take was maybe a little early, but now here we are.",
+      "audioFile": "audio/MKBHDOP16/g009.m4a",
+      "lead": 0.08,
+      "sourceStart": 30.8,
+      "sourceEnd": 33.75,
+      "duration_seconds": 3.03,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.03
+        },
+        {
+          "start_seconds": 3.73,
+          "duration_seconds": 3.03
+        },
+        {
+          "start_seconds": 7.46,
+          "duration_seconds": 3.03
+        }
+      ],
+      "end_seconds": 10.49
+    }
+  ],
+  "cues": [
+    [
+      "while we're here → 顺便过渡引出话题的高频口语",
+      "been → 美音弱读成 bin；for like a 快速连读，重音落在 year now"
+    ],
+    [
+      "that it's → t 闪音连成 thad-it's；getting 闪音弱收成 geddin'",
+      "mostly 省去 t 读成 mos'ly，pretty 美音闪音读成 priddy"
+    ],
+    [
+      "performance is 辅元连读成 performance-iz；snappy 重读干脆",
+      "actually 口语缩读成 ac-shully，over time 平稳落音"
+    ],
+    [
+      "a lot of → t 闪音连读成 a lod-uv，lot 刻意拉长强调改动很多"
+    ],
+    [
+      "wasn't here → 省略 t 顺滑滑入 here before"
+    ],
+    [
+      "didn't 两个 t 均省略；needed it 闪音连读成 need-ed-it",
+      "Just my two cents → 省略 t 连成 jus' my two cents，收尾克制俏皮"
+    ],
+    [
+      "when I / downfall of 辅元连读；will be studied 后带出轻笑停顿",
+      "back in → 辅元连读成 back-in，引出后续反转"
+    ],
+    [
+      "first of all → 省去 t 连成 firs'-uv-all；getting a lot of 连读流畅"
+    ],
+    [
+      "a little 闪音读成 a liddle；最后 but now here we are 放慢落地"
+    ]
+  ],
+  "continuous": {
+    "audioFile": "audio/MKBHDOP16/continuous.m4a",
+    "sourceStart": 0,
+    "duration": 33.75,
+    "sha256": "f0b544f243cdb22864948b0851320522fe3a788ece8018e0a14d9d7b9dfeff1a"
+  }
+};

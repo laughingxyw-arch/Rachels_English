@@ -1,1 +1,662 @@
-window.LESSON = {"groups": [{"id": 0, "start": 0.0, "end": 3.3, "zh": "显然，标准答案大概是“做你热爱的事”，", "phrases": [{"text": "Obviously, kind of the standard answer is do what you love,", "start": 0.0, "end": 3.3}], "audioFile": "audio/HARDKNOCKS/g001.m4a", "lead": 0.0, "duration": 3.38, "spoken": "Obviously, kinda the standard answer-iz do what ya love,", "expressions": [{"text": "the standard answer", "phrase": "the standard answer", "zh": "标准答案；常规说法"}]}, {"id": 1, "start": 3.3, "end": 5.4, "zh": "但我觉得你得找对那件事，", "phrases": [{"text": "but I think you've got to find the right thing,", "start": 3.3, "end": 5.4}], "audioFile": "audio/HARDKNOCKS/g002.m4a", "lead": 0.08, "duration": 2.26, "spoken": "bud-I think ya godda find the right thing,"}, {"id": 2, "start": 5.4, "end": 8.7, "zh": "因为如果你追错了方向，它是行不通的。", "phrases": [{"text": "because if you chase the wrong thing, it's not going to work for you.", "start": 5.4, "end": 8.7}], "audioFile": "audio/HARDKNOCKS/g003.m4a", "lead": 0.08, "duration": 3.46, "spoken": "because if ya chase the wrong thing, it's not gonna work for ya.", "expressions": [{"text": "work for you", "phrase": "work for sb.", "zh": "对某人行得通；适合某人"}]}, {"id": 3, "start": 8.7, "end": 11.28, "zh": "所以你得找到一件能运转起来的事，", "phrases": [{"text": "So you've got to find something that's going to work,", "start": 8.7, "end": 11.28}], "audioFile": "audio/HARDKNOCKS/g004.m4a", "lead": 0.08, "duration": 2.74, "spoken": "So ya godda find somethin' that's gonna work,"}, {"id": 4, "start": 11.28, "end": 13.2, "zh": "能赚钱，又真正适合自己。", "phrases": [{"text": "going to make money, and be the right fit.", "start": 11.28, "end": 13.2}], "audioFile": "audio/HARDKNOCKS/g005.m4a", "lead": 0.08, "duration": 2.08, "spoken": "gonna make money, an' be the right fit.", "expressions": [{"text": "the right fit", "phrase": "be the right fit", "zh": "真正契合；最合适的选择"}]}, {"id": 5, "start": 13.2, "end": 15.3, "zh": "你是怎么把规模做大的？你有 14 家门店。", "phrases": [{"text": "How did you scale? You had 14 locations.", "start": 13.2, "end": 15.3}], "audioFile": "audio/HARDKNOCKS/g006.m4a", "lead": 0.08, "duration": 2.26, "spoken": "How'd-ya scale? You had fourteen locations."}, {"id": 6, "start": 15.3, "end": 16.5, "zh": "你在生意上是怎么做大规模的？", "phrases": [{"text": "What did you do to scale in business?", "start": 15.3, "end": 16.5}], "audioFile": "audio/HARDKNOCKS/g007.m4a", "lead": 0.08, "duration": 1.36, "spoken": "Whadda-ya do to scale-in business?", "expressions": [{"text": "scale in business", "phrase": "scale (a business)", "zh": "把生意做大规模；规模化扩张"}]}, {"id": 7, "start": 16.5, "end": 17.88, "zh": "你把公司做大的秘诀是什么？", "phrases": [{"text": "What was your secret to scaling companies?", "start": 16.5, "end": 17.88}], "audioFile": "audio/HARDKNOCKS/g008.m4a", "lead": 0.08, "duration": 1.54, "spoken": "What's y'r secret to scalin' companies?"}, {"id": 8, "start": 17.88, "end": 19.7, "zh": "你得每天都脚踏实地干活，", "phrases": [{"text": "You've got to work every day,", "start": 17.88, "end": 19.7}], "audioFile": "audio/HARDKNOCKS/g009.m4a", "lead": 0.08, "duration": 1.98, "spoken": "Ya godda work every day,"}, {"id": 9, "start": 19.7, "end": 22.3, "zh": "并且确保随时留意正在发生的一切。", "phrases": [{"text": "and make sure you pay attention to what's going on.", "start": 19.7, "end": 22.3}], "audioFile": "audio/HARDKNOCKS/g010.m4a", "lead": 0.08, "duration": 2.76, "spoken": "an' make sure ya pay attention to what's goin' on.", "expressions": [{"text": "pay attention to", "phrase": "pay attention to sth.", "zh": "密切关注；留心……"}]}, {"id": 10, "start": 22.3, "end": 25.0, "zh": "你职业生涯中听过最好的建议是什么？", "phrases": [{"text": "And what was the best advice you ever received throughout your career?", "start": 22.3, "end": 25.0}], "audioFile": "audio/HARDKNOCKS/g011.m4a", "lead": 0.08, "duration": 2.86, "spoken": "An' what was the best advice you ever received throughou' y'r career?"}, {"id": 11, "start": 25.0, "end": 27.75, "zh": "如果说导师教给过你关于商业或人生的一课，", "phrases": [{"text": "If there's one lesson a mentor taught you about business or life,", "start": 25.0, "end": 27.75}], "audioFile": "audio/HARDKNOCKS/g012.m4a", "lead": 0.08, "duration": 2.91, "spoken": "If there's one lesson a mentor taught ya abou' business or life,"}, {"id": 12, "start": 27.75, "end": 30.0, "zh": "你收过最棒的一条忠告是什么？", "phrases": [{"text": "what is the greatest piece of advice you've ever received?", "start": 27.75, "end": 30.0}], "audioFile": "audio/HARDKNOCKS/g013.m4a", "lead": 0.08, "duration": 2.41, "spoken": "what's the greadest piece-uv advice you've ever received?"}, {"id": 13, "start": 30.0, "end": 33.1, "zh": "我听过最好的建议……这我得想想。", "phrases": [{"text": "Greatest piece of advice I ever received — have to think about that.", "start": 30.0, "end": 33.1}], "audioFile": "audio/HARDKNOCKS/g014.m4a", "lead": 0.08, "duration": 3.26, "spoken": "Greadest piece-uv advice I ever received — hafta think abou' that."}, {"id": 14, "start": 33.1, "end": 35.4, "zh": "说不好哥们，你就是得想办法把事做成。", "phrases": [{"text": "I don't know, man, you've just got to like make it work.", "start": 33.1, "end": 35.4}], "audioFile": "audio/HARDKNOCKS/g015.m4a", "lead": 0.08, "duration": 2.46, "spoken": "I dunno, man, ya jus' godda like make-it work.", "expressions": [{"text": "make it work", "phrase": "make it work", "zh": "想办法把事做成；让它运转起来"}]}, {"id": 15, "start": 35.4, "end": 38.2, "zh": "确保你能收支平衡，确保现金流健康，", "phrases": [{"text": "Make sure you make ends meet, make sure that you cash flow,", "start": 35.4, "end": 38.2}], "audioFile": "audio/HARDKNOCKS/g016.m4a", "lead": 0.08, "duration": 2.96, "spoken": "Make sure ya make ends meet, make sure that ya cash flow,", "expressions": [{"text": "make ends meet", "phrase": "make ends meet", "zh": "收支平衡；勉强维持生计"}]}, {"id": 16, "start": 38.2, "end": 39.915, "zh": "并且确保自己一直保持高效产出。", "phrases": [{"text": "and make sure that you stay productive.", "start": 38.2, "end": 39.915}], "audioFile": "audio/HARDKNOCKS/g017.m4a", "lead": 0.08, "duration": 1.795, "spoken": "an' make sure that ya stay productive.", "expressions": [{"text": "stay productive", "phrase": "stay productive", "zh": "保持高效产出"}]}], "drill": [{"group": 0, "whole": true, "text": "Obviously, kind of the standard answer is do what you love,", "audioFile": "audio/HARDKNOCKS/g001.m4a", "lead": 0.0, "sourceStart": 0.0, "sourceEnd": 3.3, "duration_seconds": 3.38, "repeats": 3, "start_seconds": 0.0, "plays": [{"start_seconds": 0.0, "duration_seconds": 3.38}, {"start_seconds": 4.08, "duration_seconds": 3.38}, {"start_seconds": 8.16, "duration_seconds": 3.38}], "end_seconds": 11.54}, {"group": 1, "whole": true, "text": "but I think you've got to find the right thing,", "audioFile": "audio/HARDKNOCKS/g002.m4a", "lead": 0.08, "sourceStart": 3.3, "sourceEnd": 5.4, "duration_seconds": 2.26, "repeats": 3, "start_seconds": 12.74, "plays": [{"start_seconds": 12.74, "duration_seconds": 2.26}, {"start_seconds": 15.7, "duration_seconds": 2.26}, {"start_seconds": 18.66, "duration_seconds": 2.26}], "end_seconds": 20.92}, {"group": 2, "whole": true, "text": "because if you chase the wrong thing, it's not going to work for you.", "audioFile": "audio/HARDKNOCKS/g003.m4a", "lead": 0.08, "sourceStart": 5.4, "sourceEnd": 8.7, "duration_seconds": 3.46, "repeats": 3, "start_seconds": 22.12, "plays": [{"start_seconds": 22.12, "duration_seconds": 3.46}, {"start_seconds": 26.28, "duration_seconds": 3.46}, {"start_seconds": 30.44, "duration_seconds": 3.46}], "end_seconds": 33.9}, {"group": 3, "whole": true, "text": "So you've got to find something that's going to work,", "audioFile": "audio/HARDKNOCKS/g004.m4a", "lead": 0.08, "sourceStart": 8.7, "sourceEnd": 11.28, "duration_seconds": 2.74, "repeats": 3, "start_seconds": 35.1, "plays": [{"start_seconds": 35.1, "duration_seconds": 2.74}, {"start_seconds": 38.54, "duration_seconds": 2.74}, {"start_seconds": 41.98, "duration_seconds": 2.74}], "end_seconds": 44.72}, {"group": 4, "whole": true, "text": "going to make money, and be the right fit.", "audioFile": "audio/HARDKNOCKS/g005.m4a", "lead": 0.08, "sourceStart": 11.28, "sourceEnd": 13.2, "duration_seconds": 2.08, "repeats": 3, "start_seconds": 45.92, "plays": [{"start_seconds": 45.92, "duration_seconds": 2.08}, {"start_seconds": 48.7, "duration_seconds": 2.08}, {"start_seconds": 51.48, "duration_seconds": 2.08}], "end_seconds": 53.56}, {"group": 5, "whole": true, "text": "How did you scale? You had 14 locations.", "audioFile": "audio/HARDKNOCKS/g006.m4a", "lead": 0.08, "sourceStart": 13.2, "sourceEnd": 15.3, "duration_seconds": 2.26, "repeats": 3, "start_seconds": 54.76, "plays": [{"start_seconds": 54.76, "duration_seconds": 2.26}, {"start_seconds": 57.72, "duration_seconds": 2.26}, {"start_seconds": 60.68, "duration_seconds": 2.26}], "end_seconds": 62.94}, {"group": 6, "whole": true, "text": "What did you do to scale in business?", "audioFile": "audio/HARDKNOCKS/g007.m4a", "lead": 0.08, "sourceStart": 15.3, "sourceEnd": 16.5, "duration_seconds": 1.36, "repeats": 3, "start_seconds": 64.14, "plays": [{"start_seconds": 64.14, "duration_seconds": 1.36}, {"start_seconds": 66.2, "duration_seconds": 1.36}, {"start_seconds": 68.26, "duration_seconds": 1.36}], "end_seconds": 69.62}, {"group": 7, "whole": true, "text": "What was your secret to scaling companies?", "audioFile": "audio/HARDKNOCKS/g008.m4a", "lead": 0.08, "sourceStart": 16.5, "sourceEnd": 17.88, "duration_seconds": 1.54, "repeats": 3, "start_seconds": 70.82, "plays": [{"start_seconds": 70.82, "duration_seconds": 1.54}, {"start_seconds": 73.06, "duration_seconds": 1.54}, {"start_seconds": 75.3, "duration_seconds": 1.54}], "end_seconds": 76.84}, {"group": 8, "whole": true, "text": "You've got to work every day,", "audioFile": "audio/HARDKNOCKS/g009.m4a", "lead": 0.08, "sourceStart": 17.88, "sourceEnd": 19.7, "duration_seconds": 1.98, "repeats": 3, "start_seconds": 78.04, "plays": [{"start_seconds": 78.04, "duration_seconds": 1.98}, {"start_seconds": 80.72, "duration_seconds": 1.98}, {"start_seconds": 83.4, "duration_seconds": 1.98}], "end_seconds": 85.38}, {"group": 9, "whole": true, "text": "and make sure you pay attention to what's going on.", "audioFile": "audio/HARDKNOCKS/g010.m4a", "lead": 0.08, "sourceStart": 19.7, "sourceEnd": 22.3, "duration_seconds": 2.76, "repeats": 3, "start_seconds": 86.58, "plays": [{"start_seconds": 86.58, "duration_seconds": 2.76}, {"start_seconds": 90.04, "duration_seconds": 2.76}, {"start_seconds": 93.5, "duration_seconds": 2.76}], "end_seconds": 96.26}, {"group": 10, "whole": true, "text": "And what was the best advice you ever received throughout your career?", "audioFile": "audio/HARDKNOCKS/g011.m4a", "lead": 0.08, "sourceStart": 22.3, "sourceEnd": 25.0, "duration_seconds": 2.86, "repeats": 3, "start_seconds": 97.46, "plays": [{"start_seconds": 97.46, "duration_seconds": 2.86}, {"start_seconds": 101.02, "duration_seconds": 2.86}, {"start_seconds": 104.58, "duration_seconds": 2.86}], "end_seconds": 107.44}, {"group": 11, "whole": true, "text": "If there's one lesson a mentor taught you about business or life,", "audioFile": "audio/HARDKNOCKS/g012.m4a", "lead": 0.08, "sourceStart": 25.0, "sourceEnd": 27.75, "duration_seconds": 2.91, "repeats": 3, "start_seconds": 108.64, "plays": [{"start_seconds": 108.64, "duration_seconds": 2.91}, {"start_seconds": 112.25, "duration_seconds": 2.91}, {"start_seconds": 115.86, "duration_seconds": 2.91}], "end_seconds": 118.77}, {"group": 12, "whole": true, "text": "what is the greatest piece of advice you've ever received?", "audioFile": "audio/HARDKNOCKS/g013.m4a", "lead": 0.08, "sourceStart": 27.75, "sourceEnd": 30.0, "duration_seconds": 2.41, "repeats": 3, "start_seconds": 119.97, "plays": [{"start_seconds": 119.97, "duration_seconds": 2.41}, {"start_seconds": 123.08, "duration_seconds": 2.41}, {"start_seconds": 126.19, "duration_seconds": 2.41}], "end_seconds": 128.6}, {"group": 13, "whole": true, "text": "Greatest piece of advice I ever received — have to think about that.", "audioFile": "audio/HARDKNOCKS/g014.m4a", "lead": 0.08, "sourceStart": 30.0, "sourceEnd": 33.1, "duration_seconds": 3.26, "repeats": 3, "start_seconds": 129.8, "plays": [{"start_seconds": 129.8, "duration_seconds": 3.26}, {"start_seconds": 133.76, "duration_seconds": 3.26}, {"start_seconds": 137.72, "duration_seconds": 3.26}], "end_seconds": 140.98}, {"group": 14, "whole": true, "text": "I don't know, man, you've just got to like make it work.", "audioFile": "audio/HARDKNOCKS/g015.m4a", "lead": 0.08, "sourceStart": 33.1, "sourceEnd": 35.4, "duration_seconds": 2.46, "repeats": 3, "start_seconds": 142.18, "plays": [{"start_seconds": 142.18, "duration_seconds": 2.46}, {"start_seconds": 145.34, "duration_seconds": 2.46}, {"start_seconds": 148.5, "duration_seconds": 2.46}], "end_seconds": 150.96}, {"group": 15, "whole": true, "text": "Make sure you make ends meet, make sure that you cash flow,", "audioFile": "audio/HARDKNOCKS/g016.m4a", "lead": 0.08, "sourceStart": 35.4, "sourceEnd": 38.2, "duration_seconds": 2.96, "repeats": 3, "start_seconds": 152.16, "plays": [{"start_seconds": 152.16, "duration_seconds": 2.96}, {"start_seconds": 155.82, "duration_seconds": 2.96}, {"start_seconds": 159.48, "duration_seconds": 2.96}], "end_seconds": 162.44}, {"group": 16, "whole": true, "text": "and make sure that you stay productive.", "audioFile": "audio/HARDKNOCKS/g017.m4a", "lead": 0.08, "sourceStart": 38.2, "sourceEnd": 39.915, "duration_seconds": 1.795, "repeats": 3, "start_seconds": 163.64, "plays": [{"start_seconds": 163.64, "duration_seconds": 1.795}, {"start_seconds": 166.135, "duration_seconds": 1.795}, {"start_seconds": 168.63, "duration_seconds": 1.795}], "end_seconds": 170.425}], "cues": [["kind of → 缩读成 kinda，重音落在 standard answer"], ["but I → 闪音连成 bud-I；got to 连缩成 godda"], ["going to → 缩读成 gonna；work for you 轻快连成 work for ya"], ["got to / going to → 连续口语缩读成 godda / gonna"], ["make money / right fit 重读落地，点出商业核心"], ["How did you → 美式快语缩成 How'd-ya"], ["What did you → 极快连读成 whadda-ya，scale 作动词指「规模化扩张」"], ["scaling → 尾音轻收成 scalin'，语速紧凑干脆"], ["You've got to → 缩读成 ya godda，重音踩在 work 和 every day"], ["make sure you → 快速连成 make sure ya；going on 连成 goin' on"], ["throughout your → 省去 t 滑入 y'r career"], ["taught you → 同化连成 taught-ya"], ["piece of advice → 辅元连读成 piece-uv advice"], ["have to → 弱化清音读成 hafta"], ["I don't know → 缩读成 I dunno；make it work 连成 make-it work"], ["排比推进，重音分别砸在 ends meet 和 cash flow"], ["重音干脆落在 productive 收尾"]], "continuous": {"audioFile": "audio/HARDKNOCKS/continuous.m4a", "sourceStart": 0, "duration": 39.915, "sha256": "3792b620c66afedb514e1f2a32516815a9312f8d162784068d2dc1edbe96fab6"}};
+window.LESSON = {
+  "groups": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 3.3,
+      "zh": "显然，标准答案大概是“做你热爱的事”，",
+      "phrases": [
+        {
+          "text": "Obviously, kind of the standard answer is do what you love,",
+          "start": 0.0,
+          "end": 3.3
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g001.m4a",
+      "lead": 0.0,
+      "duration": 3.4,
+      "spoken": "Obviously, kinda the standard answer-iz do what ya love,",
+      "expressions": [
+        {
+          "text": "the standard answer",
+          "phrase": "the standard answer",
+          "zh": "标准答案；常规说法"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "start": 3.3,
+      "end": 5.4,
+      "zh": "但我觉得你得找对那件事，",
+      "phrases": [
+        {
+          "text": "but I think you've got to find the right thing,",
+          "start": 3.3,
+          "end": 5.4
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g002.m4a",
+      "lead": 0.08,
+      "duration": 2.28,
+      "spoken": "bud-I think ya godda find the right thing,"
+    },
+    {
+      "id": 2,
+      "start": 5.4,
+      "end": 8.7,
+      "zh": "因为如果你追错了方向，它是行不通的。",
+      "phrases": [
+        {
+          "text": "because if you chase the wrong thing, it's not going to work for you.",
+          "start": 5.4,
+          "end": 8.7
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g003.m4a",
+      "lead": 0.08,
+      "duration": 3.48,
+      "spoken": "because if ya chase the wrong thing, it's not gonna work for ya.",
+      "expressions": [
+        {
+          "text": "work for you",
+          "phrase": "work for sb.",
+          "zh": "对某人行得通；适合某人"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "start": 8.7,
+      "end": 13.2,
+      "zh": "所以你得找到一件能运转起来的事，能赚钱，又真正适合自己。",
+      "phrases": [
+        {
+          "text": "So you've got to find something that's going to work,",
+          "start": 8.7,
+          "end": 11.28
+        },
+        {
+          "text": "going to make money, and be the right fit.",
+          "start": 11.28,
+          "end": 13.2
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g004.m4a",
+      "lead": 0.08,
+      "duration": 4.68,
+      "spoken": "So ya godda find somethin' that's gonna work, gonna make money, an' be the right fit.",
+      "expressions": [
+        {
+          "text": "the right fit",
+          "phrase": "be the right fit",
+          "zh": "真正契合；最合适的选择"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "start": 13.2,
+      "end": 16.5,
+      "zh": "你是怎么把规模做大的？你有 14 家门店。你在生意上是怎么做大规模的？",
+      "phrases": [
+        {
+          "text": "How did you scale? You had 14 locations.",
+          "start": 13.2,
+          "end": 15.3
+        },
+        {
+          "text": "What did you do to scale in business?",
+          "start": 15.3,
+          "end": 16.5
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g005.m4a",
+      "lead": 0.08,
+      "duration": 3.48,
+      "spoken": "How'd-ya scale? You had fourteen locations. Whadda-ya do to scale-in business?",
+      "expressions": [
+        {
+          "text": "scale in business",
+          "phrase": "scale (a business)",
+          "zh": "把生意做大规模；规模化扩张"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "start": 16.5,
+      "end": 17.88,
+      "zh": "你把公司做大的秘诀是什么？",
+      "phrases": [
+        {
+          "text": "What was your secret to scaling companies?",
+          "start": 16.5,
+          "end": 17.88
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g006.m4a",
+      "lead": 0.08,
+      "duration": 1.56,
+      "spoken": "What's y'r secret to scalin' companies?"
+    },
+    {
+      "id": 6,
+      "start": 17.88,
+      "end": 22.3,
+      "zh": "你得每天都脚踏实地干活，并且确保随时留意正在发生的一切。",
+      "phrases": [
+        {
+          "text": "You've got to work every day,",
+          "start": 17.88,
+          "end": 19.7
+        },
+        {
+          "text": "and make sure you pay attention to what's going on.",
+          "start": 19.7,
+          "end": 22.3
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g007.m4a",
+      "lead": 0.08,
+      "duration": 4.6,
+      "spoken": "Ya godda work every day, an' make sure ya pay attention to what's goin' on.",
+      "expressions": [
+        {
+          "text": "pay attention to",
+          "phrase": "pay attention to sth.",
+          "zh": "密切关注；留心……"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "start": 22.3,
+      "end": 25.0,
+      "zh": "你职业生涯中听过最好的建议是什么？",
+      "phrases": [
+        {
+          "text": "And what was the best advice you ever received throughout your career?",
+          "start": 22.3,
+          "end": 25.0
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g008.m4a",
+      "lead": 0.08,
+      "duration": 2.88,
+      "spoken": "An' what was the best advice you ever received throughou' y'r career?"
+    },
+    {
+      "id": 8,
+      "start": 25.0,
+      "end": 30.0,
+      "zh": "如果说导师教给过你关于商业或人生的一课，你收过最棒的一条忠告是什么？",
+      "phrases": [
+        {
+          "text": "If there's one lesson a mentor taught you about business or life,",
+          "start": 25.0,
+          "end": 27.75
+        },
+        {
+          "text": "what is the greatest piece of advice you've ever received?",
+          "start": 27.75,
+          "end": 30.0
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g009.m4a",
+      "lead": 0.08,
+      "duration": 5.18,
+      "spoken": "If there's one lesson a mentor taught ya abou' business or life, what's the greadest piece-uv advice you've ever received?"
+    },
+    {
+      "id": 9,
+      "start": 30.0,
+      "end": 33.1,
+      "zh": "我听过最好的建议……这我得想想。",
+      "phrases": [
+        {
+          "text": "Greatest piece of advice I ever received — have to think about that.",
+          "start": 30.0,
+          "end": 33.1
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g010.m4a",
+      "lead": 0.08,
+      "duration": 3.28,
+      "spoken": "Greadest piece-uv advice I ever received — hafta think abou' that."
+    },
+    {
+      "id": 10,
+      "start": 33.1,
+      "end": 35.4,
+      "zh": "说不好哥们，你就是得想办法把事做成。",
+      "phrases": [
+        {
+          "text": "I don't know, man, you've just got to like make it work.",
+          "start": 33.1,
+          "end": 35.4
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g011.m4a",
+      "lead": 0.08,
+      "duration": 2.48,
+      "spoken": "I dunno, man, ya jus' godda like make-it work.",
+      "expressions": [
+        {
+          "text": "make it work",
+          "phrase": "make it work",
+          "zh": "想办法把事做成；让它运转起来"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "start": 35.4,
+      "end": 39.915,
+      "zh": "确保你能收支平衡，确保现金流健康，并且确保自己一直保持高效产出。",
+      "phrases": [
+        {
+          "text": "Make sure you make ends meet, make sure that you cash flow,",
+          "start": 35.4,
+          "end": 38.2
+        },
+        {
+          "text": "and make sure that you stay productive.",
+          "start": 38.2,
+          "end": 39.915
+        }
+      ],
+      "audioFile": "audio/HARDKNOCKS/g012.m4a",
+      "lead": 0.08,
+      "duration": 4.595,
+      "spoken": "Make sure ya make ends meet, make sure that ya cash flow, an' make sure that ya stay productive.",
+      "expressions": [
+        {
+          "text": "make ends meet",
+          "phrase": "make ends meet",
+          "zh": "收支平衡；勉强维持生计"
+        },
+        {
+          "text": "stay productive",
+          "phrase": "stay productive",
+          "zh": "保持高效产出"
+        }
+      ]
+    }
+  ],
+  "drill": [
+    {
+      "group": 0,
+      "whole": true,
+      "text": "Obviously, kind of the standard answer is do what you love,",
+      "audioFile": "audio/HARDKNOCKS/g001.m4a",
+      "lead": 0.0,
+      "sourceStart": 0.0,
+      "sourceEnd": 3.3,
+      "duration_seconds": 3.4,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.4
+        },
+        {
+          "start_seconds": 4.1,
+          "duration_seconds": 3.4
+        },
+        {
+          "start_seconds": 8.2,
+          "duration_seconds": 3.4
+        }
+      ],
+      "end_seconds": 11.6
+    },
+    {
+      "group": 1,
+      "whole": true,
+      "text": "but I think you've got to find the right thing,",
+      "audioFile": "audio/HARDKNOCKS/g002.m4a",
+      "lead": 0.08,
+      "sourceStart": 3.3,
+      "sourceEnd": 5.4,
+      "duration_seconds": 2.28,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 2.28
+        },
+        {
+          "start_seconds": 2.98,
+          "duration_seconds": 2.28
+        },
+        {
+          "start_seconds": 5.96,
+          "duration_seconds": 2.28
+        }
+      ],
+      "end_seconds": 8.24
+    },
+    {
+      "group": 2,
+      "whole": true,
+      "text": "because if you chase the wrong thing, it's not going to work for you.",
+      "audioFile": "audio/HARDKNOCKS/g003.m4a",
+      "lead": 0.08,
+      "sourceStart": 5.4,
+      "sourceEnd": 8.7,
+      "duration_seconds": 3.48,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.48
+        },
+        {
+          "start_seconds": 4.18,
+          "duration_seconds": 3.48
+        },
+        {
+          "start_seconds": 8.36,
+          "duration_seconds": 3.48
+        }
+      ],
+      "end_seconds": 11.84
+    },
+    {
+      "group": 3,
+      "whole": true,
+      "text": "So you've got to find something that's going to work, going to make money, and be the right fit.",
+      "audioFile": "audio/HARDKNOCKS/g004.m4a",
+      "lead": 0.08,
+      "sourceStart": 8.7,
+      "sourceEnd": 13.2,
+      "duration_seconds": 4.68,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.68
+        },
+        {
+          "start_seconds": 5.38,
+          "duration_seconds": 4.68
+        },
+        {
+          "start_seconds": 10.76,
+          "duration_seconds": 4.68
+        }
+      ],
+      "end_seconds": 15.44
+    },
+    {
+      "group": 4,
+      "whole": true,
+      "text": "How did you scale? You had 14 locations. What did you do to scale in business?",
+      "audioFile": "audio/HARDKNOCKS/g005.m4a",
+      "lead": 0.08,
+      "sourceStart": 13.2,
+      "sourceEnd": 16.5,
+      "duration_seconds": 3.48,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.48
+        },
+        {
+          "start_seconds": 4.18,
+          "duration_seconds": 3.48
+        },
+        {
+          "start_seconds": 8.36,
+          "duration_seconds": 3.48
+        }
+      ],
+      "end_seconds": 11.84
+    },
+    {
+      "group": 5,
+      "whole": true,
+      "text": "What was your secret to scaling companies?",
+      "audioFile": "audio/HARDKNOCKS/g006.m4a",
+      "lead": 0.08,
+      "sourceStart": 16.5,
+      "sourceEnd": 17.88,
+      "duration_seconds": 1.56,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 1.56
+        },
+        {
+          "start_seconds": 2.26,
+          "duration_seconds": 1.56
+        },
+        {
+          "start_seconds": 4.52,
+          "duration_seconds": 1.56
+        }
+      ],
+      "end_seconds": 6.08
+    },
+    {
+      "group": 6,
+      "whole": true,
+      "text": "You've got to work every day, and make sure you pay attention to what's going on.",
+      "audioFile": "audio/HARDKNOCKS/g007.m4a",
+      "lead": 0.08,
+      "sourceStart": 17.88,
+      "sourceEnd": 22.3,
+      "duration_seconds": 4.6,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.6
+        },
+        {
+          "start_seconds": 5.3,
+          "duration_seconds": 4.6
+        },
+        {
+          "start_seconds": 10.6,
+          "duration_seconds": 4.6
+        }
+      ],
+      "end_seconds": 15.2
+    },
+    {
+      "group": 7,
+      "whole": true,
+      "text": "And what was the best advice you ever received throughout your career?",
+      "audioFile": "audio/HARDKNOCKS/g008.m4a",
+      "lead": 0.08,
+      "sourceStart": 22.3,
+      "sourceEnd": 25.0,
+      "duration_seconds": 2.88,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 2.88
+        },
+        {
+          "start_seconds": 3.58,
+          "duration_seconds": 2.88
+        },
+        {
+          "start_seconds": 7.16,
+          "duration_seconds": 2.88
+        }
+      ],
+      "end_seconds": 10.04
+    },
+    {
+      "group": 8,
+      "whole": true,
+      "text": "If there's one lesson a mentor taught you about business or life, what is the greatest piece of advice you've ever received?",
+      "audioFile": "audio/HARDKNOCKS/g009.m4a",
+      "lead": 0.08,
+      "sourceStart": 25.0,
+      "sourceEnd": 30.0,
+      "duration_seconds": 5.18,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 5.18
+        },
+        {
+          "start_seconds": 5.88,
+          "duration_seconds": 5.18
+        },
+        {
+          "start_seconds": 11.76,
+          "duration_seconds": 5.18
+        }
+      ],
+      "end_seconds": 16.94
+    },
+    {
+      "group": 9,
+      "whole": true,
+      "text": "Greatest piece of advice I ever received — have to think about that.",
+      "audioFile": "audio/HARDKNOCKS/g010.m4a",
+      "lead": 0.08,
+      "sourceStart": 30.0,
+      "sourceEnd": 33.1,
+      "duration_seconds": 3.28,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 3.28
+        },
+        {
+          "start_seconds": 3.98,
+          "duration_seconds": 3.28
+        },
+        {
+          "start_seconds": 7.96,
+          "duration_seconds": 3.28
+        }
+      ],
+      "end_seconds": 11.24
+    },
+    {
+      "group": 10,
+      "whole": true,
+      "text": "I don't know, man, you've just got to like make it work.",
+      "audioFile": "audio/HARDKNOCKS/g011.m4a",
+      "lead": 0.08,
+      "sourceStart": 33.1,
+      "sourceEnd": 35.4,
+      "duration_seconds": 2.48,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 2.48
+        },
+        {
+          "start_seconds": 3.18,
+          "duration_seconds": 2.48
+        },
+        {
+          "start_seconds": 6.36,
+          "duration_seconds": 2.48
+        }
+      ],
+      "end_seconds": 8.84
+    },
+    {
+      "group": 11,
+      "whole": true,
+      "text": "Make sure you make ends meet, make sure that you cash flow, and make sure that you stay productive.",
+      "audioFile": "audio/HARDKNOCKS/g012.m4a",
+      "lead": 0.08,
+      "sourceStart": 35.4,
+      "sourceEnd": 39.915,
+      "duration_seconds": 4.595,
+      "repeats": 3,
+      "start_seconds": 0.0,
+      "plays": [
+        {
+          "start_seconds": 0.0,
+          "duration_seconds": 4.595
+        },
+        {
+          "start_seconds": 5.295,
+          "duration_seconds": 4.595
+        },
+        {
+          "start_seconds": 10.59,
+          "duration_seconds": 4.595
+        }
+      ],
+      "end_seconds": 15.185
+    }
+  ],
+  "cues": [
+    [
+      "kind of → 缩读成 kinda，重音落在 standard answer"
+    ],
+    [
+      "but I → 闪音连成 bud-I；got to 连缩成 godda"
+    ],
+    [
+      "going to → 缩读成 gonna；work for you 轻快连成 work for ya"
+    ],
+    [
+      "got to / going to → 连续口语缩读成 godda / gonna",
+      "make money / right fit 重读落地，点出商业核心"
+    ],
+    [
+      "How did you → 美式快语缩成 How'd-ya",
+      "What did you → 极快连读成 whadda-ya，scale 作动词指「规模化扩张」"
+    ],
+    [
+      "scaling → 尾音轻收成 scalin'，语速紧凑干脆"
+    ],
+    [
+      "You've got to → 缩读成 ya godda，重音踩在 work 和 every day",
+      "make sure you → 快速连成 make sure ya；going on 连成 goin' on"
+    ],
+    [
+      "throughout your → 省去 t 滑入 y'r career"
+    ],
+    [
+      "taught you → 同化连成 taught-ya",
+      "piece of advice → 辅元连读成 piece-uv advice"
+    ],
+    [
+      "have to → 弱化清音读成 hafta"
+    ],
+    [
+      "I don't know → 缩读成 I dunno；make it work 连成 make-it work"
+    ],
+    [
+      "排比推进，重音分别砸在 ends meet 和 cash flow",
+      "重音干脆落在 productive 收尾"
+    ]
+  ],
+  "continuous": {
+    "audioFile": "audio/HARDKNOCKS/continuous.m4a",
+    "sourceStart": 0,
+    "duration": 39.915,
+    "sha256": "3792b620c66afedb514e1f2a32516815a9312f8d162784068d2dc1edbe96fab6"
+  }
+};
