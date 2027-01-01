@@ -670,34 +670,60 @@ private fun formatSpeed(speed: Float): String = when {
     val density=LocalDensity.current
     val configuration=LocalConfiguration.current
     val readingSidePad=readingColumnPadding(paneWidthDp)
-    val tailSpace=maxOf(configuration.screenHeightDp.dp*.3f,120.dp)+156.dp
+    val tailSpace=maxOf(configuration.screenHeightDp.dp*.38f,160.dp)+156.dp
     val headerVisible by remember(list,coverEnd){derivedStateOf {list.firstVisibleItemIndex==0&&list.firstVisibleItemScrollOffset<coverEnd}}
     val reduced=LocalReduced.current
+    var followSuspended by remember(open.course.id){mutableStateOf(false)}
+    var followResumeTick by remember(open.course.id){mutableIntStateOf(0)}
+    LaunchedEffect(open.course.id,followSuspended,playing,dragging) {
+        if(followSuspended&&playing&&!dragging) {
+            snapshotFlow {list.isScrollInProgress}.first {!it}
+            delay(READING_FOLLOW_IDLE_RESUME_MS)
+            if(followSuspended&&playing&&!dragging) {
+                followSuspended=false
+                followResumeTick++
+            }
+        }
+    }
     LaunchedEffect(open.course.id,reduced) {
         var previous: ReadingFollowRequest?=null
-        var suspended=false
         var armed=false
-        snapshotFlow {ReadingFollowRequest(selected,playing,model.mediaTaskId,dragging,if(playing)focusLine?.takeIf {it.first==selected}?.let {it.second to it.third} else null)}.collectLatest {request->
+        snapshotFlow {ReadingFollowRequest(selected,playing,model.mediaTaskId,dragging,if(playing)focusLine?.takeIf {it.first==selected}?.let {it.second to it.third} else null,followResumeTick)}.collectLatest {request->
             val old=previous;previous=request
-            if(request.dragging)suspended=true
+            if(request.dragging)followSuspended=true
             if(old==null)return@collectLatest // Keep restored entry in its very first layout.
             val explicitSelection=request.task!=old.task
-            if(request.selected!=old.selected||explicitSelection||request.playing&&!old.playing)armed=true
-            if(request.task!=old.task||request.playing&&!old.playing)suspended=false
-            if(!armed||(!request.playing&&!explicitSelection)||suspended||request.dragging||list.isScrollInProgress)return@collectLatest
+            val resumedFromIdle=request.resumeTick!=old.resumeTick
+            if(request.selected!=old.selected||explicitSelection||resumedFromIdle||request.playing&&!old.playing)armed=true
+            if(explicitSelection||request.playing&&!old.playing)followSuspended=false
+            if(!armed||(!request.playing&&!explicitSelection)||followSuspended||request.dragging)return@collectLatest
             snapshotFlow {list.layoutInfo.totalItemsCount}.first {it>request.selected+1}
             val layout=list.layoutInfo
             val viewport=(layout.viewportEndOffset-layout.viewportStartOffset-followInset).toFloat()
             val item=layout.visibleItemsInfo.firstOrNull {it.index==request.selected+1}
             if(item==null){
-                val offset=-(viewport*.2f).toInt()
+                val offset=-(viewport*.38f).toInt()
                 if(reduced)list.scrollToItem(request.selected+1,offset) else list.animateScrollToItem(request.selected+1,offset)
+                val settledLayout=list.layoutInfo
+                val settledItem=settledLayout.visibleItemsInfo.firstOrNull {it.index==request.selected+1}
+                if(settledItem!=null&&!request.dragging){
+                    val inset=with(density){18.dp.toPx()}
+                    val focus=request.focus
+                    val adjust=readingCenterDelta((settledItem.offset-settledLayout.viewportStartOffset).toFloat(),settledItem.size.toFloat(),viewport,
+                        focus?.first?.plus(inset)?:inset,focus?.second?.plus(inset)?:minOf(settledItem.size.toFloat(),inset+with(density){34.dp.toPx()}))
+                    if(kotlin.math.abs(adjust)>6f){
+                        if(reduced)list.scroll {scrollBy(adjust)} else list.animateScrollBy(adjust,spring(1f,260f))
+                    }
+                }
             }else{
                 val inset=with(density){18.dp.toPx()}
                 val focus=request.focus
-                val delta=readingFollowDelta((item.offset-layout.viewportStartOffset).toFloat(),item.size.toFloat(),viewport,
-                    focus?.first?.plus(inset)?:inset,focus?.second?.plus(inset)?:minOf(item.size.toFloat(),inset+with(density){34.dp.toPx()}))
-                if(kotlin.math.abs(delta)>.5f){if(reduced)list.scroll {scrollBy(delta)} else list.animateScrollBy(delta,spring(1f,280f))}
+                val top=(item.offset-layout.viewportStartOffset).toFloat()
+                val fTop=focus?.first?.plus(inset)?:inset
+                val fBottom=focus?.second?.plus(inset)?:minOf(item.size.toFloat(),inset+with(density){34.dp.toPx()})
+                val delta=if(resumedFromIdle) readingCenterDelta(top,item.size.toFloat(),viewport,fTop,fBottom)
+                    else readingFollowDelta(top,item.size.toFloat(),viewport,fTop,fBottom)
+                if(kotlin.math.abs(delta)>.5f){if(reduced)list.scroll {scrollBy(delta)} else list.animateScrollBy(delta,spring(1f,240f))}
             }
         }
     }

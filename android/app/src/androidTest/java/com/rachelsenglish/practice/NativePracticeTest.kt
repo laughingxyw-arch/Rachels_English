@@ -131,6 +131,26 @@ class NativePracticeTest {
    assertEquals(manualIndex,list.fetchSemanticsNode().config[ReadingFirstItemKey])
    assertEquals(manualOffset,list.fetchSemanticsNode().config[ReadingFirstOffsetKey])
    screenshot("reading-context-follow")
+   // When audio is playing and the user drags away, auto-follow yields immediately
+   // and smoothly recenters the playing sentence after the 6-second idle grace period.
+   rule.runOnUiThread {model.start(6)}
+   repeat(40){rule.mainClock.advanceTimeByFrame();rule.waitForIdle()}
+   list.performTouchInput {swipeDown()}
+   repeat(40){rule.mainClock.advanceTimeByFrame();rule.waitForIdle()}
+   val awayOffset=list.fetchSemanticsNode().config[ReadingFirstOffsetKey]
+   val awayIndex=list.fetchSemanticsNode().config[ReadingFirstItemKey]
+   repeat(20){rule.mainClock.advanceTimeByFrame();rule.waitForIdle()}
+   assertEquals("Must not fight the user right after manual scroll",awayIndex,list.fetchSemanticsNode().config[ReadingFirstItemKey])
+   assertEquals("Must not fight the user right after manual scroll",awayOffset,list.fetchSemanticsNode().config[ReadingFirstOffsetKey])
+   rule.mainClock.autoAdvance=true
+   rule.waitUntil(12000){
+    val node=rule.onAllNodesWithTag("sentence-6").fetchSemanticsNodes().firstOrNull()?:return@waitUntil false
+    val b=node.boundsInRoot
+    b.top>=viewport.top+usable*.2f-3&&b.bottom<=viewport.top+usable*.8f+3
+   }
+   val recenteredCard=rule.onNodeWithTag("sentence-6").fetchSemanticsNode().boundsInRoot
+   assertTrue("Recentered sentence must leave room above",recenteredCard.top>=viewport.top+usable*.2f-3)
+   assertTrue("Recentered sentence must leave room below",recenteredCard.bottom<=viewport.top+usable*.8f+3)
   } finally {rule.mainClock.autoAdvance=true;rule.runOnUiThread {model.back();model.updateLoopMode(PracticeLoop.OFF)}}
  }
  @Test fun homePlayerRetainsTaskAndReturnsToTheSameSentence(){
