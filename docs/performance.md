@@ -96,6 +96,12 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+2.5.1 消除首页右滑抽查卡顿、修复抽查切题串音并升级顶部胶囊轻提示与诊断统计：
+- 首页右滑抽查由嵌套同轴 `HorizontalPager`（易导致 fling 交接冲突与停在半屏）重构为单一 5 页 `HorizontalPager`（`snapPositionalThreshold = 0.25f`，临界阻尼 `0.92f`），首页顶栏与四档分类标签在 `graphicsLayer` / `drawBehind` 阶段 1:1 读取页偏移，每帧零重组、零布局重测。
+- 顶部灵动胶囊 `NoticePill` 复用现有 `FrostedSurface(SurfaceWeight.Chip)` 局部过滤表面，仅在离散状态出现时做位移动画（减少动态效果下直接切换），不增加全屏模糊或高频音频订阅。
+- 个人使用与错误诊断（`PracticeTelemetry`）按日聚合本地计数并随既有云端同步在 `Dispatchers.IO` 批量上传，Debug 构建不上传；可在「更多设置」随时关闭。
+- 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
+
 2.5.0 综合升级自动居中跟随、首页左侧独立全屏右滑抽查、轻量级 FSRS 记忆调度、Android 应用内 APK 更新与官方网页站点：
 - 阅读自动居中：6 秒无操作自动回中计时器仅在播放态生效，手指触碰立刻让权打断；阅读舒适区收紧至 28%–72%，沿用临界阻尼 `animateScrollBy`（减少动态效果下直接跳转），不订阅 32ms 音频帧进度。
 - 独立右滑抽查：外层 2 页 `HorizontalPager` + 内层纯 4 档分类 `HorizontalPager`，右滑从「全部」一镜到底进入独立全屏抽查并隐藏悬浮播放器与分类顶栏；每词 12 粒子 `MicroSparkleBurst` 与每 5 词 32 粒子 `CelebrationSparkles` 均严格在 Canvas draw 阶段读取单个 `Animatable` 进度并遍历静态粒子列表，每帧零重组、零分配、无 GPU 模糊滤镜，减少动态效果下直接跳过。

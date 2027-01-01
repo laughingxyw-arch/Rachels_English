@@ -218,9 +218,9 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
             NoticePill(
                 model = model,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = if (showTransport) 140.dp else 24.dp)
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp)
             )
         }
     }

@@ -3,8 +3,8 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
- <title>原声练习 · 听懂真实美语，有 10 秒就学 10 秒</title>
- <meta name="description" content="精选美剧、纽约街采与名人访谈真实原声，支持实听连读提示、单手分段跟读与 FSRS 零压力右滑抽查。">
+ <title>原声练习 · 有 10 秒就学 10 秒</title>
+ <meta name="description" content="真实美语原声跟读、右滑零压力 FSRS 抽查，支持手机竖屏与平板横屏双栏。">
  <link rel="icon" href="icon.svg">
  <script>try{var t=localStorage.getItem('practice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
  <link rel="stylesheet" href="style.css">
@@ -15,7 +15,7 @@
  <div class="landing-nav-wrap">
   <nav class="landing-nav" aria-label="主导航">
    <a class="landing-brand" href="./">
-    <img src="icon.svg" alt="" width="28" height="28">
+    <img src="icon.svg" alt="" width="26" height="26">
     <span>原声练习</span>
    </a>
    <div class="landing-nav-actions">
@@ -26,156 +26,209 @@
  </div>
 
  <main class="landing-main">
-  <section class="landing-hero" aria-label="产品简介">
-   <div>
-    <span class="hero-eyebrow"><span class="hero-eyebrow-dot" aria-hidden="true"></span>v2.5 · 原声跟读 × FSRS 记忆曲线</span>
-    <h1 class="hero-title">听懂真实美语，<br>有 10 秒就学 10 秒。</h1>
-    <p class="hero-sub">把纽约街采、美剧对白与名人访谈切成一口气能跟读的短句。平时只听原声与地道词组，右滑随时抽查刚学过的表达——不打卡、不催债，随时开始，随时离开。</p>
-    <div class="hero-ctas">
-     <a class="btn-primary-lg" href="https://github.com/laughingxyw-arch/Rachels_English/releases/latest" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
-      下载 Android 版
-     </a>
-     <a class="btn-soft-lg" href="app.html">网页版直接试用 ›</a>
-    </div>
-    <p class="hero-footnote">Android v2.5.0 起支持应用内一键检查并更新安装包 · 网页版即开即听无需安装</p>
-    <div class="hero-stats" aria-label="内容概览">
-     <div class="hero-stat">
-      <strong id="stat-courses">25 门</strong>
-      <span>真实原声课程</span>
-     </div>
-     <div class="hero-stat">
-      <strong id="stat-exprs">190+ 个</strong>
-      <span>地道高频表达</span>
-     </div>
-     <div class="hero-stat">
-      <strong>每周五</strong>
-      <span>自动上新精编课程</span>
-     </div>
-    </div>
+  <section class="hero-center" aria-label="产品简介">
+   <h1 class="hero-title">听懂真实美语，<br>有 10 秒就学 10 秒。</h1>
+   <p class="hero-sub" id="hero-sub">25 门美剧街采原声 · 手机竖屏单手跟读 · 平板横屏双栏</p>
+   <div class="hero-ctas">
+    <a class="btn-primary-lg" href="https://github.com/laughingxyw-arch/Rachels_English/releases/latest" target="_blank" rel="noopener">
+     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+     下载 Android 版
+    </a>
+    <a class="btn-soft-lg" href="app.html">网页版试用 ›</a>
+   </div>
+  </section>
+
+  <!-- One-Take Silky Morph Showcase: Portrait Listen <-> Right-Swipe Quiz <-> Landscape Tablet Split -->
+  <section class="morph-stage" aria-label="竖屏与横屏一镜到底交互预览">
+   <div class="morph-controls" id="morph-controls" data-mode="listen" role="group" aria-label="切换设备与视图">
+    <span class="morph-pill-bg" aria-hidden="true"></span>
+    <button type="button" data-mode-btn="listen" aria-pressed="true">竖屏跟读</button>
+    <button type="button" data-mode-btn="quiz" aria-pressed="false">右滑抽查</button>
+    <button type="button" data-mode-btn="tablet" aria-pressed="false">平板横屏</button>
    </div>
 
-   <div class="preview-stage" aria-label="界面交互预览">
-    <div class="preview-switch" role="group" aria-label="切换预览视图">
-     <button type="button" data-preview="listen" aria-pressed="true">原声跟读</button>
-     <button type="button" data-preview="quiz" aria-pressed="false">右滑抽查</button>
-    </div>
+   <div class="device-shell" id="device-shell" data-mode="listen">
+    <div class="device-viewport">
+     <!-- Left Sidebar (smoothly glides open in Landscape Tablet mode) -->
+     <aside class="mock-sidebar" aria-hidden="true">
+      <div class="mock-side-inner">
+       <div class="mock-side-head">
+        <strong>原声练习</strong>
+        <span>今日 12 分钟 ›</span>
+       </div>
+       <div class="mock-side-tabs">
+        <span class="on">全部</span>
+        <span>街采</span>
+        <span>访谈</span>
+        <span>影视</span>
+       </div>
+       <div class="mock-side-item active">
+        <span class="mock-side-rail"></span>
+        <span class="mock-thumb"></span>
+        <span class="mock-side-copy">
+         <strong>辣鸡肉拉面是素食？</strong>
+         <span>原声短课 · 7 句</span>
+        </span>
+       </div>
+       <div class="mock-side-item">
+        <span class="mock-side-rail"></span>
+        <span class="mock-thumb"></span>
+        <span class="mock-side-copy">
+         <strong>纽约街采 · $950 公寓</strong>
+         <span>街采 · 8 句</span>
+        </span>
+       </div>
+       <div class="mock-side-item">
+        <span class="mock-side-rail"></span>
+        <span class="mock-thumb"></span>
+        <span class="mock-side-copy">
+         <strong>寻妈记 S01</strong>
+         <span>合集 · 8 节</span>
+        </span>
+       </div>
+      </div>
+     </aside>
 
-    <div class="phone-frame">
-     <div class="phone-screen">
-      <!-- Preview 1: Lesson Reading -->
-      <div class="phone-pane" data-pane="listen">
-       <div style="display:flex;flex-direction:column;gap:8px">
+     <!-- Main Canvas: One-take horizontal glide between Standalone Quiz & Lesson Reader -->
+     <div class="device-canvas">
+      <div class="mock-capsule" aria-hidden="true">
+       <span class="mock-capsule-dot">✓</span>
+       <span>云端已同步</span>
+      </div>
+
+      <div class="canvas-track">
+       <!-- Left Page: Standalone Full-Screen Right-Swipe Quiz -->
+       <div class="canvas-page">
+        <div class="mock-topbar">
+         <span>今日已刷 4 词</span>
+         <span><span style="color:var(--accent);font-weight:550">原声</span> &nbsp; 课程 ›</span>
+        </div>
+        <div class="mock-quiz-wrap">
+         <div class="mock-quiz-hero">
+          <div class="mock-quiz-head">
+           <div class="mock-quiz-meta">
+            <span class="mock-rescue">快忘了 · 辣鸡肉拉面 · 第 6 句</span>
+            <span class="mock-replay">再听 ▸</span>
+           </div>
+           <div class="mock-quiz-zh">一本正经地；极其认真地</div>
+          </div>
+          <div class="mock-quiz-sep"></div>
+          <div>
+           <div class="mock-opt"><span>right off the bat</span></div>
+           <div class="mock-opt ok"><span>in all seriousness</span><span>✓</span></div>
+           <div class="mock-opt"><span>figure out</span></div>
+           <div class="mock-opt"><span>sleep on it</span></div>
+          </div>
+         </div>
+         <div class="mock-gain-pill">
+          <span class="mock-gain-ok">+1 · 已记入今日学习</span>
+          <span style="opacity:.4">·</span>
+          <span>下一个 ›</span>
+         </div>
+        </div>
+       </div>
+
+       <!-- Right Page: Lesson Reading (expands seamlessly in Landscape Tablet mode) -->
+       <div class="canvas-page">
         <div class="mock-topbar">
          <span>‹ 课程</span>
          <strong>辣鸡肉拉面是素食？</strong>
          <span>06 / 07</span>
         </div>
-        <div class="mock-card">
-         <div class="mock-row">
-          <span class="mock-num">05</span>
-          <div class="mock-en dim">…it was the fact that they are <span class="mock-hl">dumb as rocks</span>.</div>
+        <div class="mock-cards">
+         <div class="mock-card">
+          <div class="mock-row">
+           <span class="mock-num">05</span>
+           <div class="mock-en dim">…it was the fact that they are <span class="mock-hl">dumb as rocks</span>.</div>
+          </div>
          </div>
-        </div>
-        <div class="mock-card active">
-         <div class="mock-row">
-          <span class="mock-num">06</span>
-          <div>
-           <div class="mock-en">They, <span class="mock-hl">in all seriousness</span>, asked me if <span class="mock-trace">the spicy chicken</span> ramen was vegetarian.</div>
-           <div class="mock-zh">她们竟然一本正经地问我，辣鸡肉拉面是不是素食。</div>
-           <div class="mock-expr-line"><span class="mock-expr-dot"></span><span>in all seriousness · 一本正经地</span></div>
-           <div class="mock-footnote">
-            <strong>They, in-all seriousness, ask'-me-if…</strong>
-            in all 辅元连读 · asked me if 省去 -ed 的 t 音
+         <div class="mock-card active">
+          <div class="mock-row">
+           <span class="mock-num">06</span>
+           <div>
+            <div class="mock-en">They, <span class="mock-hl">in all seriousness</span>, asked me if <span class="mock-trace">the spicy chicken ramen</span> was vegetarian.</div>
+            <div class="mock-zh">她们竟然一本正经地问我，辣鸡肉拉面是不是素食。</div>
+            <div class="mock-expr-line"><span class="mock-expr-dot"></span><span>in all seriousness · 一本正经地</span></div>
+            <div class="mock-footnote">
+             <strong>in-all seriousness, ask'-me-if…</strong>
+             慢速或反复听时自动展开连读提示
+            </div>
            </div>
           </div>
          </div>
         </div>
-       </div>
-       <div class="mock-dock">
-        <div class="mock-dock-top">
-         <span>辣鸡肉拉面是素食？</span>
-         <span>反射 &nbsp; <span class="on">中文</span> &nbsp; 不循环 ▾</span>
-        </div>
-        <div class="mock-dock-ctrl">
-         <span>|◂</span>
-         <span class="mock-play">▸</span>
-         <span>▸|</span>
-         <span style="color:var(--accent);font-weight:550">原句</span>
-         <span>···</span>
-        </div>
-       </div>
-      </div>
-
-      <!-- Preview 2: Zero-pressure Right-Swipe Quiz -->
-      <div class="phone-pane" data-pane="quiz" hidden>
-       <div class="mock-topbar">
-        <span>今日已刷 4 词</span>
-        <span><span style="color:var(--accent);font-weight:550">原声</span> &nbsp; 课程 ›</span>
-       </div>
-       <div class="mock-quiz-hero">
-        <div class="mock-quiz-head">
-         <div class="mock-quiz-meta">
-          <span class="mock-rescue">快忘了 · 纽约街采 · 第 4 句</span>
-          <span class="mock-replay">再听 ▸</span>
+        <div class="mock-dock">
+         <div class="mock-dock-top">
+          <span>辣鸡肉拉面是素食？</span>
+          <span>反射 &nbsp; <span class="on">中文</span> &nbsp; 不循环 ▾</span>
          </div>
-         <div class="mock-quiz-zh">一本正经地；极其认真地</div>
-         <div class="mock-quiz-orig">They, in all seriousness, asked me…</div>
+         <div class="mock-dock-ctrl">
+          <span>|◂</span>
+          <span class="mock-play">▸</span>
+          <span>▸|</span>
+          <span style="color:var(--accent);font-weight:550">原句</span>
+          <span>···</span>
+         </div>
         </div>
-        <div class="mock-quiz-sep"></div>
-        <div>
-         <div class="mock-opt"><span>right off the bat</span></div>
-         <div class="mock-opt ok"><span>in all seriousness</span><span>✓</span></div>
-         <div class="mock-opt"><span>figure out</span></div>
-         <div class="mock-opt"><span>sleep on it</span></div>
-        </div>
-       </div>
-       <div class="mock-gain-pill">
-        <span class="mock-gain-ok">+1 · 已记入今日学习</span>
-        <span style="opacity:.4">·</span>
-        <span>下一个 ›</span>
        </div>
       </div>
      </div>
     </div>
    </div>
+
+   <p class="morph-caption" id="morph-caption">竖屏单手跟读 · 自动居中跟随，听不懂时悄悄展开连读</p>
   </section>
 
-  <section aria-labelledby="features-heading">
-   <div class="landing-section-head">
-    <h2 id="features-heading">为真实听力和长期坚持而设计</h2>
-    <p>把复杂的学习参数藏在幕后，只把最顺手的听、读、抽查留给你。</p>
-   </div>
-   <div class="bento-grid">
-    <article class="bento-card">
-     <span class="bento-tag">原声切片</span>
-     <h3>一口气节奏 · 听不懂时自动提示</h3>
-     <p>每句按真实呼吸停顿切分在 5–13 词，听起来毫不费力。平时界面保持克制清爽，切到 0.65× 慢速精听或连续回听同一句时，再悄悄展开实听连读与弱读脚注。</p>
-    </article>
-    <article class="bento-card">
-     <span class="bento-tag warm">FSRS 遗忘曲线</span>
-     <h3>首页右滑即抽查 · 零欠账零压迫</h3>
-     <p>在课程首页轻轻右滑，一镜到底进入全屏抽查。系统只从你真正听过的课程和读到的进度里出题，优先捞回快忘的词组；不展示「已逾期」「待复习」，刷一个算一个。</p>
-    </article>
-    <article class="bento-card">
-     <span class="bento-tag">三阶直觉递进</span>
-     <h3>从识别、脱口而出到盲听原声</h3>
-     <p>无需手动评 4 档难度——系统根据对错与反应速度自动演进：初识四选一给足正反馈，渐熟翻卡自己开口说，成熟后直接放原声盲听核对。平时听课遇到该词还会被动加分。</p>
-    </article>
-    <article class="bento-card">
-     <span class="bento-tag">Android × Web</span>
-     <h3>手机平板原生体验 · 应用内一键更新</h3>
-     <p>支持手机单手操作、6 秒无操作自动居中跟随、平板横屏左栏右读双栏工作台与浅/深色自动适配。Android 版在「更多设置」即可直接检查、校验并更新最新版本。</p>
-    </article>
-   </div>
+  <!-- 3 Minimal Visual Tiles -->
+  <section class="visual-strip" aria-label="核心特性">
+   <article class="v-tile">
+    <div class="v-art" aria-hidden="true">
+     <div class="art-cue">
+      <span class="art-cue-bar"></span>
+      <div>
+       <div>ask'-me-if → 省去 t 音连读</div>
+       <div style="font-size:10px;color:var(--muted);font-weight:400">0.65× 慢速或回听自动展开</div>
+      </div>
+     </div>
+    </div>
+    <h3>按需展开实听连读</h3>
+    <p>一口气短句切分，界面干净不干扰，卡壳时再递提示。</p>
+   </article>
+
+   <article class="v-tile">
+    <div class="v-art" aria-hidden="true">
+     <svg viewBox="0 0 220 56" width="210" height="52" fill="none">
+      <path d="M10 14 C 52 15, 76 40, 114 42 C 142 43, 152 16, 210 14" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+      <circle cx="114" cy="42" r="5" fill="var(--expr-swatch)"/>
+      <circle cx="114" cy="42" r="10" fill="var(--expr-swatch)" opacity=".18"/>
+      <text x="128" y="45" fill="var(--muted)" font-size="10">快忘时自动捞回</text>
+     </svg>
+    </div>
+    <h3>FSRS 零压力抽查</h3>
+    <p>只抽学过的表达，四选一 → 脱口而出 → 盲听原声三阶递进。</p>
+   </article>
+
+   <article class="v-tile">
+    <div class="v-art" aria-hidden="true">
+     <div class="art-capsule">
+      <span class="mock-capsule-dot">↓</span>
+      <span>发现新版本</span>
+      <span class="art-capsule-cta">更新 ›</span>
+     </div>
+    </div>
+    <h3>优雅提醒 · 应用内直更</h3>
+    <p>顶部轻胶囊提示同步与版本状态，一键直下覆盖安装。</p>
+   </article>
   </section>
 
-  <section class="philosophy-card" aria-label="开始体验">
-   <p class="philosophy-quote">「有 10 秒钟的空余时间，就可以学 10 秒钟，然后立刻离开。随时中断，随时继续。」</p>
-   <p class="philosophy-sub">不必登录、不必制定宏大计划。点开一句原声，或直接右滑刷一个表达，今天就已经前进了一步。</p>
-   <div class="philosophy-actions">
+  <section class="closing-strip" aria-label="立即开始">
+   <div class="closing-copy">
+    <strong>随时中断，随时继续</strong>
+    <span>支持手机竖屏、平板横屏与网页端免安装试用</span>
+   </div>
+   <div class="closing-actions">
     <a class="btn-primary-lg" href="app.html">立即在线试用 ›</a>
-    <a class="btn-soft-lg" href="https://github.com/laughingxyw-arch/Rachels_English/releases/latest" target="_blank" rel="noopener">下载 Android 安装包</a>
+    <a class="btn-soft-lg" href="https://github.com/laughingxyw-arch/Rachels_English/releases/latest" target="_blank" rel="noopener">下载 Android 版</a>
    </div>
   </section>
  </main>
@@ -191,25 +244,65 @@
 
  <script>
  (() => {
-  const btns = document.querySelectorAll('[data-preview]');
-  const panes = document.querySelectorAll('[data-pane]');
+  const shell = document.getElementById('device-shell');
+  const controls = document.getElementById('morph-controls');
+  const caption = document.getElementById('morph-caption');
+  const btns = [...document.querySelectorAll('[data-mode-btn]')];
+  const modes = ['listen', 'quiz', 'tablet'];
+  const captions = {
+   listen: '竖屏单手跟读 · 自动居中跟随，听不懂时悄悄展开连读',
+   quiz: '首页轻轻右滑 · 一镜到底进入全屏抽查，刷一词算一词',
+   tablet: '横屏自动切换双栏 · 左选课右跟读，手机平板记录同步'
+  };
+  let idx = 0;
+  let paused = false;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setMode(mode) {
+   idx = Math.max(0, modes.indexOf(mode));
+   shell.dataset.mode = mode;
+   controls.dataset.mode = mode;
+   caption.textContent = captions[mode] || '';
+   btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode)));
+  }
+
   btns.forEach(btn => {
    btn.addEventListener('click', () => {
-    const target = btn.dataset.preview;
-    btns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    panes.forEach(p => { p.hidden = p.dataset.pane !== target; });
+    paused = true;
+    setMode(btn.dataset.modeBtn);
    });
   });
 
+  if (!reduced) {
+   shell.addEventListener('pointerenter', () => { paused = true; });
+   setInterval(() => {
+    if (!paused) setMode(modes[(idx + 1) % modes.length]);
+   }, 4400);
+  }
+
+  // Smooth scroll reveal for visual tiles
+  const tiles = [...document.querySelectorAll('.v-tile')];
+  if ('IntersectionObserver' in window && !reduced) {
+   const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+     if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      io.unobserve(e.target);
+     }
+    });
+   }, { threshold: 0.15 });
+   tiles.forEach((t, i) => { t.style.transitionDelay = `${i * 75}ms`; io.observe(t); });
+  } else {
+   tiles.forEach(t => t.classList.add('visible'));
+  }
+
+  // Live course count from catalog
   fetch('catalog.json', { cache: 'no-cache' })
    .then(r => r.ok ? r.json() : null)
    .then(cat => {
-    if (!cat || !Array.isArray(cat.courses)) return;
-    const cEl = document.getElementById('stat-courses');
-    const eEl = document.getElementById('stat-exprs');
-    const exprs = cat.courses.reduce((s, c) => s + (Array.isArray(c.expressions) ? c.expressions.length : 0), 0);
-    if (cEl && cat.courses.length) cEl.textContent = `${cat.courses.length} 门`;
-    if (eEl && exprs) eEl.textContent = `${exprs} 个`;
+    if (!cat || !Array.isArray(cat.courses) || !cat.courses.length) return;
+    const sub = document.getElementById('hero-sub');
+    if (sub) sub.textContent = `${cat.courses.length} 门美剧街采原声 · 手机竖屏单手跟读 · 平板横屏双栏`;
    })
    .catch(() => {});
  })();

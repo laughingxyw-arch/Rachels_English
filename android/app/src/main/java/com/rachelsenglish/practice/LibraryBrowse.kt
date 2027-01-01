@@ -178,7 +178,8 @@ internal fun LibraryCategoryTabs(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     categories: List<LibraryCategory> = LibraryCategory.entries,
-    badgeCategory: LibraryCategory? = null
+    badgeCategory: LibraryCategory? = null,
+    pageOffset: Int = 0
 ) {
     val palette = LocalPracticePalette.current
     val height = if (compact) 36.dp else 38.dp
@@ -195,7 +196,7 @@ internal fun LibraryCategoryTabs(
                     size = Size(size.width, trackHeight)
                 )
                 val tabWidth = size.width / categories.size
-                val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction - pageOffset)
                     .coerceIn(0f, (categories.size - 1).toFloat())
                 val restingHalfFrac = (11.dp.toPx() / tabWidth).coerceIn(0.08f, 0.36f)
                 val (startUnits, endUnits) = elasticIndicatorSpan(progress, categories.size, restingHalfFrac)
@@ -213,7 +214,7 @@ internal fun LibraryCategoryTabs(
         verticalAlignment = Alignment.CenterVertically
     ) {
         categories.forEachIndexed { idx, cat ->
-            val isSelected = pagerState.currentPage == idx
+            val isSelected = (pagerState.currentPage - pageOffset) == idx
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -232,7 +233,7 @@ internal fun LibraryCategoryTabs(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier.graphicsLayer {
-                        val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                        val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction - pageOffset)
                             .coerceIn(0f, (categories.size - 1).toFloat())
                         val dist = abs(progress - idx).coerceIn(0f, 1f)
                         alpha = 1f - 0.48f * dist
