@@ -88,6 +88,15 @@ data class QuizCard(
 
 internal data class QuizClozeParts(val before: String, val target: String, val after: String)
 
+private val QuizZhEnglishNoteRegex = Regex("\\s*[（(][^）)]*[A-Za-z][^）)]*[）)]")
+
+/**
+ * Strips parenthetical English translator notes embedded in Chinese dialogue subtitles
+ * (e.g. `（what are the odds 常用来感叹巧合…）`) so quiz prompts never leak the answer.
+ */
+internal fun sanitizeQuizPromptZh(raw: String): String =
+    QuizZhEnglishNoteRegex.replace(raw, "").trim()
+
 /**
  * Prefers the exact spoken chunk from the original sentence (`text`, e.g. "have got to",
  * "did our job", "clog things up") over abstract dictionary templates (`do sth.`, `sb.`).
@@ -1116,7 +1125,10 @@ internal fun ExpressionQuizPane(
 
                                             val targetOption = remember(activeCard.key) { quizOptionText(activeCard.expression) }
                                             val cloze = remember(activeCard.key) { quizClozeParts(activeCard.expression.sentence, targetOption) }
-                                            val promptZh = remember(activeCard.key) { activeCard.expression.sentenceZh.ifBlank { activeCard.expression.zh } }
+                                            val promptZh = remember(activeCard.key) {
+                                                sanitizeQuizPromptZh(activeCard.expression.sentenceZh)
+                                                    .ifBlank { sanitizeQuizPromptZh(activeCard.expression.zh) }
+                                            }
                                             val footnote = remember(activeCard.key) { quizPatternFootnote(activeCard.expression) }
                                             val isSentenceRevealed = (activeCard.mode == QuizCardMode.CHOICE && cardResolved) || revealedRecall
                                             val clozeHitColor = if (activeCard.mode == QuizCardMode.CHOICE && cardResolved && !cardMissed) emerald else palette.accent

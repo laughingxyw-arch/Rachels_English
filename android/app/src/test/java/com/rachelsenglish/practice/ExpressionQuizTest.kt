@@ -113,5 +113,19 @@ class ExpressionQuizTest {
 
         val exactExpr = CourseExpression(0, "in all seriousness", "in all seriousness", "一本正经地；说真的")
         assertEquals("一本正经地", quizPatternFootnote(exactExpr))
+
+        // Parenthetical English translator notes in Chinese subtitles must be stripped so prompts never leak answers.
+        assertEquals(
+            "罗宾！哇，这也太巧了吧？",
+            sanitizeQuizPromptZh("罗宾！哇，这也太巧了吧？（what are the odds 常用来感叹巧合，不一定是在问概率。）")
+        )
+        assertEquals(
+            "所以，你就是像个小怂包一样临阵退缩了。",
+            sanitizeQuizPromptZh("所以，你就是像个小怂包一样临阵退缩了。（chicken out 指因害怕而临阵退缩。）")
+        )
+        assertEquals(
+            "B，吃素随便；C，鬼才在乎呢。",
+            sanitizeQuizPromptZh("B（Be），吃素随便；C（See），鬼才在乎呢。")
+        )
     }
 }

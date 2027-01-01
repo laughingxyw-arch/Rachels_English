@@ -198,6 +198,25 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private fun ensurePlaybackService(){
         getApplication<Application>().startForegroundService(android.content.Intent(getApplication(),PracticePlaybackService::class.java))
     }
+    private var quizPlayer: ExoPlayer?=null
+    private var quizAudioToken=0
+    private var quizOpenJob: Job?=null
+    private fun ensureQuizPlayer(): ExoPlayer = quizPlayer ?: ExoPlayer.Builder(getApplication()).build().apply {
+        setAudioAttributes(AudioAttributes.DEFAULT,true)
+        setHandleAudioBecomingNoisy(true)
+        setPlaybackParameters(PlaybackParameters(1f))
+        addListener(object: Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if(state==Player.STATE_ENDED||state==Player.STATE_IDLE){quizAudioActive=false}
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                android.util.Log.w("QuizAudio","Quiz audio error: ${error.errorCodeName}",error)
+                quizAudioActive=false
+                trackError("quiz_audio_error",error.errorCodeName)
+            }
+        })
+        quizPlayer=this
+    }
     private val player=ExoPlayer.Builder(application).build().apply {
         setAudioAttributes(AudioAttributes.DEFAULT,true);setHandleAudioBecomingNoisy(true);setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL)
         setPlaybackParameters(PlaybackParameters(speed))
@@ -587,7 +606,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         open(course,autoPlay=autoPlay)
     }
     fun open(course: Course,autoPlay: Boolean=false){
-        quizAudioActive=false
+        stopQuizAudio()
         trackFeature("course_open")
         if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
         if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
@@ -611,29 +630,53 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){trackError("course_open_error","${course.id}: ${e.message?:e.javaClass.simpleName}");notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
     fun playCourseSentence(course: Course, sentenceId: Int) {
-        quizAudioActive=false
+        stopQuizAudio()
         playSingleSentenceInternal(course,sentenceId)
     }
+    /**
+     * Plays a single quiz sentence once at fixed 1.0x native speed on a physically isolated ExoPlayer.
+     * Immune to course loop/drill/shadow/reflex modes and never overwrites the user's opened course.
+     */
     fun playQuizSentence(course: Course, sentenceId: Int) {
-        // Cancel any in-flight load and silence previous card audio immediately so stale audio never leaks.
-        openToken++
-        openJob?.cancel()
-        openJob=null
-        audioStartToken++
-        if(quizAudioActive)player.pause()
+        val token=++quizAudioToken
+        quizOpenJob?.cancel()
+        quizOpenJob=null
+        quizPlayer?.let { p -> p.stop(); p.clearMediaItems() }
+        if(playback.running&&!playback.paused)pause()
         quizAudioActive=true
-        playSingleSentenceInternal(course,sentenceId)
+        quizOpenJob=viewModelScope.launch {
+            try {
+                val result=if(opened?.course?.id==course.id) opened!! else courseOpener(course)
+                if(token!=quizAudioToken)return@launch
+                val target=sentenceId.coerceIn(result.lesson.groups.indices)
+                val group=result.lesson.groups[target]
+                val uri=repository.audio(result,group.audioFile)
+                if(token!=quizAudioToken)return@launch
+                val qp=ensureQuizPlayer()
+                qp.stop()
+                qp.clearMediaItems()
+                qp.setMediaItem(MediaItem.fromUri(uri))
+                qp.setPlaybackParameters(PlaybackParameters(1f))
+                qp.prepare()
+                qp.play()
+            }catch(e: kotlinx.coroutines.CancellationException){throw e}
+            catch(e: Exception){
+                if(token==quizAudioToken){
+                    quizAudioActive=false
+                    trackError("quiz_audio_error","${course.id}: ${e.message?:e.javaClass.simpleName}")
+                    notify("原声加载失败，请稍后重试。",true)
+                }
+            }finally{
+                if(token==quizAudioToken)quizOpenJob=null
+            }
+        }
     }
     fun stopQuizAudio() {
-        openToken++
-        openJob?.cancel()
-        openJob=null
-        loadingId=null
-        audioStartToken++
-        if(quizAudioActive){
-            quizAudioActive=false
-            stopPlayback()
-        }
+        quizAudioToken++
+        quizOpenJob?.cancel()
+        quizOpenJob=null
+        quizPlayer?.let { p -> p.stop(); p.clearMediaItems() }
+        quizAudioActive=false
     }
     private fun playSingleSentenceInternal(course: Course, sentenceId: Int) {
         val current=opened
@@ -661,7 +704,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun openPhrasebook(){
-        quizAudioActive=false
+        stopQuizAudio()
         trackFeature("phrasebook_open")
         val snapshot=savedChunks
         if(snapshot.isEmpty()){notify("在课程中点书签，即可收藏常听句子");return}
@@ -852,6 +895,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         if(playback.running&&continuousActive!=canUseContinuous())restartAtSource(source,paused)
     }
     fun start(selected: Int=playback.selected,all: Boolean=true,playWhenReady: Boolean=true,resetFailures: Boolean=true,manual: Boolean=true){
+        if(playWhenReady)stopQuizAudio()
         val data=opened?:return
         if(manual&&playWhenReady){smartCues.onManualStart(selected,android.os.SystemClock.elapsedRealtime());cuesRevision++}
         if(resetFailures){cancelCourseSwitch();unavailableCourses.clear();unavailableNoticeShown=false}
@@ -862,7 +906,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     fun previous(){start((playback.selected-1).coerceAtLeast(0),playWhenReady=!playback.running||!playback.paused)}
     fun next(){val last=opened?.lesson?.groups?.lastIndex?:return;start((playback.selected+1).coerceAtMost(last),playWhenReady=!playback.running||!playback.paused)}
-    fun toggle(){if(courseChanging){val playing=playback.running&&!playback.paused;playback=playback.copy(running=true,paused=playing);if(playing)releaseWaitLock() else {ensurePlaybackService();if(!waitLock.isHeld)waitLock.acquire(120_000)};return};when{!playback.running->start();playback.paused->{sampleStudy();studyMeter.reset(player.currentPosition);studyWaitRemaining=playback.waitSeconds;checkListening();ensurePlaybackService();playback=playback.copy(paused=false);if(playback.waiting)scheduleWait() else playAudio()};else->pause()}}
+    fun toggle(){stopQuizAudio();if(courseChanging){val playing=playback.running&&!playback.paused;playback=playback.copy(running=true,paused=playing);if(playing)releaseWaitLock() else {ensurePlaybackService();if(!waitLock.isHeld)waitLock.acquire(120_000)};return};when{!playback.running->start();playback.paused->{sampleStudy();studyMeter.reset(player.currentPosition);studyWaitRemaining=playback.waitSeconds;checkListening();ensurePlaybackService();playback=playback.copy(paused=false);if(playback.waiting)scheduleWait() else playAudio()};else->pause()}}
     fun pause(){sampleStudy();flushStudy();syncStudy();audioStartToken++;if(playback.running&&!playback.paused){
         val remaining=if(playback.waiting&&!courseChanging)waitClock.remaining(android.os.SystemClock.elapsedRealtime()) else playback.waitSeconds
         playback=playback.copy(paused=true,waitSeconds=remaining);releaseWaitLock();player.pause()
@@ -1006,5 +1050,5 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
         playback=playback.copy(taskProgress=taskProgress(playback.progress,if(playback.waiting&&!playback.prompting)playback.waitSeconds else null))
     }
-    override fun onCleared(){releaseWaitLock();listening.close();player.release();super.onCleared()}
+    override fun onCleared(){quizOpenJob?.cancel();quizPlayer?.release();quizPlayer=null;releaseWaitLock();listening.close();player.release();super.onCleared()}
 }

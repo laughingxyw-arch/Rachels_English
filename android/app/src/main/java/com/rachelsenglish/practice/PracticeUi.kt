@@ -215,10 +215,13 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         totalWidth=maxWidth,
                         detailBackdrop=detailBackdrop,
                         utilityPage=utilityPage,
-                        onToggleRecords={utilityPage=if(utilityPage=="records")null else "records"},
-                        onToggleExpressions={utilityPage=if(utilityPage=="expressions")null else "expressions"},
-                        onToggleQuiz={utilityPage=if(utilityPage=="quiz")null else "quiz"},
-                        onCloseUtility={utilityPage=null},
+                        onToggleRecords={model.stopQuizAudio();utilityPage=if(utilityPage=="records")null else "records"},
+                        onToggleExpressions={model.stopQuizAudio();utilityPage=if(utilityPage=="expressions")null else "expressions"},
+                        onToggleQuiz={
+                            if(utilityPage=="quiz"){model.stopQuizAudio();utilityPage=null}
+                            else {if(model.playback.running&&!model.playback.paused)model.pause();utilityPage="quiz"}
+                        },
+                        onCloseUtility={model.stopQuizAudio();utilityPage=null},
                         onOpenSettings={settings=true},
                         sheetScale={
                             val offset=if(settings&&sheetHeight>0f&&settingsSheet.hasExpandedState)settingsSheet.requireOffset() else Float.NaN
@@ -250,8 +253,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                 quizJumpTarget=quizJumpTarget,
                                 onQuizOpenChange={openQuiz->
                                     if(openQuiz!=quizOpen){
-                                        if(openQuiz)model.trackFeature("quiz_open_swipe")
-                                        else model.stopQuizAudio()
+                                        if(openQuiz){
+                                            if(model.playback.running&&!model.playback.paused)model.pause()
+                                            model.trackFeature("quiz_open_swipe")
+                                        }else model.stopQuizAudio()
                                     }
                                     quizOpen=openQuiz
                                 },

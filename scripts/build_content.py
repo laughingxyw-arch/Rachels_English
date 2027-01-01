@@ -1,7 +1,9 @@
 """Export immutable verified lesson bundles and a catalog for offline clients."""
 from pathlib import Path
-import json,hashlib,zipfile,shutil
+import json,hashlib,zipfile,shutil,re
 ROOT=Path(__file__).resolve().parents[1];SITE=ROOT/'site/dist';OUT=ROOT/'cloud/dist';APP=ROOT/'android/app/src/main/assets/site'
+QUIZ_ZH_NOTE=re.compile(r'\s*[（(][^）)]*[A-Za-z][^）)]*[）)]')
+def clean_quiz_zh(s):return QUIZ_ZH_NOTE.sub('',str(s or '')).strip()
 def data(path):return json.loads(path.read_text().split('=',1)[1].strip().rstrip(';'))
 import argparse
 parser=argparse.ArgumentParser();parser.add_argument('--bundle-android',action='store_true');args=parser.parse_args()
@@ -21,7 +23,7 @@ for c in courses:
   for f in sorted(files):add(f,(SITE/f).read_bytes())
  digest=hashlib.sha256(buf.read_bytes()).hexdigest();dest=f'packages/{c["id"]}-{digest[:16]}.zip';(OUT/dest).parent.mkdir(exist_ok=True);shutil.move(buf,OUT/dest)
  c.update(version=digest[:16],sha256=digest,bundle=dest,bundleBytes=(OUT/dest).stat().st_size)
- expressions=[{'group':g['id'],'text':e['text'],'phrase':e['phrase'],'zh':e['zh'],'sentence':' '.join(p['text'] for p in g['phrases']).strip(),'sentenceZh':str(g.get('zh','')).strip()} for g in lesson['groups'] for e in g.get('expressions',[])]
+ expressions=[{'group':g['id'],'text':e['text'],'phrase':e['phrase'],'zh':e['zh'],'sentence':' '.join(p['text'] for p in g['phrases']).strip(),'sentenceZh':clean_quiz_zh(g.get('zh',''))} for g in lesson['groups'] for e in g.get('expressions',[])]
  if expressions:c['expressions']=expressions
 for f in used:
  for base in bases:
