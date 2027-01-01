@@ -10,6 +10,9 @@ class AppUpdaterTest {
         assertTrue(isNewerSemanticVersion("3.0.0", "2.9.9"))
         assertFalse(isNewerSemanticVersion("v2.5.0", "2.5.0"))
         assertFalse(isNewerSemanticVersion("2.4.9", "2.5.0"))
+        assertTrue(isNewerSemanticVersion("v0.2.54", "0.2.53"))
+        assertTrue(isNewerSemanticVersion("0.3.0", "0.2.53"))
+        assertFalse(isNewerSemanticVersion("v0.2.53", "0.2.53"))
         assertFalse(isNewerSemanticVersion("invalid", "2.5.0"))
     }
 
