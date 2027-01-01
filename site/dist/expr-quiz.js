@@ -65,8 +65,9 @@
  }
 
  /* Lightweight FSRS (DSR) mirroring Android FsrsScheduler.kt */
- function fsrsImplicitGrade(missed, responseMs) {
+ function fsrsImplicitGrade(missed, responseMs, usedHint = false) {
   if (missed) return 1; // AGAIN
+  if (usedHint) return 2; // HARD
   if (responseMs > 0 && responseMs <= 2500) return 4; // EASY
   if (responseMs > 6500) return 2; // HARD
   return 3; // GOOD
@@ -432,6 +433,8 @@
   let muted = isMuted();
   let selectedOption = null;
   let revealedRecall = false;
+  let usedHint = false;
+  let revealedDirect = false;
   let cardShownAt = performance.now();
   let revealLatencyMs = 0;
   let resolved = false;
@@ -446,9 +449,9 @@
    return { pool, allFlat, savedKeys };
   }
 
-  function recordAnswer(key, isMissed, responseMs = 0) {
+  function recordAnswer(key, isMissed, responseMs = 0, hintUsed = false) {
    const mem = readMemory();
-   const grade = fsrsImplicitGrade(isMissed, responseMs);
+   const grade = fsrsImplicitGrade(isMissed, responseMs, hintUsed);
    mem[key] = fsrsReview(mem[key], grade, Date.now());
    writeJson(MEMORY_KEY, mem);
    if (!isMissed) {
@@ -478,6 +481,8 @@
    if (!resetTurn) turnIndex++;
    selectedOption = null;
    revealedRecall = false;
+   usedHint = false;
+   revealedDirect = false;
    cardShownAt = performance.now();
    revealLatencyMs = 0;
    resolved = false;
@@ -508,25 +513,27 @@
    dealNext(false);
   }
 
-  function handleMiss(card, responseMs) {
+  function handleMiss(card, responseMs, gentleReveal = false) {
    missed = true;
+   revealedDirect = gentleReveal;
    resolved = true;
    lastGain = '';
    batchStruggled.set(card.key, card);
    if (!retryQueue.some(r => r.card.key === card.key)) {
     retryQueue.push({ dueAt: turnIndex + 3, card });
    }
-   recordAnswer(card.key, true, responseMs);
+   recordAnswer(card.key, true, responseMs, usedHint);
    // Only auto-play audio when staying on the CHOICE card; RECALL/LISTEN advance immediately to the next card.
    if (!muted && card.mode === 'choice') playSentenceAudio(card.course.id, card.expr.group);
   }
 
   function handleSuccess(card, allowSilentAutoAdvance, responseMs) {
    missed = false;
+   revealedDirect = false;
    resolved = true;
    recentKeys = recentKeys.concat(card.key).slice(-12);
    const prevLifetime = getLifetimeStats().cards;
-   recordAnswer(card.key, false, responseMs);
+   recordAnswer(card.key, false, responseMs, usedHint);
    batchCleared++;
    lastGain = '+1 · 已记入今日学习';
    if (!muted && card.mode === 'choice') playSentenceAudio(card.course.id, card.expr.group);
@@ -570,7 +577,10 @@
     const sourceLabel = `${prefix}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
     const showOrig = card.expr.text && card.expr.text.toLowerCase() !== card.expr.phrase.toLowerCase();
     const showReplay = resolved || revealedRecall || card.mode === 'listen';
-    const replayHtml = showReplay ? `<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button>` : '';
+    const memEntry = readMemory()[card.key];
+    const showContextLink = showReplay && (missed || card.isRetry || (memEntry && memEntry.m > 0));
+    const contextHtml = showContextLink ? `<a class="quiz-context-link" href="lesson.html?id=${encodeURIComponent(card.course.id)}&sentence=${card.expr.group}&autoplay=1">回原课 ›</a>` : '';
+    const replayHtml = showReplay ? `<span class="quiz-meta-actions">${contextHtml}<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button></span>` : '';
 
     let promptBody = '';
     if (card.mode === 'listen') {
@@ -596,7 +606,7 @@
       const isPicked = selectedOption === opt;
       let cls = 'quiz-row-opt';
       if (resolved) {
-       if (isCorrect) cls += ' correct';
+       if (isCorrect) cls += revealedDirect ? ' gentle' : ' correct';
        else if (isPicked) cls += ' wrong';
        else cls += ' dim';
       }
@@ -614,21 +624,27 @@
     let thumbDock = '';
     if (card.mode === 'choice') {
      if (resolved) {
-      const gainLine = !missed && lastGain ? `<div class="quiz-gain">${esc(lastGain)}</div>` : '';
+      const gainLine = !missed && lastGain
+       ? `<div class="quiz-gain">${esc(lastGain)}</div>`
+       : (missed ? '<div class="quiz-reassure">没关系 · 3 词后再来捞一遍</div>' : '');
       thumbDock = `${gainLine}<button type="button" class="quiz-thumb-primary${missed ? ' soft' : ''}" data-quiz-next>${missed ? '记住了 · 下一个 ›' : '下一个 ›'}</button>`;
      } else {
-      thumbDock = '<div class="quiz-thumb-hint">选出最地道的美语表达</div>';
+      const hintBtn = muted ? '' : `<button type="button" class="quiz-thumb-hint-btn" data-quiz-audio-hint>${usedHint ? '再听原声 ▸' : '听原声提示 ▸'}</button>`;
+      thumbDock = `<div class="quiz-thumb-split">${hintBtn}<button type="button" class="quiz-thumb-miss" data-quiz-reveal-direct>真忘了 · 看答案</button></div>`;
      }
     } else if (!revealedRecall) {
-     const cta = card.mode === 'listen' ? '听出表达了 · 点此揭晓' : '先试着说出来 · 点此揭晓';
-     thumbDock = `<button type="button" class="quiz-thumb-primary" data-quiz-reveal>${cta}</button>`;
+     const hintBtn = muted ? '' : `<button type="button" class="quiz-thumb-miss" data-quiz-audio-hint style="color:var(--accent);font-weight:550">${card.mode === 'listen' ? '再听一遍 ▸' : '听原声提示 ▸'}</button>`;
+     const cta = muted ? (card.mode === 'listen' ? '听出表达了 · 点此揭晓' : '先试着说出来 · 点此揭晓') : '点此揭晓';
+     thumbDock = muted
+      ? `<button type="button" class="quiz-thumb-primary" data-quiz-reveal>${cta}</button>`
+      : `<div class="quiz-thumb-split">${hintBtn}<button type="button" class="quiz-thumb-primary" style="flex:1.12" data-quiz-reveal>${cta}</button></div>`;
     } else {
      const okLabel = card.mode === 'listen' ? '听懂了 ✓' : '脱口而出 ✓';
      thumbDock = `<div class="quiz-thumb-split"><button type="button" class="quiz-thumb-miss" data-quiz-recall-miss>再巩固</button><button type="button" class="quiz-thumb-ok" data-quiz-recall-hit>${okLabel}</button></div>`;
     }
 
     const tagCls = card.isRetry ? ' retry' : (card.rescueHint ? ' rescue' : '');
-    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${tagCls}">${esc(sourceLabel)}</span>${replayHtml}</div>${promptBody}</div>${bottomZone}</div>`;
+    centerHtml = `<div class="quiz-hero-card${(missed && !revealedDirect) ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${tagCls}">${esc(sourceLabel)}</span>${replayHtml}</div>${promptBody}</div>${bottomZone}</div>`;
     container.innerHTML = `<div class="quiz-stage">${topBar}${rhythmBar}<div class="quiz-center">${centerHtml}</div><div class="quiz-thumb-dock">${thumbDock}</div></div>`;
     return;
    }
@@ -677,10 +693,22 @@
    }
    const card = currentCard;
    if (!card) return;
+   if (e.target.closest('[data-quiz-audio-hint]')) {
+    if (card.mode !== 'listen') usedHint = true;
+    playSentenceAudio(card.course.id, card.expr.group);
+    render();
+    return;
+   }
+   if (e.target.closest('[data-quiz-reveal-direct]') && !resolved) {
+    const responseMs = Math.max(1, Math.round(performance.now() - cardShownAt));
+    handleMiss(card, responseMs, true);
+    render();
+    return;
+   }
    if (e.target.closest('[data-quiz-reveal]')) {
     revealedRecall = true;
     revealLatencyMs = Math.max(1, Math.round(performance.now() - cardShownAt));
-    if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
+    if (!muted && card.mode === 'recall' && !usedHint) playSentenceAudio(card.course.id, card.expr.group);
     render();
     return;
    }

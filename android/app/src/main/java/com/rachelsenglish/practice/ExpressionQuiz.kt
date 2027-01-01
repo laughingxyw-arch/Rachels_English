@@ -421,6 +421,7 @@ internal fun ExpressionQuizPane(
     sidePad: Dp,
     bottomPad: Dp = 28.dp,
     onClose: (() -> Unit)? = null,
+    onOpenCourseSentence: ((Course, Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalPracticePalette.current
@@ -485,6 +486,8 @@ internal fun ExpressionQuizPane(
     val cardShownAtMs = remember(cardTurn, currentCard?.key) { System.currentTimeMillis() }
     var selectedOption by remember(cardTurn, currentCard?.key) { mutableStateOf<String?>(null) }
     var revealedRecall by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
+    var usedHint by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
+    var revealedDirect by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     var cardResolved by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     var cardMissed by remember(cardTurn, currentCard?.key) { mutableStateOf(false) }
     val shakeOffset = remember(cardTurn, currentCard?.key) { Animatable(0f) }
@@ -527,8 +530,9 @@ internal fun ExpressionQuizPane(
         }
     }
 
-    fun handleMiss(card: QuizCard) {
+    fun handleMiss(card: QuizCard, gentleReveal: Boolean = false) {
         cardMissed = true
+        revealedDirect = gentleReveal
         cardResolved = true
         lastGainBanner = ""
         batchStruggled = batchStruggled + (card.key to card)
@@ -537,11 +541,11 @@ internal fun ExpressionQuizPane(
             retryQueue = retryQueue + ((cardTurn + 3) to card)
         }
         val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
-        model.recordQuizAnswer(card.key, missed = true, responseMs = elapsed)
-        model.trackFeature("quiz_card_${card.mode.name.lowercase()}")
+        model.recordQuizAnswer(card.key, missed = true, responseMs = elapsed, usedHint = usedHint)
+        model.trackFeature(if (gentleReveal) "quiz_reveal_direct" else "quiz_card_${card.mode.name.lowercase()}")
         // Only auto-play audio when staying on a CHOICE card; RECALL & LISTEN already played and advance immediately.
         if (card.mode == QuizCardMode.CHOICE) triggerAudio(card)
-        if (!reduced) {
+        if (!gentleReveal && !reduced) {
             scope.launch {
                 shakeOffset.snapTo(0f)
                 shakeOffset.animateTo(8f, tween(45))
@@ -554,11 +558,12 @@ internal fun ExpressionQuizPane(
 
     fun handleSuccess(card: QuizCard, autoAdvanceIfMuted: Boolean) {
         cardMissed = false
+        revealedDirect = false
         cardResolved = true
         recentKeys = (recentKeys + card.key).takeLast(12)
         val prevLifetime = model.lifetimeQuizCards
         val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
-        model.recordQuizAnswer(card.key, missed = false, responseMs = elapsed)
+        model.recordQuizAnswer(card.key, missed = false, responseMs = elapsed, usedHint = usedHint)
         model.trackFeature("quiz_card_${card.mode.name.lowercase()}")
         batchCleared++
         wordSparkleKey++
@@ -1019,6 +1024,29 @@ internal fun ExpressionQuizPane(
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 if (cardResolved || revealedRecall || activeCard.mode == QuizCardMode.LISTEN) {
+                                                    val showContextJump = onOpenCourseSentence != null && (
+                                                        cardMissed || activeCard.isRetry || (model.quizMemory[activeCard.key]?.missed ?: 0) > 0
+                                                    )
+                                                    if (showContextJump) {
+                                                        Text(
+                                                            text = "回原课 ›",
+                                                            fontSize = 12.sp,
+                                                            color = palette.muted,
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .clickable(
+                                                                    interactionSource = remember { MutableInteractionSource() },
+                                                                    indication = null,
+                                                                    role = Role.Button,
+                                                                    onClick = {
+                                                                        model.trackFeature("quiz_open_origin_course")
+                                                                        onOpenCourseSentence?.invoke(activeCard.course, activeCard.expression.group)
+                                                                    }
+                                                                )
+                                                                .testTag("quiz-open-course")
+                                                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                        )
+                                                    }
                                                     Text(
                                                         text = "再听 ▸",
                                                         fontSize = 12.sp,
@@ -1128,7 +1156,7 @@ internal fun ExpressionQuizPane(
                                                     val isPicked = selectedOption == option
                                                     val bgTarget = when {
                                                         !cardResolved -> Color.Transparent
-                                                        isCorrectOpt -> emeraldBg
+                                                        isCorrectOpt -> if (revealedDirect) palette.selected else emeraldBg
                                                         else -> Color.Transparent
                                                     }
                                                     val bg by animateColorAsState(
@@ -1138,7 +1166,7 @@ internal fun ExpressionQuizPane(
                                                     )
                                                     val textColor = when {
                                                         !cardResolved -> palette.ink
-                                                        isCorrectOpt -> emerald
+                                                        isCorrectOpt -> if (revealedDirect) palette.accent else emerald
                                                         isPicked -> errorTint
                                                         else -> palette.muted.copy(alpha = 0.45f)
                                                     }
@@ -1175,7 +1203,7 @@ internal fun ExpressionQuizPane(
                                                             modifier = Modifier.weight(1f)
                                                         )
                                                         if (cardResolved && isCorrectOpt) {
-                                                            Text("✓", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = emerald)
+                                                            Text("✓", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (revealedDirect) palette.accent else emerald)
                                                         } else if (cardResolved && isPicked) {
                                                             Text("×", fontSize = 15.sp, color = errorTint)
                                                         }
@@ -1205,6 +1233,8 @@ internal fun ExpressionQuizPane(
                             if (cardResolved) {
                                 if (!cardMissed && lastGainBanner.isNotEmpty()) {
                                     Text(lastGainBanner, fontSize = 12.sp, color = emerald, fontWeight = FontWeight.Medium)
+                                } else if (cardMissed) {
+                                    Text("没关系 · 3 词后再来捞一遍", fontSize = 12.sp, color = palette.muted)
                                 }
                                 Box(
                                     Modifier
@@ -1229,38 +1259,122 @@ internal fun ExpressionQuizPane(
                                     )
                                 }
                             } else {
-                                Text(
-                                    text = "选出最地道的美语表达",
-                                    fontSize = 12.sp,
-                                    color = palette.muted.copy(alpha = 0.72f),
-                                    modifier = Modifier.padding(vertical = 14.dp)
-                                )
+                                // Zero-shame escape ladder: never force blind guessing!
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (!model.quizMuted) {
+                                        Box(
+                                            Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(palette.selected)
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null,
+                                                    role = Role.Button,
+                                                    onClick = {
+                                                        usedHint = true
+                                                        model.trackFeature("quiz_audio_hint")
+                                                        model.playQuizSentence(activeQuizCard.course, activeQuizCard.expression.group)
+                                                    }
+                                                )
+                                                .testTag("quiz-audio-hint"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                if (usedHint) "再听原声 ▸" else "听原声提示 ▸",
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = palette.accent
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(palette.surface)
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                                role = Role.Button,
+                                                onClick = { handleMiss(activeQuizCard, gentleReveal = true) }
+                                            )
+                                            .testTag("quiz-reveal-direct"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("真忘了 · 看答案", fontSize = 14.sp, color = palette.muted)
+                                    }
+                                }
                             }
                         } else if (!revealedRecall) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(palette.accent)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        role = Role.Button,
-                                        onClick = {
-                                            revealedRecall = true
-                                            if (activeQuizCard.mode == QuizCardMode.RECALL) triggerAudio(activeQuizCard)
-                                        }
-                                    )
-                                    .testTag("quiz-recall-reveal"),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    if (activeQuizCard.mode == QuizCardMode.LISTEN) "听出表达了 · 点此揭晓" else "先试着说出来 · 点此揭晓",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White
-                                )
+                                if (!model.quizMuted) {
+                                    Box(
+                                        Modifier
+                                            .weight(0.88f)
+                                            .height(52.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(palette.surface)
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                                role = Role.Button,
+                                                onClick = {
+                                                    if (activeQuizCard.mode == QuizCardMode.RECALL) {
+                                                        usedHint = true
+                                                        model.trackFeature("quiz_audio_hint")
+                                                    }
+                                                    model.playQuizSentence(activeQuizCard.course, activeQuizCard.expression.group)
+                                                }
+                                            )
+                                            .testTag("quiz-audio-hint"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            if (activeQuizCard.mode == QuizCardMode.LISTEN) "再听一遍 ▸" else "听原声提示 ▸",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = palette.accent
+                                        )
+                                    }
+                                }
+                                Box(
+                                    Modifier
+                                        .weight(1.12f)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.accent)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = {
+                                                revealedRecall = true
+                                                if (activeQuizCard.mode == QuizCardMode.RECALL && !usedHint) triggerAudio(activeQuizCard)
+                                            }
+                                        )
+                                        .testTag("quiz-recall-reveal"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (model.quizMuted) {
+                                            if (activeQuizCard.mode == QuizCardMode.LISTEN) "听出表达了 · 点此揭晓" else "先试着说出来 · 点此揭晓"
+                                        } else "点此揭晓",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         } else {
                             Row(

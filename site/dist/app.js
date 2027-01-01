@@ -680,13 +680,19 @@
  window.addEventListener('pagehide',stop);
 
  /* Init */
+ const urlParams=new URLSearchParams(location.search);
+ const requestedSentence=urlParams.get('sentence');
  let resume=0;
- if(!isPhrasebook){try{resume=Number(localStorage.getItem('position.'+course.id))||0;}catch{}}
+ if(requestedSentence!==null&&Number.isFinite(Number(requestedSentence))){
+  resume=Number(requestedSentence);
+ }else if(!isPhrasebook){
+  try{resume=Number(localStorage.getItem('position.'+course.id))||0;}catch{}
+ }
  resume=Math.max(0,Math.min(groups.length-1,resume));
  SmartCues.reset(resume);
  syncControlsUI();
- focusGroup(resume,false);
- if(new URLSearchParams(location.search).get('autoplay')==='1'){
+ focusGroup(resume,requestedSentence!==null,requestedSentence!==null);
+ if(urlParams.get('autoplay')==='1'){
   start(resume,true,true,false);
  }
  requestAnimationFrame(frame);
