@@ -624,7 +624,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             val statusLabel=todayLabel.ifEmpty {"学习记录"}
             val statusColor=if(todayMs>0L)Accent else Muted
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("原声练习",fontSize=28.sp,fontWeight=FontWeight.Medium,color=Ink,modifier=Modifier.weight(1f))
+                Text("拾句",fontSize=28.sp,fontWeight=FontWeight.Medium,color=Ink,modifier=Modifier.weight(1f))
                 Row(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(10.dp))
                     .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=records)
                     .semantics(mergeDescendants=true){contentDescription="学习记录"}
