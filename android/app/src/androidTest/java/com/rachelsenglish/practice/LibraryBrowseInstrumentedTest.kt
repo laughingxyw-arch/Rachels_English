@@ -14,8 +14,9 @@ class LibraryBrowseInstrumentedTest {
         rule.waitUntil(5000) {
             rule.onAllNodesWithTag("category-tabs").fetchSemanticsNodes().isNotEmpty()
         }
-        // All 4 category tabs render in one calm row.
+        // All 5 tabs render in one calm row (全部 · 抽查 · 街采 · 访谈 · 影视).
         rule.onNodeWithTag("category-tab-all").assertIsDisplayed().assertIsSelected()
+        rule.onNodeWithTag("category-tab-quiz").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-street").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-interview").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-screen").assertIsDisplayed()
@@ -31,7 +32,15 @@ class LibraryBrowseInstrumentedTest {
         rule.onNodeWithTag("series-HIMYM_S01").performClick()
         rule.waitForIdle()
 
-        // Horizontal swipe from "全部" to "街采" selects street tab smoothly.
+        // One left swipe from "全部" glides directly into the 15-word Flash Quiz pane.
+        rule.onNodeWithTag("library-pager").performTouchInput { swipeLeft() }
+        rule.waitUntil(3000) {
+            runCatching { rule.onNodeWithTag("category-tab-quiz").assertIsSelected() }.isSuccess
+        }
+        rule.onNodeWithTag("quiz-pane").assertIsDisplayed()
+        rule.onNodeWithTag("quiz-prompt-card").assertIsDisplayed()
+
+        // Another left swipe glides into "街采".
         rule.onNodeWithTag("library-pager").performTouchInput { swipeLeft() }
         rule.waitUntil(3000) {
             runCatching { rule.onNodeWithTag("category-tab-street").assertIsSelected() }.isSuccess

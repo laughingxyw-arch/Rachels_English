@@ -155,6 +155,15 @@ class ExpressionBookInstrumentedTest {
         rule.waitForIdle()
         rule.onAllNodesWithText("点此显示中文并听原声").onFirst().assertIsDisplayed()
 
+        // Switch to shuffled flat view and back to grouped-by-course view.
+        rule.onNodeWithTag("expression-shuffle-toggle").assertIsDisplayed().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("expression-reshuffle").assertIsDisplayed().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("expression-shuffled-card").onFirst().assertIsDisplayed()
+        rule.onNodeWithTag("expression-shuffle-toggle").performClick()
+        rule.waitForIdle()
+
         // Return to ALL and navigate back cleanly.
         rule.onNodeWithTag("expression-mask-ALL").performClick()
         rule.waitForIdle()

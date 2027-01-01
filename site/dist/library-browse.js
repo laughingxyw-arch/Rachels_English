@@ -2,6 +2,13 @@
 (() => {
  const CATEGORIES = [
   { id: 'all', label: '全部' },
+  { id: 'quiz', label: '抽查' },
+  { id: 'street', label: '街采' },
+  { id: 'interview', label: '访谈' },
+  { id: 'screen', label: '影视' }
+ ];
+ const SIDEBAR_CATEGORIES = [
+  { id: 'all', label: '全部' },
   { id: 'street', label: '街采' },
   { id: 'interview', label: '访谈' },
   { id: 'screen', label: '影视' }
@@ -72,16 +79,16 @@
   try { sessionStorage.setItem(EXPANDED_KEY, JSON.stringify([...set])); } catch {}
  }
 
- function readSavedTabIndex() {
+ function readSavedTabIndex(maxCount = CATEGORIES.length, key = TAB_KEY) {
   try {
-   const n = Number(sessionStorage.getItem(TAB_KEY));
-   if (Number.isInteger(n) && n >= 0 && n < CATEGORIES.length) return n;
+   const n = Number(sessionStorage.getItem(key));
+   if (Number.isInteger(n) && n >= 0 && n < maxCount) return n;
   } catch {}
   return 0;
  }
 
- function saveTabIndex(idx) {
-  try { sessionStorage.setItem(TAB_KEY, String(idx)); } catch {}
+ function saveTabIndex(idx, key = TAB_KEY) {
+  try { sessionStorage.setItem(key, String(idx)); } catch {}
  }
 
  function buildEntries(courses, categoryId, expandedSet, seenSet) {
@@ -137,12 +144,12 @@
   * Bind a 4-tab bar to a CSS scroll-snap horizontal pager track with an elastic
   * "one-take" (一镜到底) underline indicator driven at display refresh rate.
   */
- function mountPager({ tabBarEl, trackEl, initialIndex = 0, autoHeight = false, onIndexChange }) {
+ function mountPager({ tabBarEl, trackEl, initialIndex = 0, autoHeight = false, storageKey = TAB_KEY, onIndexChange }) {
   const buttons = [...tabBarEl.querySelectorAll('.cat-tab')];
   const indicator = tabBarEl.querySelector('.cat-indicator');
   const panes = [...trackEl.querySelectorAll('.cat-pane')];
   const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.hasAttribute('data-reduced-motion');
-  let activeIndex = Math.max(0, Math.min(CATEGORIES.length - 1, initialIndex));
+  let activeIndex = Math.max(0, Math.min(buttons.length - 1, initialIndex));
   let rafId = 0;
 
   function syncHeight(clamped) {
@@ -188,7 +195,7 @@
    });
    if (nearest !== activeIndex) {
     activeIndex = nearest;
-    saveTabIndex(activeIndex);
+    saveTabIndex(activeIndex, storageKey);
     if (onIndexChange) onIndexChange(activeIndex);
    }
   }
@@ -231,6 +238,12 @@
   return {
    getIndex: () => activeIndex,
    panes,
+   scrollToIndex: (idx, instant = false) => {
+    const clamped = Math.max(0, Math.min(buttons.length - 1, idx));
+    const w = trackEl.clientWidth;
+    if (w > 0) trackEl.scrollTo({ left: clamped * w, behavior: (instant || reduced()) ? 'auto' : 'smooth' });
+    updateVisuals(clamped);
+   },
    refreshVisuals: () => updateVisuals(trackEl.clientWidth > 0 ? trackEl.scrollLeft / trackEl.clientWidth : activeIndex),
    destroy: () => {
     if (rafId) cancelAnimationFrame(rafId);
@@ -242,6 +255,7 @@
 
  window.LibraryBrowse = {
   CATEGORIES,
+  SIDEBAR_CATEGORIES,
   courseCategory,
   courseSeries,
   readSeenSet,

@@ -20,6 +20,7 @@ fun courseSourceUrl(id: String,source: String?): String {
     }.getOrDefault(false) }?:fallback
 }
 const val PHRASEBOOK_COURSE_ID = "__phrasebook__"
+const val EXPRESSION_QUIZ_COURSE_ID = "__expr_quiz__"
 
 enum class ReadingMode(val label: String) {
     TEXT("听读"),

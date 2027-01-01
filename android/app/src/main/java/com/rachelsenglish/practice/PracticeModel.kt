@@ -191,6 +191,49 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var studySyncStatus by mutableStateOf("待同步");private set
     var studyRevision by mutableIntStateOf(0);private set
     var currentDay by mutableStateOf(java.time.LocalDate.now());private set
+    var quizMemory by mutableStateOf(parseQuizMemory(prefs.getString("quiz-memory-v1",null)));private set
+    var quizDaily by mutableStateOf(parseQuizDaily(prefs.getString("quiz-daily-v1",null)));private set
+    var quizMuted by mutableStateOf(prefs.getBoolean("quiz-muted",false));private set
+    val todayQuizCards: Int get()=quizDaily[currentDay.toString()]?.cards?:0
+    val lifetimeQuizCards: Int get()=quizDaily.values.sumOf {it.cards}
+    val lifetimeQuizRounds: Int get()=quizDaily.values.sumOf {it.rounds}
+    fun quizCardsOn(day: java.time.LocalDate): Int = quizDaily[day.toString()]?.cards?:0
+    fun toggleQuizMuted(){quizMuted=!quizMuted;prefs.edit().putBoolean("quiz-muted",quizMuted).apply()}
+    fun recordQuizAnswer(exprKey: String,missed: Boolean){
+        refreshCurrentDay()
+        val now=System.currentTimeMillis()
+        val oldMem=quizMemory[exprKey]?:QuizMemoryEntry()
+        val nextMem=quizMemory+(exprKey to QuizMemoryEntry(seen=oldMem.seen+1,missed=if(missed)oldMem.missed+1 else (oldMem.missed-1).coerceAtLeast(0),lastAt=now))
+        quizMemory=nextMem
+        val editor=prefs.edit().putString("quiz-memory-v1",serializeQuizMemory(nextMem))
+        if(!missed){
+            val dayKey=currentDay.toString()
+            val oldDay=quizDaily[dayKey]?:QuizDailyStat()
+            val nextDaily=quizDaily+(dayKey to oldDay.copy(cards=oldDay.cards+1))
+            quizDaily=nextDaily
+            editor.putString("quiz-daily-v1",serializeQuizDaily(nextDaily))
+            if(studyReady){
+                // Credit 8s active retrieval per cleared expression card (4s audio + 4s active recall shadow),
+                // so a 15-word round cleanly logs 2 minutes in Study Records and syncs to cloud D1.
+                studyLedger.credit(EXPRESSION_QUIZ_COURSE_ID,now-8_000L,now,4_000L,4_000L,java.time.ZoneId.systemDefault())
+                studyDirty=true
+                if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
+                flushStudy()
+                studyRevision++
+            }
+        }
+        editor.apply()
+    }
+    fun recordQuizRoundComplete(){
+        refreshCurrentDay()
+        val dayKey=currentDay.toString()
+        val oldDay=quizDaily[dayKey]?:QuizDailyStat()
+        val nextDaily=quizDaily+(dayKey to oldDay.copy(rounds=oldDay.rounds+1))
+        quizDaily=nextDaily
+        prefs.edit().putString("quiz-daily-v1",serializeQuizDaily(nextDaily)).apply()
+        studyRevision++
+        syncStudy()
+    }
     private fun refreshCurrentDay(){val now=java.time.LocalDate.now();if(now!=currentDay)currentDay=now}
     private var remoteStudy=emptyList<StudyContribution>()
     private var studySyncJob: Job?=null

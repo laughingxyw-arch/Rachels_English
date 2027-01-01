@@ -207,6 +207,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         utilityPage=utilityPage,
                         onToggleRecords={utilityPage=if(utilityPage=="records")null else "records"},
                         onToggleExpressions={utilityPage=if(utilityPage=="expressions")null else "expressions"},
+                        onToggleQuiz={utilityPage=if(utilityPage=="quiz")null else "quiz"},
                         onCloseUtility={utilityPage=null},
                         onOpenSettings={settings=true},
                         sheetScale={
@@ -246,7 +247,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
                             Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop)) {
                                 if(isExpressions) {
-                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)})
+                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={libraryTab=LibraryCategory.QUIZ.ordinal;closeRecords()})
                                 } else {
                                     UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
                                 }
@@ -335,12 +336,19 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
     val continueCourse=remember(model.courses,model.lastCourseId){model.courses.firstOrNull {it.id==model.lastCourseId}?:model.courses.firstOrNull()}
     val continuePos=continueCourse?.let {model.savedPosition(it.id)}?:0
+    val reduced=LocalReduced.current
     val pagerState=rememberPagerState(initialPage=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)){LibraryCategory.entries.size}
     val gridStates=remember(list){List(LibraryCategory.entries.size){idx->if(idx==0)list else LazyGridState()}}
     LaunchedEffect(pagerState){snapshotFlow {pagerState.settledPage}.collect {onTabChange(it)}}
+    LaunchedEffect(initialTab,reduced){
+        val target=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)
+        if(pagerState.currentPage!=target){
+            if(reduced)pagerState.scrollToPage(target)
+            else pagerState.animateScrollToPage(target,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
+        }
+    }
     val refreshState=remember {RefreshMotion()}
     val scope=rememberCoroutineScope()
-    val reduced=LocalReduced.current
     val density=LocalDensity.current
     val threshold=with(density){72.dp.toPx()}
     var refreshRequested by remember {mutableStateOf(false)}
@@ -405,69 +413,19 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     Text("›",fontSize=15.sp,color=statusColor.copy(alpha=.65f))
                 }
             }
-            if(continueCourse!=null) {
-                val hasSaved=model.savedChunks.isNotEmpty()
-                val hasExpressions=expressionCount>0
-                val isResuming=model.lastCourseId==continueCourse.id
-                val accent=Accent
-                val track=LocalPracticePalette.current.track
-                Column(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(top=8.dp).clip(RoundedCornerShape(18.dp)).background(Surface)) {
-                    Row(Modifier.fillMaxWidth().heightIn(min=58.dp)
-                        .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
-                        .testTag("quick-continue").padding(horizontal=16.dp,vertical=10.dp),
-                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
-                            Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,fontWeight=FontWeight.Medium,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(continueCourse.title,fontSize=15.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
-                        }
-                        Box(Modifier.size(14.dp).drawWithCache {
-                            val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
-                            onDrawBehind {drawPath(path,accent)}
-                        })
-                    }
-                    if(hasSaved||hasExpressions) {
-                        Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(track))
-                        Row(Modifier.fillMaxWidth().height(42.dp),verticalAlignment=Alignment.CenterVertically) {
-                            if(hasSaved) {
-                                Row(Modifier.weight(1f).fillMaxHeight()
-                                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
-                                    .testTag("quick-phrasebook").padding(horizontal=16.dp),
-                                    verticalAlignment=Alignment.CenterVertically,
-                                    horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
-                                    Text("收藏",fontSize=12.sp,color=Muted,maxLines=1)
-                                    Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
-                                    Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                }
-                            }
-                            if(hasSaved&&hasExpressions) {
-                                Box(Modifier.width(1.dp).height(14.dp).background(track))
-                            }
-                            if(hasExpressions) {
-                                Row(Modifier.weight(1f).fillMaxHeight()
-                                    .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
-                                    .testTag("quick-expressions").padding(horizontal=16.dp),
-                                    verticalAlignment=Alignment.CenterVertically,
-                                    horizontalArrangement=if(hasSaved)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
-                                    Text("表达本",fontSize=12.sp,color=Muted,maxLines=1)
-                                    Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
-                                    Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             LibraryCategoryTabs(
                 pagerState=pagerState,
                 onSelect={idx->scope.launch {
                     if(reduced)pagerState.scrollToPage(idx)
                     else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
                 }},
-                modifier=Modifier.padding(top=6.dp)
+                badgeCategory=if(model.todayQuizCards==0&&expressionCount>=4)LibraryCategory.QUIZ else null,
+                modifier=Modifier.padding(top=2.dp)
             )
         }
         val expandedSet=remember(expandedSeries){expandedSeries.toSet()}
         val accentRail=Accent.copy(alpha=.30f)
+        val phrasebookSharedCourse=remember {Course(PHRASEBOOK_COURSE_ID,"直觉句库","收藏句子","","","", "",0,0)}
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val pagerWidth=maxWidth
         val pagerHeight=maxHeight
@@ -479,17 +437,85 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         ) {pageIndex->
             val cat=LibraryCategory.entries[pageIndex]
             val isCurrentPage=pagerState.currentPage==pageIndex
+            if(cat==LibraryCategory.QUIZ) {
+                ExpressionQuizPane(
+                    model=model,
+                    isActivePage=isCurrentPage,
+                    sidePad=sidePad,
+                    bottomPad=if(activeCourse!=null)192.dp else 28.dp,
+                    modifier=Modifier.size(pagerWidth,pagerHeight)
+                )
+            } else {
             val entries=remember(courses,cat,expandedSet,model.lastCourseId,model.seenCourseIds,overview){
                 buildLibraryEntries(courses,cat,expandedSet,model.lastCourseId){c->model.isCourseUnseen(c.id,overview.byCourse[c.id]?:0L)}
             }
             LazyVerticalGrid(
                 GridCells.Adaptive(360.dp),
                 state=gridStates[pageIndex],
-                contentPadding=PaddingValues(sidePad,8.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
+                contentPadding=PaddingValues(sidePad,10.dp,sidePad,if(activeCourse!=null)192.dp else 24.dp),
                 horizontalArrangement=Arrangement.spacedBy(20.dp),
                 verticalArrangement=Arrangement.spacedBy(8.dp),
                 modifier=Modifier.size(pagerWidth,pagerHeight).then(if(isCurrentPage)Modifier.testTag("library") else Modifier.testTag("library-page-${cat.id}"))
             ) {
+                if(cat==LibraryCategory.ALL&&continueCourse!=null) {
+                    item(key="home-practice-hub",span={GridItemSpan(maxLineSpan)}) {
+                        val hasSaved=model.savedChunks.isNotEmpty()
+                        val hasExpressions=expressionCount>0
+                        val isResuming=model.lastCourseId==continueCourse.id
+                        val accent=Accent
+                        val track=LocalPracticePalette.current.track
+                        Column(Modifier.widthIn(max=560.dp).fillMaxWidth().padding(bottom=4.dp).clip(RoundedCornerShape(18.dp)).background(Surface)) {
+                            Row(Modifier.fillMaxWidth().heightIn(min=58.dp)
+                                .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={model.open(continueCourse,autoPlay=true)})
+                                .then(if(isCurrentPage)Modifier.testTag("quick-continue") else Modifier)
+                                .padding(horizontal=16.dp,vertical=10.dp),
+                                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                                    Text(if(isResuming)"继续 · 第 ${continuePos+1} 句" else "开始今日练习",fontSize=11.sp,fontWeight=FontWeight.Medium,color=accent,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    Text(continueCourse.title,fontSize=15.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=2.dp))
+                                }
+                                Box(Modifier.size(14.dp).drawWithCache {
+                                    val path=Path().apply {moveTo(size.width*.25f,size.height*.15f);lineTo(size.width*.88f,size.height*.5f);lineTo(size.width*.25f,size.height*.85f);close()}
+                                    onDrawBehind {drawPath(path,accent)}
+                                })
+                            }
+                            if(hasSaved||hasExpressions) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(track))
+                                Row(Modifier.fillMaxWidth().height(42.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    if(hasSaved) {
+                                        val pbShared=if(isCurrentPage)with(shared){containerModifier(phrasebookSharedCourse,visibility)} else Modifier
+                                        Row(Modifier.weight(1f).fillMaxHeight().then(pbShared)
+                                            .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
+                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
+                                            .then(if(isCurrentPage)Modifier.testTag("quick-phrasebook") else Modifier)
+                                            .padding(horizontal=16.dp),
+                                            verticalAlignment=Alignment.CenterVertically,
+                                            horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            Text("收藏",fontSize=12.sp,color=Muted,maxLines=1)
+                                            Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
+                                            Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    if(hasSaved&&hasExpressions) {
+                                        Box(Modifier.width(1.dp).height(14.dp).background(track))
+                                    }
+                                    if(hasExpressions) {
+                                        Row(Modifier.weight(1f).fillMaxHeight()
+                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
+                                            .then(if(isCurrentPage)Modifier.testTag("quick-expressions") else Modifier)
+                                            .padding(horizontal=16.dp),
+                                            verticalAlignment=Alignment.CenterVertically,
+                                            horizontalArrangement=if(hasSaved)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            Text("表达本",fontSize=12.sp,color=Muted,maxLines=1)
+                                            Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
+                                            Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 items(entries,key={it.stableKey}) {entry->
                     when(entry) {
                         is LibraryEntry.SeriesShelf -> {
@@ -543,6 +569,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     }
                 }
                 if(entries.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("该分类暂无课程。",color=Muted)}
+            }
             }
         }
         }
