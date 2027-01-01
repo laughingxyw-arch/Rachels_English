@@ -52,13 +52,13 @@ class ExpressionQuizTest {
             "COURSE_A:1:1" to QuizMemoryEntry(seen = 3, missed = 0, lastAt = now - 8 * 86_400_000L, stability = 4.0, difficulty = 4.5),
             "COURSE_A:2:2" to QuizMemoryEntry(seen = 5, missed = 0, lastAt = now - 25 * 86_400_000L, stability = 14.0, difficulty = 3.8)
         )
-        // Weak card (S < 2d) should get CHOICE with 4 options containing the answer.
+        // Weak card (S < 2d) should get CHOICE with 4 verbatim spoken options containing the answer.
         val weakOnly = learned.filter { it.key == "COURSE_A:0:0" }
         val first = pickNextQuizCard(weakOnly, all, memory, emptySet(), emptyList(), turnIndex = 0, muted = false, nowMs = now, random = Random(42))
         assertNotNull(first)
         assertEquals(QuizCardMode.CHOICE, first!!.mode)
         assertEquals(4, first.options.size)
-        assertTrue(first.expression.phrase in first.options)
+        assertTrue(quizOptionText(first.expression) in first.options)
 
         // Consolidating card (2d <= S < 10d) should upgrade to active RECALL.
         val midOnly = learned.filter { it.key == "COURSE_A:1:1" }
@@ -92,5 +92,26 @@ class ExpressionQuizTest {
         assertTrue((migrated["B:1:0"]?.stability ?: 0.0) > 1.0)
         val daily = mapOf("2027-01-01" to QuizDailyStat(cards = 15, rounds = 1))
         assertEquals(daily, parseQuizDaily(serializeQuizDaily(daily)))
+    }
+
+    @Test fun verbatimClozeAndPatternFootnotePreferSpokenIntuition() {
+        val expr = CourseExpression(
+            group = 5,
+            text = "have got to",
+            phrase = "have got to do sth.",
+            zh = "必须做某事；非得……不可",
+            sentence = "Joey, I have got to tell you something.",
+            sentenceZh = "乔伊，我必须告诉你一件事。"
+        )
+        assertEquals("have got to", quizOptionText(expr))
+        val parts = quizClozeParts(expr.sentence, quizOptionText(expr))
+        assertNotNull(parts)
+        assertEquals("Joey, I ", parts!!.before)
+        assertEquals("have got to", parts.target)
+        assertEquals(" tell you something.", parts.after)
+        assertEquals("通用表达 · have got to do sth. · 必须做某事", quizPatternFootnote(expr))
+
+        val exactExpr = CourseExpression(0, "in all seriousness", "in all seriousness", "一本正经地；说真的")
+        assertEquals("一本正经地", quizPatternFootnote(exactExpr))
     }
 }

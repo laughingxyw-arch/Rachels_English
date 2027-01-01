@@ -467,6 +467,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                             else pagerState.animateScrollToPage(1,animationSpec=spring(dampingRatio=0.90f,stiffness=440f))
                         }
                     },
+                    onOpenCourseSentence={course,sentenceId->
+                        onQuizOpenChange(false)
+                        model.openAtSentence(course,sentenceId,autoPlay=true)
+                    },
                     modifier=Modifier.fillMaxSize()
                 )
             } else {

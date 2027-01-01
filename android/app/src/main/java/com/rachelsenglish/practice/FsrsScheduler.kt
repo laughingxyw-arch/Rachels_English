@@ -29,8 +29,9 @@ private const val PASSIVE_BOOST_COOLDOWN_MS = 12L * 3_600_000L
  * - Continuous power-function forgetting curve handles any missed days gracefully with zero "overdue debt"
  * - Implicit latency grading keeps foreground UX effortless (no 4-button rating friction).
  */
-internal fun fsrsImplicitGrade(missed: Boolean, responseMs: Long): FsrsGrade = when {
+internal fun fsrsImplicitGrade(missed: Boolean, responseMs: Long, usedHint: Boolean = false): FsrsGrade = when {
     missed -> FsrsGrade.AGAIN
+    usedHint -> FsrsGrade.HARD
     responseMs in 1L..2_500L -> FsrsGrade.EASY
     responseMs > 6_500L -> FsrsGrade.HARD
     else -> FsrsGrade.GOOD

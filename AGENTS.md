@@ -6,7 +6,7 @@
 
 真机性能未测时明确记录“未验证”，不宣称零掉帧。不要为性能测试在开发电脑安装 Android SDK / Android Studio；编译继续在 GitHub Actions 完成。
 
-日常打磨使用修订版本；只有核心变化才提升更大的版本号。
+版本号采用严格 SemVer 三段式 `0.y.z`（成长期保持 `0` 主版本，成熟对外后再进 `1.0.0`）：日常体验打磨与修复只递增修订号 `z`（如 `0.2.53` → `0.2.54`），里程碑级核心功能或架构变化才提升次版本 `y`（如 `0.3.0`）；底层 Android `versionCode` 必须严格单调递增（`0.2.z` 沿用 `20503+`，`0.3.0` 起步 `30000`），确保覆盖安装不丢数据。
 
 导入新课程提取「核心表达」（`expressions`）时：既收字面与语感有落差的地道惯用法/高频热梗（如 `sth. will be studied`、`just my two cents`、`sleep on it`），也保留虽基础但有助于训练口语直觉脱口而出的高频动词/搭配框架（如 `figure out`、`manage to do sth.`、`come up with`、`make sense`、`in case`）；过滤掉无语块价值的零散程度词、普通过渡词和纯概念名词（如 `pretty good`、`first of all`、`liquid glass`）。
 

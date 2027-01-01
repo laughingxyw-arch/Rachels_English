@@ -170,6 +170,10 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                 sidePad = readingColumnPadding(detailWidthDp),
                                 bottomPad = 32.dp,
                                 onClose = { model.stopQuizAudio(); onCloseUtility() },
+                                onOpenCourseSentence = { course, sentenceId ->
+                                    onCloseUtility()
+                                    model.openAtSentence(course, sentenceId, autoPlay = true)
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

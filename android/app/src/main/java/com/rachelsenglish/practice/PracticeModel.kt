@@ -232,10 +232,10 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     val lifetimeQuizRounds: Int get()=quizDaily.values.sumOf {it.rounds}
     fun quizCardsOn(day: java.time.LocalDate): Int = quizDaily[day.toString()]?.cards?:0
     fun toggleQuizMuted(){quizMuted=!quizMuted;prefs.edit().putBoolean("quiz-muted",quizMuted).apply()}
-    fun recordQuizAnswer(exprKey: String,missed: Boolean,responseMs: Long=3_500L){
+    fun recordQuizAnswer(exprKey: String,missed: Boolean,responseMs: Long=3_500L,usedHint: Boolean=false){
         refreshCurrentDay()
         val now=System.currentTimeMillis()
-        val grade=fsrsImplicitGrade(missed,responseMs)
+        val grade=fsrsImplicitGrade(missed,responseMs,usedHint)
         val updated=fsrsReview(quizMemory[exprKey],grade,now)
         val nextMem=quizMemory+(exprKey to updated)
         quizMemory=nextMem
@@ -570,6 +570,21 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             val bytes=repository.mediaArtwork(result.course)
             if(opened===result){mediaArtwork=bytes;mediaChanged?.invoke()}
         }
+    }
+    fun openAtSentence(course: Course,sentenceId: Int,autoPlay: Boolean=true){
+        stopQuizAudio()
+        if(course.id!=PHRASEBOOK_COURSE_ID){
+            recordPosition(course.id,sentenceId.coerceAtLeast(0))
+        }
+        val current=opened
+        if(current!=null&&current.course.id==course.id&&!courseChanging){
+            val target=sentenceId.coerceIn(current.lesson.groups.indices)
+            openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null
+            smartCues.reset(target);cuesRevision++
+            start(selected=target,all=true,playWhenReady=autoPlay)
+            return
+        }
+        open(course,autoPlay=autoPlay)
     }
     fun open(course: Course,autoPlay: Boolean=false){
         quizAudioActive=false

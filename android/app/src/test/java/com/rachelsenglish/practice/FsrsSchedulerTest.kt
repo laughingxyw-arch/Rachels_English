@@ -8,6 +8,7 @@ class FsrsSchedulerTest {
 
     @Test fun implicitGradingMapsLatencyAndMissWithoutManualButtons() {
         assertEquals(FsrsGrade.AGAIN, fsrsImplicitGrade(missed = true, responseMs = 900L))
+        assertEquals(FsrsGrade.HARD, fsrsImplicitGrade(missed = false, responseMs = 1_200L, usedHint = true))
         assertEquals(FsrsGrade.EASY, fsrsImplicitGrade(missed = false, responseMs = 1_500L))
         assertEquals(FsrsGrade.GOOD, fsrsImplicitGrade(missed = false, responseMs = 4_000L))
         assertEquals(FsrsGrade.HARD, fsrsImplicitGrade(missed = false, responseMs = 8_000L))

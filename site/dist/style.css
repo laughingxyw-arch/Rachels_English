@@ -363,6 +363,8 @@ html[data-theme="dark"] .quiz-thumb-primary{color:#0e1726}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .quiz-thumb-primary{color:#0e1726}}
 .quiz-thumb-primary.soft{background:var(--surface);color:var(--accent)}
 .quiz-thumb-hint{font-size:12px;color:var(--muted);opacity:.78;padding:14px 0}
+.quiz-reassure{font-size:12px;color:var(--muted)}
+.quiz-thumb-hint-btn{flex:1;height:48px;border-radius:14px;background:var(--selected);color:var(--accent);font-size:14px;font-weight:550;display:flex;align-items:center;justify-content:center}
 .quiz-thumb-split{display:flex;gap:10px;width:100%}
 .quiz-thumb-miss,.quiz-thumb-ok{height:52px;border-radius:16px;font-size:15px;display:flex;align-items:center;justify-content:center}
 .quiz-thumb-miss{flex:.9;background:var(--surface);color:var(--muted)}
@@ -383,9 +385,23 @@ html[data-theme="dark"] .quiz-thumb-ok{background:rgba(82,201,158,.16);color:#52
 .quiz-listen-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:var(--selected);color:var(--accent);font-size:15px;font-weight:550}
 .quiz-listen-btn:hover{opacity:.9}
 .quiz-listen-hint{margin:12px 0 0;font-size:12px;color:var(--muted)}
+.quiz-meta-actions{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+.quiz-context-link{font-size:12px;color:var(--muted);text-decoration:none;padding:2px 5px;border-radius:8px}
+.quiz-context-link:hover{background:var(--selected);color:var(--accent)}
 .quiz-replay-link{padding:2px 6px;font-size:12px;font-weight:550;color:var(--accent);border-radius:8px;flex-shrink:0}
 .quiz-replay-link:hover{background:var(--selected)}
 .quiz-prompt-zh{font-size:23px;line-height:1.42;font-weight:550;color:var(--ink)}
+.quiz-prompt-zh.has-cloze{font-size:20px;line-height:1.45}
+.quiz-prompt-zh.quiz-listen-zh{font-size:15px;line-height:1.52;margin-top:10px;opacity:.88}
+.quiz-cloze{font-size:15px;line-height:1.6;color:color-mix(in srgb,var(--ink) 74%,transparent);margin-top:10px}
+.quiz-cloze.revealed{color:color-mix(in srgb,var(--ink) 88%,transparent)}
+.quiz-cloze.recall{font-size:16px;line-height:1.62;margin-top:12px}
+.quiz-cloze.recall.revealed{font-size:18px}
+.quiz-cloze.listen{font-size:19px;line-height:1.52;margin-top:0}
+.quiz-cloze-blank{display:inline-block;padding:0 8px;margin:0 2px;border-radius:7px;background:var(--selected);color:var(--accent);font-weight:600;letter-spacing:.06em}
+.quiz-cloze-hit{padding:1px 6px;border-radius:7px;background:var(--selected);color:var(--accent);font-weight:600}
+.quiz-cloze-hit.ok{background:rgba(46,158,120,.14);color:#228765}
+html[data-theme="dark"] .quiz-cloze-hit.ok{background:rgba(82,201,158,.16);color:#52c99e}
 .quiz-answer-phrase{font-size:22px;line-height:1.35;font-weight:600;color:var(--accent);margin-top:14px}
 .quiz-orig{font-size:12px;line-height:1.55;color:var(--muted);margin-top:8px}
 .quiz-card-sep{height:1px;background:var(--track);margin:0 18px}
@@ -395,6 +411,7 @@ html[data-theme="dark"] .quiz-thumb-ok{background:rgba(82,201,158,.16);color:#52
 .quiz-row-opt:hover:not(:disabled){background:var(--selected)}
 .quiz-row-opt.correct{background:rgba(46,158,120,.14);color:#228765;font-weight:600;opacity:1}
 html[data-theme="dark"] .quiz-row-opt.correct{background:rgba(82,201,158,.16);color:#52c99e}
+.quiz-row-opt.gentle{background:var(--selected);color:var(--accent);font-weight:600;opacity:1}
 .quiz-row-opt.wrong{color:var(--error);opacity:.9}
 .quiz-row-opt.dim{opacity:.44}
 .quiz-opt-mark{font-weight:700;flex-shrink:0}
@@ -431,7 +448,7 @@ html[data-theme="dark"] .quiz-primary-btn{color:#0e1726}
 .quiz-check-badge{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(46,158,120,.14);color:#228765;margin-bottom:14px}
 html[data-theme="dark"] .quiz-check-badge{background:rgba(82,201,158,.16);color:#52c99e}
 @media(prefers-color-scheme:dark){
- :root:not([data-theme="light"]) .quiz-row-opt.correct{background:rgba(82,201,158,.16);color:#52c99e}
+ :root:not([data-theme="light"]) .quiz-row-opt.correct,:root:not([data-theme="light"]) .quiz-cloze-hit.ok{background:rgba(82,201,158,.16);color:#52c99e}
  :root:not([data-theme="light"]) .quiz-recall-cell.ok,:root:not([data-theme="light"]) .quiz-gain{color:#52c99e}
  :root:not([data-theme="light"]) .quiz-primary-btn,:root:not([data-theme="light"]) .quiz-empty-primary{color:#0e1726}
  :root:not([data-theme="light"]) .quiz-check-badge{background:rgba(82,201,158,.16);color:#52c99e}

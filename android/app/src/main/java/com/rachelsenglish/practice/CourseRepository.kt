@@ -43,7 +43,8 @@ class CourseRepository(private val context: Context) {
                         val e=arr.optJSONObject(j)?:return@mapNotNull null
                         val g=e.optInt("group",-1)
                         val t=e.optString("text").trim();val p=e.optString("phrase").trim();val z=e.optString("zh").trim()
-                        if(g>=0&&t.isNotEmpty()&&p.isNotEmpty()&&z.isNotEmpty()) CourseExpression(g,t,p,z) else null
+                        val s=e.optString("sentence").trim();val sz=e.optString("sentenceZh").trim()
+                        if(g>=0&&t.isNotEmpty()&&p.isNotEmpty()&&z.isNotEmpty()) CourseExpression(g,t,p,z,s,sz) else null
                     }
                 }?:emptyList()
                 Course(c.getString("id"),c.getString("title"),c.optString("label"),c.getString("cover"),c.getString("version"),c.getString("sha256"),c.getString("bundle"),c.getDouble("sourceSeconds").toInt(),c.getInt("groupCount"),sourceUrl,exprs,c.optString("category"),c.optString("series"),c.optString("seriesTitle")) }
