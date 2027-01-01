@@ -3,7 +3,7 @@ package com.rachelsenglish.practice
 import org.json.JSONObject
 
 data class Expression(val text: String, val phrase: String, val zh: String)
-data class CourseExpression(val group: Int, val text: String, val phrase: String, val zh: String)
+data class CourseExpression(val group: Int, val text: String, val phrase: String, val zh: String, val sentence: String = "", val sentenceZh: String = "")
 data class Course(val id: String, val title: String, val label: String, val cover: String, val version: String,
     val sha256: String, val bundle: String, val seconds: Int, val count: Int,
     val sourceUrl: String=courseSourceUrl(id,null),

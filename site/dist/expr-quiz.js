@@ -185,6 +185,42 @@
   return s || String(zh || '').trim();
  }
 
+ function optionText(expr) {
+  const t = String(expr?.text || '').trim();
+  return t || String(expr?.phrase || '').trim();
+ }
+
+ function clozeParts(sentence, targetText) {
+  const s = String(sentence || '').trim();
+  const t = String(targetText || '').trim();
+  if (!s || !t) return null;
+  const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let m = null;
+  try { m = new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').exec(s); } catch {}
+  let idx = m ? m.index : s.toLowerCase().indexOf(t.toLowerCase());
+  if (idx < 0) return null;
+  const len = m ? m[0].length : t.length;
+  return { before: s.slice(0, idx), target: s.slice(idx, idx + len), after: s.slice(idx + len) };
+ }
+
+ function patternFootnote(expr) {
+  const spoken = optionText(expr);
+  const pattern = String(expr?.phrase || '').trim();
+  const gloss = shortGloss(expr?.zh || '');
+  if (pattern && pattern.toLowerCase() !== spoken.toLowerCase()) {
+   return gloss ? `通用表达 · ${pattern} · ${gloss}` : `通用表达 · ${pattern}`;
+  }
+  return gloss;
+ }
+
+ function renderClozeHtml(parts, revealed, cls, okTone = false) {
+  if (!parts) return '';
+  const mid = revealed
+   ? `<mark class="quiz-cloze-hit${okTone ? ' ok' : ''}">${esc(parts.target)}</mark>`
+   : '<span class="quiz-cloze-blank" aria-label="待填入表达">____</span>';
+  return `<div class="quiz-cloze ${cls}${revealed ? ' revealed' : ''}">${esc(parts.before)}${mid}${esc(parts.after)}</div>`;
+ }
+
  function shortCourseTitle(title) {
   const head = String(title || '').split('·')[0].trim();
   return head.length >= 2 && head.length <= 12 ? head : String(title || '').slice(0, 10);
@@ -270,8 +306,9 @@
    const seen = new Set();
    const res = [];
    for (const it of arr) {
-    const low = String(it.expr.phrase || '').toLowerCase();
-    if (low && !seen.has(low)) { seen.add(low); res.push(it.expr.phrase); }
+    const opt = optionText(it.expr);
+    const low = opt.toLowerCase();
+    if (low && !seen.has(low)) { seen.add(low); res.push(opt); }
    }
    return res;
   };
@@ -282,11 +319,12 @@
 
   let options = [];
   if (mode === 'choice') {
-   const targetLow = String(chosen.expr.phrase || '').toLowerCase();
+   const targetOpt = optionText(chosen.expr);
+   const targetLow = targetOpt.toLowerCase();
    const samePool = shuffle(poolPhrases.filter(p => p.toLowerCase() !== targetLow));
    const extras = shuffle(allPhrases.filter(p => p.toLowerCase() !== targetLow && !samePool.some(d => d.toLowerCase() === p.toLowerCase())));
    const distractors = samePool.concat(extras).slice(0, 3);
-   options = shuffle([chosen.expr.phrase, ...distractors]);
+   options = shuffle([targetOpt, ...distractors]);
   }
   const r = fsrsRetrievability(chosenEntry, nowMs);
   const rescueHint = Boolean(chosenEntry && chosenEntry.s > 0 && r < 0.90);
@@ -565,7 +603,7 @@
     let struggledHtml = '';
     if (batchStruggled.size > 0) {
      const rows = [...batchStruggled.values()].map(sc =>
-      `<button type="button" class="quiz-weak-row" data-quiz-replay="${esc(sc.course.id)}" data-quiz-group="${sc.expr.group}"><span class="quiz-weak-main"><span class="quiz-weak-phrase">${esc(sc.expr.phrase)}</span><span class="quiz-weak-zh">${esc(shortGloss(sc.expr.zh))}</span></span><span class="quiz-weak-play">听原声 ›</span></button>`
+      `<button type="button" class="quiz-weak-row" data-quiz-replay="${esc(sc.course.id)}" data-quiz-group="${sc.expr.group}"><span class="quiz-weak-main"><span class="quiz-weak-phrase">${esc(optionText(sc.expr))}</span><span class="quiz-weak-zh">${esc(shortGloss(sc.expr.zh))}</span></span><span class="quiz-weak-play">听原声 ›</span></button>`
      ).join('');
      struggledHtml = `<div class="quiz-weak-box"><div class="quiz-weak-head">刚才卡壳的词 · 点按再听一遍</div>${rows}</div>`;
     }
@@ -575,7 +613,12 @@
     const card = currentCard;
     const prefix = card.isRetry ? '再巩固 · ' : (card.rescueHint ? '快忘了 · ' : '');
     const sourceLabel = `${prefix}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
-    const showOrig = card.expr.text && card.expr.text.toLowerCase() !== card.expr.phrase.toLowerCase();
+    const targetOpt = optionText(card.expr);
+    const cloze = clozeParts(card.expr.sentence, targetOpt);
+    const promptZh = (card.expr.sentenceZh && String(card.expr.sentenceZh).trim()) || card.expr.zh;
+    const footnote = patternFootnote(card.expr);
+    const sentenceRevealed = (card.mode === 'choice' && resolved) || revealedRecall;
+    const okTone = card.mode === 'choice' && resolved && !missed;
     const showReplay = resolved || revealedRecall || card.mode === 'listen';
     const memEntry = readMemory()[card.key];
     const showContextLink = showReplay && (missed || card.isRetry || (memEntry && memEntry.m > 0));
@@ -587,22 +630,27 @@
      if (!revealedRecall) {
       promptBody = `<div class="quiz-listen-prompt"><button type="button" class="quiz-listen-btn" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="m8 5 12 7-12 7Z"/></svg><span>听原声 · 脑中反应含义</span></button><p class="quiz-listen-hint">直觉级盲听检验 · 想不出随时揭晓</p></div>`;
      } else {
-      promptBody = `<div class="quiz-answer-phrase" style="margin-top:0">${esc(card.expr.phrase)}</div><div class="quiz-prompt-zh" style="font-size:18px;margin-top:8px">${esc(card.expr.zh)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
+      const mainEn = cloze
+       ? renderClozeHtml(cloze, true, 'listen', false)
+       : `<div class="quiz-answer-phrase" style="margin-top:0">${esc(targetOpt)}</div>`;
+      promptBody = `${mainEn}<div class="quiz-prompt-zh quiz-listen-zh">${esc(promptZh)}</div>${footnote ? `<div class="quiz-orig">${esc(footnote)}</div>` : ''}`;
      }
     } else {
-     let promptExtra = '';
-     if (card.mode === 'recall' && revealedRecall) {
-      promptExtra = `<div class="quiz-answer-phrase">${esc(card.expr.phrase)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
-     } else if (resolved && showOrig) {
-      promptExtra = `<div class="quiz-orig">${esc(card.expr.text)}</div>`;
+     const zhCls = cloze ? 'quiz-prompt-zh has-cloze' : 'quiz-prompt-zh';
+     let extra = '';
+     if (cloze) {
+      extra = renderClozeHtml(cloze, sentenceRevealed, card.mode === 'recall' ? 'recall' : 'choice', okTone);
+     } else if (card.mode === 'recall' && revealedRecall) {
+      extra = `<div class="quiz-answer-phrase">${esc(targetOpt)}</div>`;
      }
-     promptBody = `<div class="quiz-prompt-zh">${esc(card.expr.zh)}</div>${promptExtra}`;
+     const footHtml = sentenceRevealed && footnote ? `<div class="quiz-orig">${esc(footnote)}</div>` : '';
+     promptBody = `<div class="${zhCls}">${esc(promptZh)}</div>${extra}${footHtml}`;
     }
 
     let bottomZone = '';
     if (card.mode === 'choice') {
      const opts = card.options.map((opt, idx) => {
-      const isCorrect = opt.toLowerCase() === card.expr.phrase.toLowerCase();
+      const isCorrect = opt.toLowerCase() === targetOpt.toLowerCase();
       const isPicked = selectedOption === opt;
       let cls = 'quiz-row-opt';
       if (resolved) {
@@ -718,7 +766,7 @@
     const picked = card.options[idx];
     const responseMs = Math.max(1, Math.round(performance.now() - cardShownAt));
     selectedOption = picked;
-    const ok = picked && picked.toLowerCase() === card.expr.phrase.toLowerCase();
+    const ok = picked && picked.toLowerCase() === optionText(card.expr).toLowerCase();
     if (ok) handleSuccess(card, true, responseMs); else handleMiss(card, responseMs);
     render();
     if (ok) requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-micro-sparkles'), true));

@@ -39,10 +39,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +85,50 @@ data class QuizCard(
     val isRetry: Boolean = false,
     val rescueHint: Boolean = false
 )
+
+internal data class QuizClozeParts(val before: String, val target: String, val after: String)
+
+/**
+ * Prefers the exact spoken chunk from the original sentence (`text`, e.g. "have got to",
+ * "did our job", "clog things up") over abstract dictionary templates (`do sth.`, `sb.`).
+ */
+internal fun quizOptionText(expr: CourseExpression): String =
+    expr.text.trim().ifEmpty { expr.phrase.trim() }
+
+/**
+ * Splits [sentence] around [targetText] case-insensitively, preferring word boundaries
+ * so the quiz can show an exact living-sentence cloze and highlight the chunk in place.
+ */
+internal fun quizClozeParts(sentence: String, targetText: String): QuizClozeParts? {
+    val s = sentence.trim()
+    val t = targetText.trim()
+    if (s.isEmpty() || t.isEmpty()) return null
+    val wb = Regex("(?<![A-Za-z0-9])${Regex.escape(t)}(?![A-Za-z0-9])", RegexOption.IGNORE_CASE).find(s)
+    val range = wb?.range ?: run {
+        val idx = s.indexOf(t, ignoreCase = true)
+        if (idx >= 0) idx until (idx + t.length) else null
+    } ?: return null
+    return QuizClozeParts(
+        before = s.substring(0, range.first),
+        target = s.substring(range.first, range.last + 1),
+        after = s.substring(range.last + 1)
+    )
+}
+
+/**
+ * Calm post-reveal footnote: shows the generalized pattern (`通用表达 · have got to do sth.`)
+ * only when it adds transfer value beyond the verbatim spoken chunk, plus the concise gloss.
+ */
+internal fun quizPatternFootnote(expr: CourseExpression): String {
+    val spoken = quizOptionText(expr)
+    val pattern = expr.phrase.trim()
+    val gloss = shortExpressionGloss(expr.zh)
+    return if (pattern.isNotEmpty() && !pattern.equals(spoken, ignoreCase = true)) {
+        if (gloss.isNotEmpty()) "通用表达 · $pattern · $gloss" else "通用表达 · $pattern"
+    } else {
+        gloss
+    }
+}
 
 internal fun flattenExpressions(courses: List<Course>): List<FlatExpression> {
     val result = ArrayList<FlatExpression>()
@@ -204,19 +252,20 @@ internal fun pickNextQuizCard(
     val chosen = topSlice[random.nextInt(topSlice.size)]
     val chosenEntry = memory[chosen.key]
 
-    val poolPhrases = pool.map { it.expression.phrase }.distinctBy { it.lowercase() }
-    val allPhrases = allExpressions.map { it.expression.phrase }.distinctBy { it.lowercase() }
-    val canChoice = allPhrases.size >= 4
+    val poolOptions = pool.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
+    val allOptions = allExpressions.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
+    val canChoice = allOptions.size >= 4
     val mode = fsrsTargetMode(chosenEntry, canChoice, muted, turnIndex)
 
     val options = if (mode == QuizCardMode.CHOICE) {
-        val targetLower = chosen.expression.phrase.lowercase()
-        val samePoolDistractors = poolPhrases.filter { it.lowercase() != targetLower }.shuffled(random)
-        val extraDistractors = allPhrases
+        val targetText = quizOptionText(chosen.expression)
+        val targetLower = targetText.lowercase()
+        val samePoolDistractors = poolOptions.filter { it.lowercase() != targetLower }.shuffled(random)
+        val extraDistractors = allOptions
             .filter { it.lowercase() != targetLower && samePoolDistractors.none { d -> d.equals(it, ignoreCase = true) } }
             .shuffled(random)
         val distractors = (samePoolDistractors + extraDistractors).take(3)
-        (listOf(chosen.expression.phrase) + distractors).shuffled(random)
+        (listOf(targetText) + distractors).shuffled(random)
     } else emptyList()
 
     val r = fsrsRetrievability(chosenEntry, nowMs)
@@ -889,7 +938,7 @@ internal fun ExpressionQuizPane(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
                                             Column(Modifier.weight(1f)) {
-                                                Text(sc.expression.phrase, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = palette.ink)
+                                                Text(quizOptionText(sc.expression), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = palette.ink)
                                                 Text(shortExpressionGloss(sc.expression.zh), fontSize = 11.sp, color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             Text("听原声 ›", fontSize = 11.sp, color = palette.accent)
@@ -1065,7 +1114,33 @@ internal fun ExpressionQuizPane(
                                                 }
                                             }
 
-                                            Spacer(Modifier.height(18.dp))
+                                            val targetOption = remember(activeCard.key) { quizOptionText(activeCard.expression) }
+                                            val cloze = remember(activeCard.key) { quizClozeParts(activeCard.expression.sentence, targetOption) }
+                                            val promptZh = remember(activeCard.key) { activeCard.expression.sentenceZh.ifBlank { activeCard.expression.zh } }
+                                            val footnote = remember(activeCard.key) { quizPatternFootnote(activeCard.expression) }
+                                            val isSentenceRevealed = (activeCard.mode == QuizCardMode.CHOICE && cardResolved) || revealedRecall
+                                            val clozeHitColor = if (activeCard.mode == QuizCardMode.CHOICE && cardResolved && !cardMissed) emerald else palette.accent
+                                            val clozeHitBg = if (activeCard.mode == QuizCardMode.CHOICE && cardResolved && !cardMissed) emeraldBg else palette.selected
+                                            val clozeText: AnnotatedString? = remember(cloze, isSentenceRevealed, clozeHitColor, clozeHitBg, palette.ink, palette.accent, palette.selected) {
+                                                cloze?.let { parts ->
+                                                    buildAnnotatedString {
+                                                        val ctxColor = palette.ink.copy(alpha = if (isSentenceRevealed) 0.88f else 0.72f)
+                                                        withStyle(SpanStyle(color = ctxColor)) { append(parts.before) }
+                                                        if (isSentenceRevealed) {
+                                                            withStyle(SpanStyle(color = clozeHitColor, fontWeight = FontWeight.SemiBold, background = clozeHitBg)) {
+                                                                append(parts.target)
+                                                            }
+                                                        } else {
+                                                            withStyle(SpanStyle(color = palette.accent, fontWeight = FontWeight.Medium, background = palette.selected)) {
+                                                                append("\u00A0____\u00A0")
+                                                            }
+                                                        }
+                                                        withStyle(SpanStyle(color = ctxColor)) { append(parts.after) }
+                                                    }
+                                                }
+                                            }
+
+                                            Spacer(Modifier.height(16.dp))
                                             if (activeCard.mode == QuizCardMode.LISTEN && !revealedRecall) {
                                                 Text(
                                                     text = "听原声，抓住里面的地道表达",
@@ -1075,31 +1150,40 @@ internal fun ExpressionQuizPane(
                                                     color = palette.ink
                                                 )
                                                 Text(
-                                                    text = "可随时点右上角「再听 ▸」重播原句",
+                                                    text = "可随时点下方「再听一遍 ▸」重播原句",
                                                     fontSize = 12.sp,
                                                     color = palette.muted,
                                                     modifier = Modifier.padding(top = 8.dp)
                                                 )
                                             } else if (activeCard.mode == QuizCardMode.LISTEN && revealedRecall) {
-                                                Text(
-                                                    text = activeCard.expression.phrase,
-                                                    fontSize = 22.sp,
-                                                    lineHeight = 29.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = palette.accent,
-                                                    modifier = Modifier.testTag("quiz-recall-answer")
-                                                )
-                                                Text(
-                                                    text = activeCard.expression.zh,
-                                                    fontSize = 16.sp,
-                                                    lineHeight = 24.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = palette.ink,
-                                                    modifier = Modifier.padding(top = 8.dp)
-                                                )
-                                                if (!activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
+                                                if (clozeText != null) {
                                                     Text(
-                                                        text = activeCard.expression.text,
+                                                        text = clozeText,
+                                                        fontSize = 19.sp,
+                                                        lineHeight = 28.sp,
+                                                        modifier = Modifier.testTag("quiz-recall-answer")
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = targetOption,
+                                                        fontSize = 22.sp,
+                                                        lineHeight = 29.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = palette.accent,
+                                                        modifier = Modifier.testTag("quiz-recall-answer")
+                                                    )
+                                                }
+                                                Text(
+                                                    text = promptZh,
+                                                    fontSize = 15.sp,
+                                                    lineHeight = 23.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = palette.ink.copy(alpha = 0.86f),
+                                                    modifier = Modifier.padding(top = 10.dp)
+                                                )
+                                                if (footnote.isNotEmpty()) {
+                                                    Text(
+                                                        text = footnote,
                                                         fontSize = 12.sp,
                                                         lineHeight = 18.sp,
                                                         color = palette.muted,
@@ -1108,51 +1192,54 @@ internal fun ExpressionQuizPane(
                                                 }
                                             } else {
                                                 Text(
-                                                    text = activeCard.expression.zh,
-                                                    fontSize = 23.sp,
-                                                    lineHeight = 32.sp,
+                                                    text = promptZh,
+                                                    fontSize = if (clozeText != null) 20.sp else 23.sp,
+                                                    lineHeight = if (clozeText != null) 29.sp else 32.sp,
                                                     fontWeight = FontWeight.Medium,
                                                     color = palette.ink
                                                 )
 
-                                                if (activeCard.mode == QuizCardMode.RECALL && revealedRecall) {
+                                                if (clozeText != null) {
+                                                    Text(
+                                                        text = clozeText,
+                                                        fontSize = if (activeCard.mode == QuizCardMode.RECALL) (if (revealedRecall) 18.sp else 16.sp) else 15.sp,
+                                                        lineHeight = if (activeCard.mode == QuizCardMode.RECALL) 27.sp else 23.sp,
+                                                        modifier = Modifier
+                                                            .padding(top = if (activeCard.mode == QuizCardMode.RECALL) 12.dp else 10.dp)
+                                                            .then(if (activeCard.mode == QuizCardMode.RECALL && revealedRecall) Modifier.testTag("quiz-recall-answer") else Modifier)
+                                                    )
+                                                } else if (activeCard.mode == QuizCardMode.RECALL && revealedRecall) {
                                                     Spacer(Modifier.height(14.dp))
                                                     Text(
-                                                        text = activeCard.expression.phrase,
+                                                        text = targetOption,
                                                         fontSize = 22.sp,
                                                         lineHeight = 29.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = palette.accent,
                                                         modifier = Modifier.testTag("quiz-recall-answer")
                                                     )
-                                                    if (!activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
-                                                        Text(
-                                                            text = activeCard.expression.text,
-                                                            fontSize = 12.sp,
-                                                            lineHeight = 18.sp,
-                                                            color = palette.muted,
-                                                            modifier = Modifier.padding(top = 6.dp)
-                                                        )
-                                                    }
-                                                } else if (cardResolved && !activeCard.expression.text.equals(activeCard.expression.phrase, ignoreCase = true)) {
+                                                }
+
+                                                if (isSentenceRevealed && footnote.isNotEmpty()) {
                                                     Text(
-                                                        text = activeCard.expression.text,
+                                                        text = footnote,
                                                         fontSize = 12.sp,
                                                         lineHeight = 18.sp,
                                                         color = palette.muted,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.padding(top = 10.dp)
+                                                        modifier = Modifier.padding(top = 8.dp)
                                                     )
                                                 }
                                             }
                                         }
 
                                         if (activeCard.mode == QuizCardMode.CHOICE) {
+                                            val choiceTarget = quizOptionText(activeCard.expression)
                                             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(palette.track))
                                             Column(Modifier.fillMaxWidth()) {
                                                 activeCard.options.forEachIndexed { optIdx, option ->
-                                                    val isCorrectOpt = option.equals(activeCard.expression.phrase, ignoreCase = true)
+                                                    val isCorrectOpt = option.equals(choiceTarget, ignoreCase = true)
                                                     val isPicked = selectedOption == option
                                                     val bgTarget = when {
                                                         !cardResolved -> Color.Transparent
