@@ -190,11 +190,11 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     val breakdownHeight = with(density) { maxOf(40.dp, 32.sp.toDp() + 8.dp) }
     val headerHeight = with(density) { maxOf(108.dp, 44.sp.toDp() + 64.dp) } + breakdownHeight
     val detailHeight = remember(overview, rowHeight, headerHeight) {
-        maxOf(196.dp, headerHeight + rowHeight * (overview.rowsByDay.values.maxOfOrNull { it.size } ?: 0))
+        maxOf(168.dp, headerHeight + rowHeight * (overview.rowsByDay.values.maxOfOrNull { it.size } ?: 0))
     }
 
     val overviewBlock: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Card 1: Core Overview pure-white grouped card (Hero: This Week; Bottom: Today | Month | Lifetime)
             Column(
                 Modifier
@@ -205,7 +205,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                         .testTag("study-week")
                         .semantics(mergeDescendants = true) {}
                 ) {
@@ -218,10 +218,10 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             color = if (overview.week.days > 0) palette.accent else palette.muted
                         )
                     }
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
                         Text(
                             studyDuration(overview.week.effectiveMs),
-                            fontSize = 32.sp,
+                            fontSize = 28.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.ink,
                             style = TextStyle(fontFeatureSettings = "tnum")
@@ -232,17 +232,17 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                                 "累计抽查 $lifetimeQuizCards 词" + if (lifetimeQuizRounds > 0) " · $lifetimeQuizRounds 轮" else "",
                                 fontSize = 11.sp,
                                 color = amber,
-                                modifier = Modifier.padding(bottom = 5.dp)
+                                modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(palette.track))
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Column(Modifier.weight(0.92f).padding(horizontal = 8.dp)) {
                         Text("今日", fontSize = 11.sp, color = palette.muted)
                         Text(
                             if (todayTotal > 0L) studyDuration(todayTotal)
@@ -256,8 +256,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    Box(Modifier.width(1.dp).height(24.dp).background(palette.track))
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
+                    Column(Modifier.weight(0.92f).padding(horizontal = 8.dp)) {
                         Text(
                             if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
                             fontSize = 11.sp,
@@ -275,15 +275,28 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             Text(" 分钟", fontSize = 11.sp, color = palette.muted)
                         }
                     }
-                    Box(Modifier.width(1.dp).height(24.dp).background(palette.track))
+                    Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
                     Column(
                         Modifier
-                            .weight(1.15f)
+                            .weight(1.25f)
                             .padding(horizontal = 8.dp)
                             .testTag("study-lifetime")
                             .semantics(mergeDescendants = true) {}
                     ) {
-                        Text("累计 · 练习 ${overview.lifetime.days} 天", fontSize = 11.sp, color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("累计", fontSize = 11.sp, color = palette.muted, maxLines = 1)
+                            Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
+                            Text(
+                                "练习 ${overview.lifetime.days} 天",
+                                fontSize = 11.sp,
+                                color = palette.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             studyDuration(overview.lifetime.effectiveMs),
                             fontSize = 13.sp,
@@ -303,10 +316,10 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(palette.surface)
-                    .padding(horizontal = 18.dp, vertical = 16.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("近 7 天节律", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.ink, modifier = Modifier.weight(1f))
+                    Text("近 7 天节律", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = palette.ink, modifier = Modifier.weight(1f))
                     Text(
                         selected.format(DateTimeFormatter.ofPattern("M/d")),
                         fontSize = 11.sp,
@@ -317,15 +330,15 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 14.dp, bottom = 14.dp)
-                        .height(72.dp)
+                        .padding(top = 8.dp, bottom = 10.dp)
+                        .height(48.dp)
                         .testTag("study-rhythm-bars"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     recent7.forEach { day ->
                         val ms = totals[day] ?: 0L
-                        val frac = if (ms > 0L) (ms.toFloat() / recent7Max.toFloat()).coerceIn(0.14f, 1f) else 0f
+                        val frac = if (ms > 0L) (ms.toFloat() / recent7Max.toFloat()).coerceIn(0.16f, 1f) else 0f
                         val isSelected = day == selected
                         val barColor = when {
                             isSelected && ms > 0L -> palette.accent
@@ -349,17 +362,17 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         ) {
                             Box(
                                 Modifier
-                                    .width(14.dp)
-                                    .height(if (ms > 0L) (46.dp * frac).coerceAtLeast(6.dp) else 4.dp)
+                                    .width(12.dp)
+                                    .height(if (ms > 0L) (28.dp * frac).coerceAtLeast(5.dp) else 3.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(barColor)
                             )
                             Text(
                                 text = if (day == today) "今" else weekdayShortLabel(day.dayOfWeek),
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isSelected) palette.accent else palette.muted,
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                     }
@@ -371,7 +384,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     beyondViewportPageCount = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 14.dp)
+                        .padding(top = 10.dp)
                         .testTag("study-window")
                         .semantics {
                             this[StudyWindowKey] = activeMonth.toString()
@@ -396,15 +409,15 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         )
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val maxPitch = 24.dp
+                        val maxPitch = 21.dp
                         val gridWidth = minOf(maxWidth, maxPitch * columns)
                         val gridHeight = (gridWidth / columns) * 7
                         Column(Modifier.fillMaxWidth()) {
                             Text(
                                 "${dates.first().year}.${dates.first().monthValue}—${end.year}.${end.monthValue}",
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = palette.muted,
-                                modifier = Modifier.padding(bottom = 12.dp)
+                                modifier = Modifier.padding(bottom = 8.dp)
                             )
                             Canvas(
                                 Modifier
@@ -462,8 +475,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
             verticalAlignment = Alignment.Top,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(detailHeight + topPad)
                 .padding(top = topPad)
+                .height(detailHeight)
                 .testTag("study-days")
                 .semantics {
                     this[StudySelectedDayKey] = selectedText
@@ -649,7 +662,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
         } else {
             Column(Modifier.fillMaxWidth()) {
                 overviewBlock()
-                daysBlock(12.dp)
+                daysBlock(10.dp)
             }
         }
     }
