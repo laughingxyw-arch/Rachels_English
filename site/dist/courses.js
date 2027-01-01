@@ -1,5 +1,22 @@
 window.COURSES = [
   {
+    "id": "HIMYM010701",
+    "title": "寻妈记 · 婚介与套路",
+    "label": "S01E07 · 剧集对白",
+    "videoTitle": "How I Met Your Mother · S01E07 · Matchmaker",
+    "excerpt": "Come on, Ted, this is an incredible opportunity.",
+    "added": "2027-01-02",
+    "sourceSeconds": 87.403,
+    "sourceStartSeconds": 8092.15,
+    "sourceUrl": "https://www.bilibili.com/video/BV1PeWczpEUC/?t=8092",
+    "groupCount": 23,
+    "drillSeconds": 435.367,
+    "cover": "covers/HIMYM010701-scene.webp",
+    "category": "screen",
+    "series": "HIMYM_S01",
+    "seriesTitle": "寻妈记 S01"
+  },
+  {
     "id": "CALEB950NY",
     "title": "纽约街采 · $950 租下四十年公寓",
     "label": "纽约街采 · 真实对话",
