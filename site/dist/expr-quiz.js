@@ -603,21 +603,34 @@
       const mark = resolved ? (isCorrect ? '<span class="quiz-opt-mark">✓</span>' : (isPicked ? '<span class="quiz-opt-mark">×</span>' : '')) : '';
       return `<button type="button" class="${cls}" data-quiz-opt="${idx}"${resolved ? ' disabled' : ''}><span>${esc(opt)}</span>${mark}</button>`;
      }).join('');
-     bottomZone = `<div class="quiz-row-list">${opts}</div>`;
-    } else if (!revealedRecall) {
-     const cta = card.mode === 'listen' ? '听懂了或想核对 · 点此揭晓' : '先试着说出来 · 点此揭晓';
-     bottomZone = `<button type="button" class="quiz-reveal-row" data-quiz-reveal>${cta}</button>`;
-    } else {
-     const okLabel = card.mode === 'listen' ? '一听就懂 ✓' : '脱口而出 ✓';
-     bottomZone = `<div class="quiz-recall-row"><button type="button" class="quiz-recall-cell muted" data-quiz-recall-miss>再巩固</button><span class="quiz-recall-sep"></span><button type="button" class="quiz-recall-cell ok" data-quiz-recall-hit>${okLabel}</button></div>`;
+     bottomZone = `<div class="quiz-card-sep"></div><div class="quiz-row-list">${opts}</div>`;
     }
 
-    const nextSlot = (resolved && card.mode === 'choice')
-     ? `<button type="button" class="quiz-next-pill${missed ? ' missed' : ''}" data-quiz-next>${!missed && lastGain ? `<span class="quiz-gain">${esc(lastGain)}</span><span class="quiz-gain-dot">·</span>` : ''}<span>${missed ? '记住了 · 下一个 ›' : '下一个 ›'}</span></button>`
-     : '';
+    const fam = getFamiliarity(card.key);
+    const famHtml = fam.label ? `<span class="expr-fam ${fam.tier}">${esc(fam.label)}</span>` : '';
+    const dotsHtml = Array.from({ length: MILESTONE_STEP }, (_, i) => `<span class="quiz-rhythm-dot${i < batchCleared ? ' filled' : ''}"></span>`).join('');
+    const rhythmBar = `<div class="quiz-rhythm-bar"><div class="quiz-rhythm-dots" aria-hidden="true">${dotsHtml}</div>${famHtml}</div>`;
+
+    let thumbDock = '';
+    if (card.mode === 'choice') {
+     if (resolved) {
+      const gainLine = !missed && lastGain ? `<div class="quiz-gain">${esc(lastGain)}</div>` : '';
+      thumbDock = `${gainLine}<button type="button" class="quiz-thumb-primary${missed ? ' soft' : ''}" data-quiz-next>${missed ? '记住了 · 下一个 ›' : '下一个 ›'}</button>`;
+     } else {
+      thumbDock = '<div class="quiz-thumb-hint">选出最地道的美语表达</div>';
+     }
+    } else if (!revealedRecall) {
+     const cta = card.mode === 'listen' ? '听出表达了 · 点此揭晓' : '先试着说出来 · 点此揭晓';
+     thumbDock = `<button type="button" class="quiz-thumb-primary" data-quiz-reveal>${cta}</button>`;
+    } else {
+     const okLabel = card.mode === 'listen' ? '听懂了 ✓' : '脱口而出 ✓';
+     thumbDock = `<div class="quiz-thumb-split"><button type="button" class="quiz-thumb-miss" data-quiz-recall-miss>再巩固</button><button type="button" class="quiz-thumb-ok" data-quiz-recall-hit>${okLabel}</button></div>`;
+    }
 
     const tagCls = card.isRetry ? ' retry' : (card.rescueHint ? ' rescue' : '');
-    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${tagCls}">${esc(sourceLabel)}</span>${replayHtml}</div>${promptBody}</div><div class="quiz-card-sep"></div>${bottomZone}</div><div class="quiz-next-slot">${nextSlot}</div>`;
+    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${tagCls}">${esc(sourceLabel)}</span>${replayHtml}</div>${promptBody}</div>${bottomZone}</div>`;
+    container.innerHTML = `<div class="quiz-stage">${topBar}${rhythmBar}<div class="quiz-center">${centerHtml}</div><div class="quiz-thumb-dock">${thumbDock}</div></div>`;
+    return;
    }
 
    container.innerHTML = `<div class="quiz-stage">${topBar}<div class="quiz-center">${centerHtml}</div></div>`;

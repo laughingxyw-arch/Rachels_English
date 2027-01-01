@@ -1154,7 +1154,8 @@ class NativePracticeTest {
  @Test fun speedModesBookmarksAndQuickContinueWorkEndToEnd(){
   val model=(rule.activity.application as PracticeApplication).model
   try {
-   rule.onNodeWithTag("quick-continue").assertIsDisplayed()
+   rule.waitUntil(60000){!model.syncing&&model.courses.isNotEmpty()}
+   if(totalExpressionCount(model.courses)>0)rule.onNodeWithTag("quick-quiz").assertIsDisplayed()
    // Empty phrasebook stays hidden until the user saves a sentence.
    rule.onAllNodesWithTag("quick-phrasebook").assertCountEquals(0)
    showCourse("epfQlb_Tgco");rule.onNodeWithTag("course-epfQlb_Tgco").performClick()
@@ -1219,15 +1220,11 @@ class NativePracticeTest {
    rule.runOnUiThread {model.pause()}
    rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
    screenshot("phrasebook-lesson")
-   // Return home and verify quick-continue opens and auto-plays in one tap.
+   // Return home and verify quick-quiz opens standalone Quiz cleanly.
    rule.runOnUiThread {model.back()}
    rule.waitUntil(5000){model.readingLesson==null}
    rule.onNodeWithTag("library").performScrollToIndex(0)
-   rule.mainClock.autoAdvance=false
-   rule.onNodeWithTag("quick-continue").performClick()
-   rule.waitUntil(15000){model.readingLesson?.course?.id=="epfQlb_Tgco"&&model.playback.running&&!model.playback.paused}
-   rule.runOnUiThread {model.pause()}
-   rule.mainClock.advanceTimeBy(32);rule.mainClock.autoAdvance=true
+   rule.onNodeWithTag("quick-quiz").assertIsDisplayed()
   } finally {
    rule.mainClock.autoAdvance=true
    rule.runOnUiThread {

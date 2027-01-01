@@ -338,7 +338,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "原声练习",
+                        "拾句",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Medium,
                         color = palette.ink,

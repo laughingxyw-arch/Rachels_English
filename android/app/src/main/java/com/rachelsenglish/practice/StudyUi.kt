@@ -205,7 +205,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
                         .testTag("study-week")
                         .semantics(mergeDescendants = true) {}
                 ) {
@@ -237,13 +237,22 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(palette.track))
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(0.84f).padding(horizontal = 6.dp)) {
-                        Text("今日", fontSize = 11.sp, color = palette.muted)
+                    Column(
+                        Modifier
+                            .weight(0.92f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.background)
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("今日", fontSize = 11.sp, color = palette.muted, maxLines = 1)
                         Text(
                             if (todayTotal > 0L) studyDuration(todayTotal)
                             else if (overview.pendingTodayAudioMs > 0L) "${overview.pendingTodayAudioMs / 1000} 秒"
@@ -256,12 +265,19 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
-                    Column(Modifier.weight(0.84f).padding(horizontal = 6.dp)) {
+                    Column(
+                        Modifier
+                            .weight(0.92f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.background)
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
                             if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
                             fontSize = 11.sp,
-                            color = palette.muted
+                            color = palette.muted,
+                            maxLines = 1
                         )
                         Row(Modifier.padding(top = 2.dp)) {
                             Text(
@@ -275,13 +291,15 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             Text(" 分钟", fontSize = 11.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
                         }
                     }
-                    Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
                     Column(
                         Modifier
-                            .weight(1.42f)
-                            .padding(horizontal = 6.dp)
+                            .weight(1.16f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.background)
+                            .padding(horizontal = 8.dp, vertical = 7.dp)
                             .testTag("study-lifetime")
-                            .semantics(mergeDescendants = true) {}
+                            .semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -304,6 +322,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             color = palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }

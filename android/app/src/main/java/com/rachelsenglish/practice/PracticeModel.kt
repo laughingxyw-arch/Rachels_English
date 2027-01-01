@@ -532,7 +532,10 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         viewModelScope.launch {while(true){delay(800);if(foreground&&opened!=null&&playback.running&&!playback.paused)checkListening()}}
     }
     fun foreground(value: Boolean){foreground=value;if(value){refreshCurrentDay();checkForAppUpdate(explicit=false)} else {sampleStudy();flushStudy()};syncStudy()}
-    private fun checkListening(){feedback.update(listening.environment(),android.os.SystemClock.elapsedRealtime())?.let {notify(it)}}
+    private fun checkListening(){
+        if(quizAudioActive)return
+        feedback.update(listening.environment(),android.os.SystemClock.elapsedRealtime())?.let {notify(it)}
+    }
     fun showCapsule(
         text: String,
         detail: String="",
@@ -580,7 +583,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val wasChanging=courseChanging;cancelCourseSwitch();if(wasChanging)stopPlayback()
         val token=++openToken;openJob?.cancel();loadingId=course.id;openJob=viewModelScope.launch {
         try {val result=courseOpener(course);if(token!=openToken)return@launch
-            stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+            stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false
             lastCourseId=course.id;prefs.edit().putString("last-course",course.id).apply()
             markCourseSeen(course.id)
             val restoredPos=prefs.getInt("position.${course.id}",0).coerceIn(result.lesson.groups.indices)
@@ -628,7 +631,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val token=++openToken;openJob?.cancel();loadingId=course.id;openJob=viewModelScope.launch {
             try {
                 val result=courseOpener(course);if(token!=openToken)return@launch
-                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=result;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false
                 setArtwork(result)
                 val target=sentenceId.coerceIn(result.lesson.groups.indices)
                 smartCues.reset(target);cuesRevision++
@@ -662,7 +665,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 if(token!=openToken)return@launch
                 val virtual=buildPhrasebookLesson(snapshot,loaded,repository::audio)
                 if(virtual==null){notify("暂无可播放的收藏语块",true);return@launch}
-                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=virtual;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false;feedback.reset()
+                stopPlayback();queue=emptyList();index=0;refreshTimeline();opened=virtual;readingVisible=true;readingSessionId++;inlineCourseId=null;if(loopMode!=PracticeLoop.ALL_COURSES)drill=false
                 smartCues.reset(0);cuesRevision++
                 setArtwork(virtual)
                 playback=Playback(selected=0)

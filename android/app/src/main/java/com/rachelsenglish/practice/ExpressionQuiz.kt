@@ -678,15 +678,66 @@ internal fun ExpressionQuizPane(
                 }
             }
 
-            // Vertically balanced center stage (single visual focus, generous whitespace)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = bottomPad),
-                verticalArrangement = Arrangement.Center
-            ) {
+            // Quiet 5-dot gentle rhythm strip + current phrase familiarity pill (no stressful quota/debt)
+            val activeQuizCard = if (!showMilestone && activePool.isNotEmpty()) currentCard else null
+            if (activeQuizCard != null) {
+                val fam = fsrsFamiliarity(model.quizMemory[activeQuizCard.key])
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(QUIZ_MILESTONE_STEP) { dotIdx ->
+                            val filled = dotIdx < batchCleared
+                            Box(
+                                Modifier
+                                    .width(if (filled) 18.dp else 7.dp)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (filled) emerald else palette.track)
+                            )
+                        }
+                    }
+                    if (fam != FsrsFamiliarity.UNSEEN) {
+                        val famColor = when (fam) {
+                            FsrsFamiliarity.INTUITIVE -> emerald
+                            FsrsFamiliarity.LEARNING -> palette.accent
+                            else -> palette.muted
+                        }
+                        val famBg = when (fam) {
+                            FsrsFamiliarity.INTUITIVE -> emeraldBg
+                            FsrsFamiliarity.LEARNING -> palette.selected
+                            else -> palette.surface
+                        }
+                        Text(
+                            text = fam.label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = famColor,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(famBg)
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            // Optical golden-center stage + dedicated bottom thumb-zone action dock
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 18.dp, bottom = if (activeQuizCard != null) 96.dp else bottomPad),
+                    verticalArrangement = Arrangement.Center
+                ) {
                 if (activePool.isEmpty()) {
                     // Serene empty state: never ambush unlearned courses
                     Column(
@@ -1069,10 +1120,8 @@ internal fun ExpressionQuizPane(
                                             }
                                         }
 
-                                        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(palette.track))
-
-                                        // Unified bottom zone inside the SAME pure-white Hero Card
                                         if (activeCard.mode == QuizCardMode.CHOICE) {
+                                            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(palette.track))
                                             Column(Modifier.fillMaxWidth()) {
                                                 activeCard.options.forEachIndexed { optIdx, option ->
                                                     val isCorrectOpt = option.equals(activeCard.expression.phrase, ignoreCase = true)
@@ -1099,7 +1148,7 @@ internal fun ExpressionQuizPane(
                                                     Row(
                                                         Modifier
                                                             .fillMaxWidth()
-                                                            .heightIn(min = 54.dp)
+                                                            .heightIn(min = 56.dp)
                                                             .drawBehind { drawRect(bg) }
                                                             .clickable(
                                                                 enabled = !cardResolved,
@@ -1113,7 +1162,7 @@ internal fun ExpressionQuizPane(
                                                                 }
                                                             )
                                                             .testTag("quiz-option-$optIdx")
-                                                            .padding(horizontal = 22.dp, vertical = 14.dp),
+                                                            .padding(horizontal = 22.dp, vertical = 15.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                     ) {
@@ -1133,110 +1182,136 @@ internal fun ExpressionQuizPane(
                                                     }
                                                 }
                                             }
-                                        } else if (!revealedRecall) {
-                                            Box(
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .height(58.dp)
-                                                    .clickable(
-                                                        interactionSource = remember { MutableInteractionSource() },
-                                                        indication = null,
-                                                        role = Role.Button,
-                                                        onClick = {
-                                                            revealedRecall = true
-                                                            if (activeCard.mode == QuizCardMode.RECALL) triggerAudio(activeCard)
-                                                        }
-                                                    )
-                                                    .testTag("quiz-recall-reveal"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    if (activeCard.mode == QuizCardMode.LISTEN) "听出表达了 · 点此揭晓" else "先试着说出来 · 点此揭晓",
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = palette.accent
-                                                )
-                                            }
-                                        } else {
-                                            Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Box(
-                                                    Modifier
-                                                        .weight(1f)
-                                                        .fillMaxHeight()
-                                                        .clickable(
-                                                            interactionSource = remember { MutableInteractionSource() },
-                                                            indication = null,
-                                                            role = Role.Button,
-                                                            onClick = {
-                                                                handleMiss(activeCard)
-                                                                dealNextCard()
-                                                            }
-                                                        )
-                                                        .testTag("quiz-recall-missed"),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text("再巩固", fontSize = 14.sp, color = palette.muted)
-                                                }
-                                                Box(Modifier.width(1.dp).height(20.dp).background(palette.track))
-                                                Box(
-                                                    Modifier
-                                                        .weight(1f)
-                                                        .fillMaxHeight()
-                                                        .clickable(
-                                                            interactionSource = remember { MutableInteractionSource() },
-                                                            indication = null,
-                                                            role = Role.Button,
-                                                            onClick = {
-                                                                handleSuccess(activeCard, autoAdvanceIfMuted = false)
-                                                                advanceAfterResolved()
-                                                            }
-                                                        )
-                                                        .testTag("quiz-recall-gotit"),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        if (activeCard.mode == QuizCardMode.LISTEN) "听懂了 ✓" else "脱口而出 ✓",
-                                                        fontSize = 14.sp,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = emerald
-                                                    )
-                                                }
-                                            }
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+                }
 
-                                // Quiet single action + immediate per-word positive whisper below card
-                                Spacer(Modifier.height(16.dp))
-                                Box(Modifier.height(44.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    if (cardResolved && activeCard.mode == QuizCardMode.CHOICE) {
-                                        Row(
-                                            Modifier
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(if (cardMissed) palette.surface else palette.selected)
-                                                .clickable(
-                                                    interactionSource = remember { MutableInteractionSource() },
-                                                    indication = null,
-                                                    role = Role.Button,
-                                                    onClick = { advanceAfterResolved() }
-                                                )
-                                                .testTag("quiz-next-button")
-                                                .padding(horizontal = 24.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            if (!cardMissed && lastGainBanner.isNotEmpty()) {
-                                                Text(lastGainBanner, fontSize = 12.sp, color = emerald, fontWeight = FontWeight.Medium)
-                                                Text("·", fontSize = 12.sp, color = palette.muted.copy(alpha = 0.5f))
-                                            }
-                                            Text(
-                                                text = if (cardMissed) "记住了 · 下一个 ›" else "下一个 ›",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = palette.accent
-                                            )
+                // Bottom thumb-zone action dock: effortless one-handed tapping with zero orphaned space
+                if (activeQuizCard != null) {
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(bottom = bottomPad.coerceAtMost(20.dp)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (activeQuizCard.mode == QuizCardMode.CHOICE) {
+                            if (cardResolved) {
+                                if (!cardMissed && lastGainBanner.isNotEmpty()) {
+                                    Text(lastGainBanner, fontSize = 12.sp, color = emerald, fontWeight = FontWeight.Medium)
+                                }
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (cardMissed) palette.surface else palette.accent)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = { advanceAfterResolved() }
+                                        )
+                                        .testTag("quiz-next-button"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (cardMissed) "记住了 · 下一个 ›" else "下一个 ›",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (cardMissed) palette.accent else Color.White
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "选出最地道的美语表达",
+                                    fontSize = 12.sp,
+                                    color = palette.muted.copy(alpha = 0.72f),
+                                    modifier = Modifier.padding(vertical = 14.dp)
+                                )
+                            }
+                        } else if (!revealedRecall) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(palette.accent)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = {
+                                            revealedRecall = true
+                                            if (activeQuizCard.mode == QuizCardMode.RECALL) triggerAudio(activeQuizCard)
                                         }
-                                    }
+                                    )
+                                    .testTag("quiz-recall-reveal"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (activeQuizCard.mode == QuizCardMode.LISTEN) "听出表达了 · 点此揭晓" else "先试着说出来 · 点此揭晓",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White
+                                )
+                            }
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .weight(0.9f)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surface)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = {
+                                                handleMiss(activeQuizCard)
+                                                dealNextCard()
+                                            }
+                                        )
+                                        .testTag("quiz-recall-missed"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("再巩固", fontSize = 15.sp, color = palette.muted)
+                                }
+                                Box(
+                                    Modifier
+                                        .weight(1.1f)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(emeraldBg)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = {
+                                                handleSuccess(activeQuizCard, autoAdvanceIfMuted = false)
+                                                advanceAfterResolved()
+                                            }
+                                        )
+                                        .testTag("quiz-recall-gotit"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (activeQuizCard.mode == QuizCardMode.LISTEN) "听懂了 ✓" else "脱口而出 ✓",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = emerald
+                                    )
                                 }
                             }
                         }

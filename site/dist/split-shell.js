@@ -78,7 +78,7 @@
   if(!pagerHandle){
    const tabsHtml=SIDEBAR_CATS.map((cat,i)=>`<button class="cat-tab" type="button" role="tab" data-cat="${cat.id}" aria-selected="${i===0}">${esc(cat.label)}</button>`).join('')+'<span class="cat-indicator" aria-hidden="true"></span>';
    const panesHtml=SIDEBAR_CATS.map(cat=>`<div class="cat-pane sidebar-pane" data-sidebar-pane="${cat.id}" role="tabpanel" aria-label="${esc(cat.label)}"></div>`).join('');
-   aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-title-row"><h2>原声练习</h2><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div id="sidebar-shortcuts-slot">${shortcutsHtml}</div><div class="cat-tabs sidebar-cat-tabs" role="tablist" aria-label="课程分类">${tabsHtml}</div></div><div class="cat-pager sidebar-pager">${panesHtml}</div>`;
+   aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-title-row"><h2>拾句</h2><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div id="sidebar-shortcuts-slot">${shortcutsHtml}</div><div class="cat-tabs sidebar-cat-tabs" role="tablist" aria-label="课程分类">${tabsHtml}</div></div><div class="cat-pager sidebar-pager">${panesHtml}</div>`;
    renderSidebarPanes();
    pagerHandle=LB.mountPager({
     tabBarEl:aside.querySelector('.sidebar-cat-tabs'),
