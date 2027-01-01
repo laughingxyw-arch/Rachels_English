@@ -87,3 +87,5 @@
 2.3.1 优化阅读句卡视觉层次与「智能发音提示」（`SmartCuesTracker`）。`SmartCuesTracker` 仅在离散用户/切句事件时更新 `cuesRevision`，且只有当前激活句订阅该离散版本号，完全不订阅 32ms 音频帧状态；展开后的静谧脚注区（`PronunciationFootnote`）使用单条 `drawBehind` 2dp 竖线与普通文字，无新增阴影、卡片嵌套或 GPU 模糊；`ReadingText` 仅对当前句绘制更轻薄的暖琥珀荧光底，非当前句零背景绘制。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
 2.3.2 在手机首页与平板左侧边栏加入「全部 · 街采 · 访谈 · 影视」四档横向滑动分页（`HorizontalPager`，`beyondViewportPageCount = 1`）、一镜到底弹性底线指示条、`寻妈记 S01` 合集卡原位折叠与未练新课微标（`LibraryBrowse.kt`）。指示条几何与标签透明度仅在 `drawBehind` 与 `graphicsLayer` 阶段读取 `pagerState.currentPageOffsetFraction`，不触发每帧重组与文字重测量；`sharedBounds` / `sharedElement` 与无障碍/测试节点仅挂载于当前激活分页，避免跨页共享键冲突；不订阅 32ms 音频帧进度，不扩大 `FrostedSurface`（最大 `360dp × 104dp`）模糊过滤区域，减少动态效果下自动降级为无动效直切。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
+
+2.3.3 重整手机首页与平板横屏左侧边栏顶部区域：顶栏收束为单行「原声练习 + 今日学习时长/学习记录入口」，移除冗余眉标、课程数与独立网格图标；将「继续练习」与「收藏 · 表达本」收进同一张静态纯白分组卡的上下两格，减少顶栏节点层级且不增加任何阴影、GPU 模糊过滤或逐帧订阅；既有四档滑动分页、共享元素转场、减少动态效果与高对比度回退逻辑不变。小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
