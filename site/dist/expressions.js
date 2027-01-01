@@ -32,7 +32,7 @@ function shuffleItems(list){
 function rebuildShuffled(){
  const flat=[];
  for(const g of groups){
-  g.items.forEach((item,idx)=>flat.push({course:g.course,item,key:`${g.course.id}-${item.group}-${idx}`}));
+  g.items.forEach((item,idx)=>flat.push({course:g.course,item,idx,key:`${g.course.id}-${item.group}-${idx}`}));
  }
  flatShuffled=shuffleItems(flat);
 }
@@ -83,14 +83,16 @@ async function playExpression(courseId,sentenceId,key){
  }
 }
 
-function cardHtml(course,item,key,showCourseLabel){
+function cardHtml(course,item,idx,key,showCourseLabel){
  const isPlaying=activeKey===key&&playingCourseId===course.id&&playingSentenceId===item.group&&!audio.ended;
  const isRevealed=revealed.has(key)||isPlaying;
  const hideEn=maskMode==='HIDE_EN'&&!isRevealed;
  const hideZh=maskMode==='HIDE_ZH'&&!isRevealed;
  const showOrig=!hideEn&&item.text.toLowerCase()!==item.phrase.toLowerCase();
  const subLabel=showCourseLabel?`${esc(shortCourseTitle(course.title))} · 第 ${String(item.group+1).padStart(2,'0')} 句`:`第 ${String(item.group+1).padStart(2,'0')} 句`;
- return `<button type="button" class="expr-card${isPlaying?' playing':''}" data-course="${esc(course.id)}" data-group="${item.group}" data-key="${esc(key)}"><div class="expr-card-body">${hideEn?'<span class="expr-mask-pill">试着脱口而出 · 点此揭晓并听原声</span>':`<div class="expr-card-phrase">${esc(item.phrase)}</div>`}${hideZh?'<div class="expr-mask-zh">点此显示中文并听原声</div>':`<div class="expr-card-zh">${esc(item.zh)}</div>`}${showOrig?`<div class="expr-card-orig">原句：${esc(item.text)}</div>`:''}</div><div class="expr-card-side">${miniPlaySvg}<span class="expr-card-sent">${subLabel}</span></div></button>`;
+ const fam=window.ExpressionQuiz?.getFamiliarity(`${course.id}:${item.group}:${idx}`);
+ const famHtml=fam&&fam.label?`<span class="expr-fam ${fam.tier}">${esc(fam.label)}</span>`:'';
+ return `<button type="button" class="expr-card${isPlaying?' playing':''}" data-course="${esc(course.id)}" data-group="${item.group}" data-key="${esc(key)}"><div class="expr-card-body">${hideEn?'<span class="expr-mask-pill">试着脱口而出 · 点此揭晓并听原声</span>':`<div class="expr-card-phrase">${esc(item.phrase)}</div>`}${hideZh?'<div class="expr-mask-zh">点此显示中文并听原声</div>':`<div class="expr-card-zh">${esc(item.zh)}</div>`}${showOrig?`<div class="expr-card-orig">原句：${esc(item.text)}</div>`:''}</div><div class="expr-card-side">${famHtml}${miniPlaySvg}<span class="expr-card-sent">${subLabel}</span></div></button>`;
 }
 
 function syncModeView(){
@@ -105,8 +107,8 @@ function syncModeView(){
 
  if(quizMode){
   audio.pause();
-  if(h1)h1.textContent='快闪抽查';
-  $('expr-subtitle').textContent=total>=4?'15 词直觉洗脑 · 选出地道表达，优先强化薄弱词':'正在加载核心表达…';
+  if(h1)h1.textContent='随手抽查';
+  $('expr-subtitle').textContent=total>=4?'只抽学过的表达 · 刷一个算一个，零压力巩固':'正在加载核心表达…';
   banner.hidden=false;
   banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>返回表达本列表</strong><span>浏览全部核心表达与遮罩自测</span></span><span class="expr-quiz-banner-go">列表 ›</span>';
   maskBar.hidden=true;
@@ -127,7 +129,7 @@ function syncModeView(){
  stage.hidden=true;
  listEl.hidden=false;
  banner.hidden=total<4;
- banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>快闪抽查 · 15 词</strong><span>2 分钟直觉洗脑 · 优先抽薄弱与未测词</span></span><span class="expr-quiz-banner-go">开始 ›</span>';
+ banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>随手抽查</strong><span>只抽学过的表达 · 刷一个算一个，零压力巩固</span></span><span class="expr-quiz-banner-go">开始 ›</span>';
  toggleBtn.hidden=total<=1;
  toggleBtn.textContent=shuffled?'按课程':'随机';
  toggleBtn.classList.toggle('active',shuffled);
@@ -149,11 +151,11 @@ function renderList(){
  }
  if(shuffled){
   if(!flatShuffled.length)rebuildShuffled();
-  container.innerHTML=`<div class="expr-cards">${flatShuffled.map(entry=>cardHtml(entry.course,entry.item,entry.key,true)).join('')}</div>`;
+  container.innerHTML=`<div class="expr-cards">${flatShuffled.map(entry=>cardHtml(entry.course,entry.item,entry.idx,entry.key,true)).join('')}</div>`;
   return;
  }
  container.innerHTML=groups.map(g=>{
-  const cards=g.items.map((item,idx)=>cardHtml(g.course,item,`${g.course.id}-${item.group}-${idx}`,false)).join('');
+  const cards=g.items.map((item,idx)=>cardHtml(g.course,item,idx,`${g.course.id}-${item.group}-${idx}`,false)).join('');
   return `<div class="expr-course-head"><div><h2 class="expr-course-title">${esc(g.course.title)}</h2><div class="expr-course-meta">${esc(g.course.label)} · ${g.items.length} 个表达</div></div><a class="expr-open-course" href="lesson.html?id=${encodeURIComponent(g.course.id)}">打开课程 ›</a></div><div class="expr-cards">${cards}</div>`;
  }).join('');
 }
@@ -176,7 +178,7 @@ $('expr-reshuffle').addEventListener('click',()=>{
 $('expr-quiz-banner').addEventListener('click',()=>{
  const isSplit=document.body.classList.contains('has-split')&&matchMedia('(min-width: 840px) and (min-height: 500px) and (min-aspect-ratio: 1001/1000)').matches;
  if(!quizMode&&!isSplit){
-  location.href='index.html#quiz';
+  location.href='app.html#quiz';
   return;
  }
  quizMode=!quizMode;

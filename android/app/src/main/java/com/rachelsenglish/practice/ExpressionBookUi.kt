@@ -458,8 +458,8 @@ internal fun shortExpressionGloss(zh: String): String =
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("快闪抽查 · $DEFAULT_QUIZ_BATCH_SIZE 词", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = palette.ink)
-                            Text("2 分钟直觉洗脑 · 优先抽薄弱与未测词", fontSize = 11.sp, color = palette.muted, modifier = Modifier.padding(top = 2.dp))
+                            Text("随手抽查", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = palette.ink)
+                            Text("只抽学过的表达 · 刷一个算一个，零压力巩固", fontSize = 11.sp, color = palette.muted, modifier = Modifier.padding(top = 2.dp))
                         }
                         Text("开始 ›", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.accent)
                     }
@@ -607,6 +607,10 @@ internal fun shortExpressionGloss(zh: String): String =
                             color = if (isActive) palette.accent else palette.muted,
                             maxLines = 1
                         )
+                        val fam = fsrsFamiliarity(model.quizMemory[flat.key])
+                        if (fam != FsrsFamiliarity.UNSEEN) {
+                            FamiliarityLabel(fam)
+                        }
                     }
                 }
             }
@@ -779,10 +783,31 @@ internal fun shortExpressionGloss(zh: String): String =
                                 style = TextStyle(fontFeatureSettings = "tnum"),
                                 color = if (isActive) palette.accent else palette.muted
                             )
+                            val fam = fsrsFamiliarity(model.quizMemory["${group.course.id}:${item.group}:$idx"])
+                            if (fam != FsrsFamiliarity.UNSEEN) {
+                                FamiliarityLabel(fam)
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FamiliarityLabel(familiarity: FsrsFamiliarity) {
+    val palette = LocalPracticePalette.current
+    val emerald = remember(palette.dark) { if (palette.dark) Color(0xFF52C99E) else Color(0xFF2E9E78) }
+    val color = when (familiarity) {
+        FsrsFamiliarity.INTUITIVE -> emerald
+        FsrsFamiliarity.LEARNING -> palette.accent
+        else -> palette.muted.copy(alpha = 0.72f)
+    }
+    Text(
+        text = familiarity.label,
+        fontSize = 10.sp,
+        fontWeight = if (familiarity == FsrsFamiliarity.INTUITIVE) FontWeight.Medium else FontWeight.Normal,
+        color = color
+    )
 }

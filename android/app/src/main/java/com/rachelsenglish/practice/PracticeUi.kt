@@ -86,7 +86,7 @@ val CourseTitleLineCountKey=SemanticsPropertyKey<Int>("CourseTitleLineCount")
 val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
 @Composable fun PracticeApp(model: PracticeModel) {
     val view=LocalView.current
-    val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask}}
+    val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask&&!model.quizAudioActive}}
     val environment=rememberVisualEnvironment()
     val style=materialStyle(environment,model.reduceTransparency,model.enhanceContrast)
     val dark=androidx.compose.foundation.isSystemInDarkTheme()
@@ -98,6 +98,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val detailBackdrop=rememberBackdropSource()
     val libraryState=rememberLazyGridState()
     var libraryTab by rememberSaveable {mutableIntStateOf(0)}
+    var quizOpen by rememberSaveable {mutableStateOf(false)}
     var expandedSeries by rememberSaveable {mutableStateOf(emptyList<String>())}
     var utilityPage by rememberSaveable {mutableStateOf<String?>(null)}
     val recordsProgress=remember {Animatable(if(utilityPage!=null)1f else 0f)}
@@ -158,6 +159,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         finally {if(token==recordsToken)recordsSeeking=false}
     }
     androidx.activity.compose.BackHandler(enabled=tabletSplitActive&&utilityPage!=null&&!settings){utilityPage=null}
+    androidx.activity.compose.BackHandler(enabled=!tabletSplitActive&&model.readingLesson==null&&utilityPage==null&&!settings&&quizOpen){
+        quizOpen=false
+        model.stopQuizAudio()
+    }
     PredictiveBackHandler(enabled=!tabletSplitActive&&model.readingLesson!=null&&!settings&&utilityPage==null) {events ->
         val origin=model.readingLesson
         val readingTicket=model.readingSessionId
@@ -228,14 +233,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         val shared=this
                         transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                             transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                            if(open==null)Library(model,shared,this,libraryState,libraryTab,{libraryTab=it},expandedSeries,{sid->expandedSeries=if(sid in expandedSeries)expandedSeries-sid else expandedSeries+sid},{utilityPage="records"},{utilityPage="expressions"})
+                            if(open==null)Library(model,shared,this,libraryState,libraryTab,{libraryTab=it},quizOpen,{openQuiz->quizOpen=openQuiz;if(!openQuiz)model.stopQuizAudio()},expandedSeries,{sid->expandedSeries=if(sid in expandedSeries)expandedSeries-sid else expandedSeries+sid},{utilityPage="records"},{utilityPage="expressions"})
                             else LessonScreen(model,open,shared,this)
                         }
                     }
-                    AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
+                    AnimatedVisibility(model.readingLesson!=null||(homePlayback&&!quizOpen),modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
                         enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
                         exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
-                        CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
+                        CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||(homePlayback&&!quizOpen))&&utilityPage==null,home=transition.targetState==null&&homePlayback&&!quizOpen)}
                     }
                     if(utilityPage!=null) {
                         val isExpressions=utilityPage=="expressions"
@@ -247,7 +252,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
                             Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop)) {
                                 if(isExpressions) {
-                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={libraryTab=LibraryCategory.QUIZ.ordinal;closeRecords()})
+                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={quizOpen=true;closeRecords()})
                                 } else {
                                     UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
                                 }
@@ -321,12 +326,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     list: LazyGridState,
     initialTab: Int,
     onTabChange: (Int)->Unit,
+    quizOpen: Boolean,
+    onQuizOpenChange: (Boolean)->Unit,
     expandedSeries: List<String>,
     onToggleSeries: (String)->Unit,
     records: ()->Unit,
     expressions: ()->Unit
 ) {
-    val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
+    val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask&&!model.quizAudioActive}}}
     val courses=model.courses
     val expressionCount=remember(courses){totalExpressionCount(courses)}
     val today=model.currentDay
@@ -337,8 +344,19 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val continueCourse=remember(model.courses,model.lastCourseId){model.courses.firstOrNull {it.id==model.lastCourseId}?:model.courses.firstOrNull()}
     val continuePos=continueCourse?.let {model.savedPosition(it.id)}?:0
     val reduced=LocalReduced.current
+    // Outer 2-page root pager: Page 0 = standalone full-screen Quiz (negative screen on the left),
+    // Page 1 = pure 4-tab Home Library. Swiping right from "全部" glides seamlessly into Page 0.
+    val rootPager=rememberPagerState(initialPage=if(quizOpen)0 else 1){2}
     val pagerState=rememberPagerState(initialPage=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)){LibraryCategory.entries.size}
     val gridStates=remember(list){List(LibraryCategory.entries.size){idx->if(idx==0)list else LazyGridState()}}
+    LaunchedEffect(rootPager){snapshotFlow {rootPager.settledPage}.collect {page->onQuizOpenChange(page==0)}}
+    LaunchedEffect(quizOpen,reduced){
+        val target=if(quizOpen)0 else 1
+        if(rootPager.currentPage!=target){
+            if(reduced)rootPager.scrollToPage(target)
+            else rootPager.animateScrollToPage(target,animationSpec=spring(dampingRatio=.90f,stiffness=400f))
+        }
+    }
     LaunchedEffect(pagerState){snapshotFlow {pagerState.settledPage}.collect {onTabChange(it)}}
     LaunchedEffect(initialTab,reduced){
         val target=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)
@@ -390,7 +408,25 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             return Velocity(0f,available.y)
         }
     }}
-    Box(Modifier.fillMaxSize().nestedScroll(connection)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val rootWidth=maxWidth
+    val rootHeight=maxHeight
+    HorizontalPager(
+        state=rootPager,
+        beyondViewportPageCount=1,
+        modifier=Modifier.size(rootWidth,rootHeight).testTag("home-root-pager")
+    ) {rootPage->
+    if(rootPage==0) {
+        ExpressionQuizPane(
+            model=model,
+            isActivePage=rootPager.currentPage==0,
+            sidePad=sidePad,
+            bottomPad=28.dp,
+            onClose={onQuizOpenChange(false)},
+            modifier=Modifier.size(rootWidth,rootHeight)
+        )
+    } else {
+    Box(Modifier.size(rootWidth,rootHeight).nestedScroll(connection)
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
     Column(Modifier.fillMaxSize().graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=sidePad).padding(top=10.dp)) {
@@ -419,7 +455,6 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     if(reduced)pagerState.scrollToPage(idx)
                     else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
                 }},
-                badgeCategory=if(model.todayQuizCards==0&&expressionCount>=4)LibraryCategory.QUIZ else null,
                 modifier=Modifier.padding(top=2.dp)
             )
         }
@@ -436,16 +471,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             modifier=Modifier.size(pagerWidth,pagerHeight).testTag("library-pager")
         ) {pageIndex->
             val cat=LibraryCategory.entries[pageIndex]
-            val isCurrentPage=pagerState.currentPage==pageIndex
-            if(cat==LibraryCategory.QUIZ) {
-                ExpressionQuizPane(
-                    model=model,
-                    isActivePage=isCurrentPage,
-                    sidePad=sidePad,
-                    bottomPad=if(activeCourse!=null)192.dp else 28.dp,
-                    modifier=Modifier.size(pagerWidth,pagerHeight)
-                )
-            } else {
+            val isCurrentPage=rootPager.currentPage==1&&pagerState.currentPage==pageIndex
             val entries=remember(courses,cat,expandedSet,model.lastCourseId,model.seenCourseIds,overview){
                 buildLibraryEntries(courses,cat,expandedSet,model.lastCourseId){c->model.isCourseUnseen(c.id,overview.byCourse[c.id]?:0L)}
             }
@@ -488,9 +514,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                             .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
                                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
                                             .then(if(isCurrentPage)Modifier.testTag("quick-phrasebook") else Modifier)
-                                            .padding(horizontal=16.dp),
+                                            .padding(horizontal=12.dp),
                                             verticalAlignment=Alignment.CenterVertically,
-                                            horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
                                             Text("收藏",fontSize=12.sp,color=Muted,maxLines=1)
                                             Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
                                             Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -503,12 +529,22 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                         Row(Modifier.weight(1f).fillMaxHeight()
                                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
                                             .then(if(isCurrentPage)Modifier.testTag("quick-expressions") else Modifier)
-                                            .padding(horizontal=16.dp),
+                                            .padding(horizontal=12.dp),
                                             verticalAlignment=Alignment.CenterVertically,
-                                            horizontalArrangement=if(hasSaved)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally)) {
                                             Text("表达本",fontSize=12.sp,color=Muted,maxLines=1)
                                             Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
-                                            Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                            Text("$expressionCount",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        }
+                                        Box(Modifier.width(1.dp).height(14.dp).background(track))
+                                        Row(Modifier.weight(.78f).fillMaxHeight()
+                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={onQuizOpenChange(true)})
+                                            .then(if(isCurrentPage)Modifier.testTag("quick-quiz") else Modifier)
+                                            .padding(horizontal=10.dp),
+                                            verticalAlignment=Alignment.CenterVertically,
+                                            horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally)) {
+                                            Text("抽查",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1)
+                                            if(model.todayQuizCards==0)UnseenDot(Modifier.size(4.dp))
                                         }
                                     }
                                 }
@@ -570,11 +606,13 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 if(entries.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("该分类暂无课程。",color=Muted)}
             }
-            }
         }
         }
     }
     RefreshIndicator(refreshState,refreshing,refreshComplete,Modifier.align(Alignment.TopCenter))
+    }
+    }
+    }
     }
 
 }
@@ -670,34 +708,60 @@ private fun formatSpeed(speed: Float): String = when {
     val density=LocalDensity.current
     val configuration=LocalConfiguration.current
     val readingSidePad=readingColumnPadding(paneWidthDp)
-    val tailSpace=maxOf(configuration.screenHeightDp.dp*.3f,120.dp)+156.dp
+    val tailSpace=maxOf(configuration.screenHeightDp.dp*.38f,160.dp)+156.dp
     val headerVisible by remember(list,coverEnd){derivedStateOf {list.firstVisibleItemIndex==0&&list.firstVisibleItemScrollOffset<coverEnd}}
     val reduced=LocalReduced.current
+    var followSuspended by remember(open.course.id){mutableStateOf(false)}
+    var followResumeTick by remember(open.course.id){mutableIntStateOf(0)}
+    LaunchedEffect(open.course.id,followSuspended,playing,dragging) {
+        if(followSuspended&&playing&&!dragging) {
+            snapshotFlow {list.isScrollInProgress}.first {!it}
+            delay(READING_FOLLOW_IDLE_RESUME_MS)
+            if(followSuspended&&playing&&!dragging) {
+                followSuspended=false
+                followResumeTick++
+            }
+        }
+    }
     LaunchedEffect(open.course.id,reduced) {
         var previous: ReadingFollowRequest?=null
-        var suspended=false
         var armed=false
-        snapshotFlow {ReadingFollowRequest(selected,playing,model.mediaTaskId,dragging,if(playing)focusLine?.takeIf {it.first==selected}?.let {it.second to it.third} else null)}.collectLatest {request->
+        snapshotFlow {ReadingFollowRequest(selected,playing,model.mediaTaskId,dragging,if(playing)focusLine?.takeIf {it.first==selected}?.let {it.second to it.third} else null,followResumeTick)}.collectLatest {request->
             val old=previous;previous=request
-            if(request.dragging)suspended=true
+            if(request.dragging)followSuspended=true
             if(old==null)return@collectLatest // Keep restored entry in its very first layout.
             val explicitSelection=request.task!=old.task
-            if(request.selected!=old.selected||explicitSelection||request.playing&&!old.playing)armed=true
-            if(request.task!=old.task||request.playing&&!old.playing)suspended=false
-            if(!armed||(!request.playing&&!explicitSelection)||suspended||request.dragging||list.isScrollInProgress)return@collectLatest
+            val resumedFromIdle=request.resumeTick!=old.resumeTick
+            if(request.selected!=old.selected||explicitSelection||resumedFromIdle||request.playing&&!old.playing)armed=true
+            if(explicitSelection||request.playing&&!old.playing)followSuspended=false
+            if(!armed||(!request.playing&&!explicitSelection)||followSuspended||request.dragging)return@collectLatest
             snapshotFlow {list.layoutInfo.totalItemsCount}.first {it>request.selected+1}
             val layout=list.layoutInfo
             val viewport=(layout.viewportEndOffset-layout.viewportStartOffset-followInset).toFloat()
             val item=layout.visibleItemsInfo.firstOrNull {it.index==request.selected+1}
             if(item==null){
-                val offset=-(viewport*.2f).toInt()
+                val offset=-(viewport*.38f).toInt()
                 if(reduced)list.scrollToItem(request.selected+1,offset) else list.animateScrollToItem(request.selected+1,offset)
+                val settledLayout=list.layoutInfo
+                val settledItem=settledLayout.visibleItemsInfo.firstOrNull {it.index==request.selected+1}
+                if(settledItem!=null&&!request.dragging){
+                    val inset=with(density){18.dp.toPx()}
+                    val focus=request.focus
+                    val adjust=readingCenterDelta((settledItem.offset-settledLayout.viewportStartOffset).toFloat(),settledItem.size.toFloat(),viewport,
+                        focus?.first?.plus(inset)?:inset,focus?.second?.plus(inset)?:minOf(settledItem.size.toFloat(),inset+with(density){34.dp.toPx()}))
+                    if(kotlin.math.abs(adjust)>6f){
+                        if(reduced)list.scroll {scrollBy(adjust)} else list.animateScrollBy(adjust,spring(1f,260f))
+                    }
+                }
             }else{
                 val inset=with(density){18.dp.toPx()}
                 val focus=request.focus
-                val delta=readingFollowDelta((item.offset-layout.viewportStartOffset).toFloat(),item.size.toFloat(),viewport,
-                    focus?.first?.plus(inset)?:inset,focus?.second?.plus(inset)?:minOf(item.size.toFloat(),inset+with(density){34.dp.toPx()}))
-                if(kotlin.math.abs(delta)>.5f){if(reduced)list.scroll {scrollBy(delta)} else list.animateScrollBy(delta,spring(1f,280f))}
+                val top=(item.offset-layout.viewportStartOffset).toFloat()
+                val fTop=focus?.first?.plus(inset)?:inset
+                val fBottom=focus?.second?.plus(inset)?:minOf(item.size.toFloat(),inset+with(density){34.dp.toPx()})
+                val delta=if(resumedFromIdle) readingCenterDelta(top,item.size.toFloat(),viewport,fTop,fBottom)
+                    else readingFollowDelta(top,item.size.toFloat(),viewport,fTop,fBottom)
+                if(kotlin.math.abs(delta)>.5f){if(reduced)list.scroll {scrollBy(delta)} else list.animateScrollBy(delta,spring(1f,240f))}
             }
         }
     }
@@ -979,7 +1043,9 @@ private fun formatSpeed(speed: Float): String = when {
             Setting("发音提示",model.cues,model::updateCues)
             Text("长按上一句／下一句可切换课程",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=8.dp,bottom=4.dp))
             Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={moreExpanded=!moreExpanded}).testTag("more-settings").semantics {stateDescription=if(moreExpanded)"已展开" else "已收起"},verticalAlignment=Alignment.CenterVertically) {
-                Text("更多设置",fontSize=15.sp,modifier=Modifier.weight(1f));Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=moreRotation.value})
+                Text("更多设置",fontSize=15.sp,modifier=Modifier.weight(1f))
+                if(model.hasAppUpdate&&!moreExpanded)UnseenDot(Modifier.padding(end=8.dp))
+                Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=moreRotation.value})
             }
             }
             AnimatedVisibility(generalOnly||moreExpanded,enter=if(LocalReduced.current)EnterTransition.None else expandVertically(spring(1f,600f))+fadeIn(tween(120)),exit=if(LocalReduced.current)ExitTransition.None else shrinkVertically(tween(160))+fadeOut(tween(100))) {
@@ -987,6 +1053,7 @@ private fun formatSpeed(speed: Float): String = when {
                     if(generalOnly)Setting("发音提示",model.cues,model::updateCues)
                     AppearanceSetting(model,systemContrast)
                     CloudStudySetting(model)
+                    AppUpdateSetting(model)
                 }
             }
         }
@@ -1053,6 +1120,82 @@ private fun formatSpeed(speed: Float): String = when {
                 Setting("减少透明效果",model.reduceTransparency,model::updateReduceTransparency)
                 Setting(if(systemContrast)"增强对比度 · 系统已启用" else "增强对比度",model.enhanceContrast||systemContrast,model::updateEnhanceContrast,enabled=!systemContrast)
             }
+        }
+    }
+}
+@Composable private fun AppUpdateSetting(model: PracticeModel) {
+    val palette=LocalPracticePalette.current
+    val context=LocalContext.current
+    val state=model.appUpdateState
+    Column(Modifier.fillMaxWidth().testTag("app-update-setting")) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min=56.dp)
+                .clickable(
+                    enabled=state !is AppUpdateState.Checking&&state !is AppUpdateState.Downloading,
+                    interactionSource=remember {MutableInteractionSource()},
+                    indication=null,
+                    role=Role.Button,
+                    onClick={
+                        when(state) {
+                            is AppUpdateState.Available -> model.downloadAndInstallAppUpdate()
+                            is AppUpdateState.ReadyToInstall -> model.installReadyAppUpdate()
+                            else -> model.checkForAppUpdate(explicit=true)
+                        }
+                    }
+                ),
+            verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(8.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("应用版本",fontSize=15.sp,color=palette.ink)
+                Text("当前 v${BuildConfig.VERSION_NAME}",fontSize=11.sp,color=palette.muted)
+            }
+            when(state) {
+                is AppUpdateState.Idle -> Text("检查更新 ›",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.Checking -> Text("检查中…",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.UpToDate -> Text("已是最新",fontSize=12.sp,color=palette.muted)
+                is AppUpdateState.Available -> {
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        UnseenDot(Modifier.size(5.dp))
+                        Text("更新 v${state.release.version}",fontSize=13.sp,fontWeight=FontWeight.Medium,color=palette.accent)
+                    }
+                }
+                is AppUpdateState.Downloading -> {
+                    val pct=if(state.totalBytes>0L)((state.downloadedBytes*100L)/state.totalBytes).toInt().coerceIn(0,100) else 0
+                    Text("下载中 $pct%",fontSize=12.sp,color=palette.accent,style=TextStyle(fontFeatureSettings="tnum"))
+                }
+                is AppUpdateState.ReadyToInstall -> Text("立即安装 v${state.release.version}",fontSize=13.sp,fontWeight=FontWeight.Medium,color=palette.accent)
+                is AppUpdateState.Failed -> Text("重试",fontSize=12.sp,color=palette.accent)
+            }
+        }
+        when(state) {
+            is AppUpdateState.Available -> {
+                if(state.release.notes.isNotBlank()) {
+                    Text(state.release.notes,fontSize=11.sp,lineHeight=17.sp,color=palette.muted,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=8.dp))
+                }
+            }
+            is AppUpdateState.Downloading -> {
+                val frac=if(state.totalBytes>0L)(state.downloadedBytes.toFloat()/state.totalBytes.toFloat()).coerceIn(0f,1f) else 0f
+                Box(Modifier.fillMaxWidth().padding(bottom=10.dp).height(3.dp).clip(RoundedCornerShape(999.dp)).background(palette.track).drawBehind {
+                    val w=size.width*frac
+                    if(w>0f)drawRoundRect(palette.accent,size=Size(w,size.height),cornerRadius=androidx.compose.ui.geometry.CornerRadius(size.height/2f))
+                })
+            }
+            is AppUpdateState.Failed -> {
+                Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(state.message,fontSize=11.sp,color=palette.muted,modifier=Modifier.weight(1f))
+                    Text(
+                        "浏览器打开 ↗",
+                        fontSize=11.sp,
+                        color=palette.accent,
+                        modifier=Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={
+                                runCatching {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(state.releaseUrl)))}
+                            }).padding(horizontal=6.dp,vertical=4.dp)
+                    )
+                }
+            }
+            else -> {}
         }
     }
 }

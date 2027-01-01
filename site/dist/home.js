@@ -20,6 +20,7 @@ splitQuery.addEventListener('change',()=>{if(splitQuery.matches)maybeEnterSplitW
 const htmlEscape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LB=window.LibraryBrowse;
 const EQ=window.ExpressionQuiz;
+const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.hasAttribute('data-reduced-motion');
 
 function readSavedChunks(){
  try{
@@ -32,7 +33,17 @@ let expressionTotal=0;
 let catalogCourses=[];
 let pagerHandle=null;
 let quizHandle=null;
+let rootInitialized=false;
 const expandedSeries=LB?LB.readExpandedSeries():new Set();
+
+function scrollRoot(pageIdx,instant=false){
+ const root=document.querySelector('#root-pager');
+ if(!root)return;
+ const w=root.clientWidth;
+ if(w<=0)return;
+ root.scrollTo({left:pageIdx*w,behavior:(instant||reduced())?'auto':'smooth'});
+ if(pageIdx===1&&quizHandle)quizHandle.pauseAudio();
+}
 
 function practiceHubHtml(courses){
  if(!courses.length)return '';
@@ -48,7 +59,9 @@ function practiceHubHtml(courses){
   tools.push(`<a class="hub-tool" data-phrasebook-link href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">收藏</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${saved.length} 句</span></a>`);
  }
  if(expressionTotal>0){
-  tools.push(`<a class="hub-tool" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${expressionTotal} 个</span></a>`);
+  tools.push(`<a class="hub-tool" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${expressionTotal}</span></a>`);
+  const showDot=!EQ||EQ.getTodayQuizCards()===0;
+  tools.push(`<button class="hub-tool hub-tool-quiz" type="button" data-open-quiz><span class="hub-tool-value">抽查</span>${showDot?'<span class="cat-tab-dot" aria-hidden="true"></span>':''}</button>`);
  }
  const toolsHtml=tools.length?`<div class="hub-tools${tools.length===1?' single':''}">${tools.join('<span class="hub-divider" aria-hidden="true"></span>')}</div>`:'';
  return `<div class="practice-hub"><a class="hub-continue" href="lesson.html?id=${encodeURIComponent(continueCourse.id)}&autoplay=1"><span class="quick-meta"><span class="quick-eyebrow">${isResuming?`继续 · 第 ${continuePos+1} 句`:'开始今日练习'}</span><span class="quick-title">${htmlEscape(continueCourse.title)}</span></span><svg class="quick-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></svg></a>${toolsHtml}</div>`;
@@ -66,23 +79,7 @@ function seriesCardHtml(entry){
  return `<button class="series-card${entry.expanded?' open':''}" type="button" data-series-toggle="${htmlEscape(entry.id)}" aria-expanded="${entry.expanded}"><div class="series-cover"><img src="${htmlEscape(lead.cover)}" alt="" width="780" height="488" decoding="async"><span class="course-length">${entry.courses.length} 节</span></div><div class="course-content"><h2>${htmlEscape(entry.title)}${dot}</h2><div class="course-meta">合集 · ${htmlEscape(shortTitle)}</div></div><span class="series-chevron" aria-hidden="true">▾</span></button>`;
 }
 
-function updateQuizTabBadge(){
- const quizBtn=document.querySelector('#category-tabs .cat-tab[data-cat="quiz"]');
- if(!quizBtn)return;
- const showDot=expressionTotal>=4&&(!EQ||EQ.getTodayQuizCards()===0);
- let dot=quizBtn.querySelector('.cat-tab-dot');
- if(showDot&&!dot){
-  dot=document.createElement('span');
-  dot.className='cat-tab-dot';
-  dot.setAttribute('aria-hidden','true');
-  quizBtn.append(dot);
- }else if(!showDot&&dot){
-  dot.remove();
- }
-}
-
 function renderPaneContent(paneEl,courses,catId,seenSet){
- if(catId==='quiz')return;
  const entries=LB.buildEntries(courses,catId,expandedSeries,seenSet);
  const hub=catId==='all'?practiceHubHtml(courses):'';
  if(!entries.length){
@@ -92,18 +89,16 @@ function renderPaneContent(paneEl,courses,catId,seenSet){
  paneEl.innerHTML=`${hub}<div class="course-grid">${entries.map(e=>e.type==='series'?seriesCardHtml(e):courseCardHtml(e.course,e.inSeries,e.unseen)).join('')}</div>`;
 }
 
-function mountQuizPane(paneEl){
- if(!EQ||!paneEl||quizHandle)return;
- const sourceCourses=catalogCourses.length?catalogCourses:(window.COURSES||[]);
- quizHandle=EQ.mountQuiz(paneEl,{
-  courses:sourceCourses,
+function initStandaloneQuiz(){
+ const pane=document.querySelector('#quiz-screen');
+ if(!EQ||!pane||quizHandle)return;
+ quizHandle=EQ.mountQuiz(pane,{
+  courses:catalogCourses.length?catalogCourses:(window.COURSES||[]),
+  onClose:()=>scrollRoot(1,false),
   onStatsChange:()=>{
-   updateQuizTabBadge();
-   if(pagerHandle)requestAnimationFrame(()=>pagerHandle.refreshVisuals());
+   const allPane=document.querySelector('[data-cat-pane="all"]');
+   if(allPane)renderPaneContent(allPane,window.COURSES||[],'all',LB.readSeenSet());
   }
- });
- paneEl.addEventListener('click',()=>{
-  if(pagerHandle)requestAnimationFrame(()=>pagerHandle.refreshVisuals());
  });
 }
 
@@ -114,34 +109,35 @@ function renderCourses(){
  const pager=document.querySelector('#course-pager');
  const seenSet=LB.readSeenSet();
 
+ initStandaloneQuiz();
+
  if(!pagerHandle){
   tabBar.innerHTML=LB.CATEGORIES.map((cat,i)=>`<button class="cat-tab" type="button" role="tab" data-cat="${cat.id}" aria-selected="${i===0}"><span>${htmlEscape(cat.label)}</span></button>`).join('')+'<span class="cat-indicator" aria-hidden="true"></span>';
   pager.innerHTML=LB.CATEGORIES.map(cat=>`<section class="cat-pane" data-cat-pane="${cat.id}" role="tabpanel" aria-label="${htmlEscape(cat.label)}"></section>`).join('');
   LB.CATEGORIES.forEach(cat=>{
    const pane=pager.querySelector(`[data-cat-pane="${cat.id}"]`);
-   if(cat.id==='quiz')mountQuizPane(pane);
-   else renderPaneContent(pane,courses,cat.id,seenSet);
+   renderPaneContent(pane,courses,cat.id,seenSet);
   });
-  const quizIdx=LB.CATEGORIES.findIndex(c=>c.id==='quiz');
-  const startIdx=location.hash==='#quiz'&&quizIdx>=0?quizIdx:LB.readSavedTabIndex(LB.CATEGORIES.length);
   pagerHandle=LB.mountPager({
    tabBarEl:tabBar,
    trackEl:pager,
-   initialIndex:startIdx,
-   autoHeight:true,
-   onIndexChange:idx=>{
-    if(quizHandle&&LB.CATEGORIES[idx]?.id!=='quiz')quizHandle.pauseAudio();
-   }
+   initialIndex:LB.readSavedTabIndex(LB.CATEGORIES.length),
+   autoHeight:true
   });
-  if(location.hash==='#quiz'&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);
  }else{
   LB.CATEGORIES.forEach(cat=>{
    const pane=pager.querySelector(`[data-cat-pane="${cat.id}"]`);
-   if(pane&&cat.id!=='quiz')renderPaneContent(pane,courses,cat.id,seenSet);
+   if(pane)renderPaneContent(pane,courses,cat.id,seenSet);
   });
   pagerHandle.refreshVisuals();
  }
- updateQuizTabBadge();
+
+ if(!rootInitialized){
+  rootInitialized=true;
+  const openQuiz=location.hash==='#quiz';
+  requestAnimationFrame(()=>scrollRoot(openQuiz?0:1,true));
+  if(openQuiz&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);
+ }
  markCourse(sessionStorage.getItem('selected-course'));
 }
 
@@ -157,7 +153,6 @@ async function loadCatalogExpressions(){
    const allPane=document.querySelector('[data-cat-pane="all"]');
    if(allPane)renderPaneContent(allPane,window.COURSES||[],'all',LB.readSeenSet());
    if(quizHandle)quizHandle.setCourses(catalogCourses);
-   updateQuizTabBadge();
    if(pagerHandle)requestAnimationFrame(()=>pagerHandle.refreshVisuals());
   }
  }catch{}
@@ -166,7 +161,26 @@ async function loadCatalogExpressions(){
 renderCourses();
 loadCatalogExpressions();
 
+const rootPagerEl=document.querySelector('#root-pager');
+if(rootPagerEl){
+ let lastRootPage=1;
+ rootPagerEl.addEventListener('scroll',()=>{
+  const w=rootPagerEl.clientWidth;
+  if(w<=0)return;
+  const p=Math.round(rootPagerEl.scrollLeft/w);
+  if(p!==lastRootPage){
+   lastRootPage=p;
+   if(p===1&&quizHandle)quizHandle.pauseAudio();
+   if(p===0&&quizHandle)quizHandle.refresh();
+  }
+ },{passive:true});
+}
+
 document.querySelector('#course-pager').addEventListener('click',event=>{
+ if(event.target.closest('[data-open-quiz]')){
+  scrollRoot(0,false);
+  return;
+ }
  const pbLink=event.target.closest('[data-phrasebook-link]');
  if(pbLink){
   document.querySelectorAll('.course-link,.course-cover,.course-content h2,[data-phrasebook-link]').forEach(el=>el.style.viewTransitionName='none');
@@ -197,13 +211,7 @@ document.querySelector('#course-pager').addEventListener('click',event=>{
  }
 });
 
-window.addEventListener('hashchange',()=>{
- if(location.hash==='#quiz'&&pagerHandle){
-  const quizIdx=LB.CATEGORIES.findIndex(c=>c.id==='quiz');
-  if(quizIdx>=0)pagerHandle.scrollToIndex(quizIdx);
- }
-});
-window.addEventListener('practice:quiz-changed',updateQuizTabBadge);
+window.addEventListener('hashchange',()=>{if(location.hash==='#quiz')scrollRoot(0,false);});
 
 window.refreshCourses=()=>{renderCourses();loadCatalogExpressions();};
 if(window.PracticeApp){

@@ -94,6 +94,15 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private var chunksDirty=false
     private var chunkSyncJob: Job?=null
     fun savedPosition(courseId: String): Int = if(courseId==lastCourseId)lastCoursePosition else prefs.getInt("position.$courseId",0)
+    fun maxReachedPosition(courseId: String): Int = maxOf(savedPosition(courseId),prefs.getInt("maxpos.$courseId",0))
+    private fun recordPosition(courseId: String,pos: Int) {
+        val prevMax=prefs.getInt("maxpos.$courseId",0)
+        val ed=prefs.edit().putInt("position.$courseId",pos)
+        if(pos>prevMax)ed.putInt("maxpos.$courseId",pos)
+        ed.apply()
+        if(courseId==lastCourseId)lastCoursePosition=pos
+    }
+    var quizAudioActive by mutableStateOf(false);private set
     fun isSaved(courseId: String,sentenceId: Int): Boolean = (courseId to sentenceId) in savedKeySet
     private fun applySavedChunks(all: List<SavedChunk>) {
         allSavedChunks=all
@@ -199,11 +208,12 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     val lifetimeQuizRounds: Int get()=quizDaily.values.sumOf {it.rounds}
     fun quizCardsOn(day: java.time.LocalDate): Int = quizDaily[day.toString()]?.cards?:0
     fun toggleQuizMuted(){quizMuted=!quizMuted;prefs.edit().putBoolean("quiz-muted",quizMuted).apply()}
-    fun recordQuizAnswer(exprKey: String,missed: Boolean){
+    fun recordQuizAnswer(exprKey: String,missed: Boolean,responseMs: Long=3_500L){
         refreshCurrentDay()
         val now=System.currentTimeMillis()
-        val oldMem=quizMemory[exprKey]?:QuizMemoryEntry()
-        val nextMem=quizMemory+(exprKey to QuizMemoryEntry(seen=oldMem.seen+1,missed=if(missed)oldMem.missed+1 else (oldMem.missed-1).coerceAtLeast(0),lastAt=now))
+        val grade=fsrsImplicitGrade(missed,responseMs)
+        val updated=fsrsReview(quizMemory[exprKey],grade,now)
+        val nextMem=quizMemory+(exprKey to updated)
         quizMemory=nextMem
         val editor=prefs.edit().putString("quiz-memory-v1",serializeQuizMemory(nextMem))
         if(!missed){
@@ -214,7 +224,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             editor.putString("quiz-daily-v1",serializeQuizDaily(nextDaily))
             if(studyReady){
                 // Credit 8s active retrieval per cleared expression card (4s audio + 4s active recall shadow),
-                // so a 15-word round cleanly logs 2 minutes in Study Records and syncs to cloud D1.
+                // so every single word immediately counts in Study Records and syncs to cloud D1.
                 studyLedger.credit(EXPRESSION_QUIZ_COURSE_ID,now-8_000L,now,4_000L,4_000L,java.time.ZoneId.systemDefault())
                 studyDirty=true
                 if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
@@ -223,6 +233,76 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             }
         }
         editor.apply()
+    }
+    private fun boostPassiveSentenceExpressions(course: Course,sentenceId: Int){
+        if(course.expressions.isEmpty())return
+        val now=System.currentTimeMillis()
+        var nextMem=quizMemory
+        var changed=false
+        course.expressions.forEachIndexed {idx,expr->
+            if(expr.group==sentenceId){
+                val key="${course.id}:${expr.group}:$idx"
+                val boosted=fsrsPassiveBoost(nextMem[key],now)
+                if(boosted!=null){
+                    nextMem=nextMem+(key to boosted)
+                    changed=true
+                }
+            }
+        }
+        if(changed){
+            quizMemory=nextMem
+            prefs.edit().putString("quiz-memory-v1",serializeQuizMemory(nextMem)).apply()
+        }
+    }
+    var appUpdateState by mutableStateOf<AppUpdateState>(AppUpdateState.Idle);private set
+    val hasAppUpdate: Boolean get()=appUpdateState is AppUpdateState.Available||appUpdateState is AppUpdateState.ReadyToInstall
+    private var appUpdateJob: Job?=null
+    fun checkForAppUpdate(explicit: Boolean=true){
+        if(appUpdateState is AppUpdateState.Checking||appUpdateState is AppUpdateState.Downloading)return
+        if(!explicit){
+            if(BuildConfig.DEBUG)return
+            val lastCheck=prefs.getLong("app-update-checked-at",0L)
+            if(System.currentTimeMillis()-lastCheck<12L*3_600_000L)return
+        }
+        appUpdateJob?.cancel()
+        if(explicit)appUpdateState=AppUpdateState.Checking
+        appUpdateJob=viewModelScope.launch {
+            val result=AppUpdater.checkLatest(BuildConfig.VERSION_NAME)
+            prefs.edit().putLong("app-update-checked-at",System.currentTimeMillis()).apply()
+            if(explicit||result is AppUpdateState.Available){
+                appUpdateState=result
+            }
+        }
+    }
+    fun downloadAndInstallAppUpdate(){
+        val release=(appUpdateState as? AppUpdateState.Available)?.release
+            ?:(appUpdateState as? AppUpdateState.ReadyToInstall)?.release
+            ?:return
+        appUpdateJob?.cancel()
+        appUpdateState=AppUpdateState.Downloading(release,0L,release.sizeBytes)
+        appUpdateJob=viewModelScope.launch {
+            val downloaded=AppUpdater.downloadApk(getApplication(),release){done,total->
+                appUpdateState=AppUpdateState.Downloading(release,done,total)
+            }
+            downloaded.onSuccess {file->
+                appUpdateState=AppUpdateState.ReadyToInstall(release,file.absolutePath)
+                val opened=runCatching {AppUpdater.launchInstall(getApplication(),file)}.getOrDefault(false)
+                if(!opened)notify("请开启「允许安装未知应用」，返回后再点一次即可安装")
+            }.onFailure {err->
+                appUpdateState=AppUpdateState.Failed(err.message?:"下载失败，请稍后重试",release.pageUrl)
+            }
+        }
+    }
+    fun installReadyAppUpdate(){
+        val ready=appUpdateState as? AppUpdateState.ReadyToInstall?:return
+        val file=java.io.File(ready.apkPath)
+        if(!file.exists()){
+            appUpdateState=AppUpdateState.Available(ready.release)
+            downloadAndInstallAppUpdate()
+            return
+        }
+        val opened=runCatching {AppUpdater.launchInstall(getApplication(),file)}.getOrDefault(false)
+        if(!opened)notify("请开启「允许安装未知应用」，返回后再点一次即可安装")
     }
     fun recordQuizRoundComplete(){
         refreshCurrentDay()
@@ -369,7 +449,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         sync(false)
         viewModelScope.launch {while(true){delay(800);if(foreground&&opened!=null&&playback.running&&!playback.paused)checkListening()}}
     }
-    fun foreground(value: Boolean){foreground=value;if(value)refreshCurrentDay() else {sampleStudy();flushStudy()};syncStudy()}
+    fun foreground(value: Boolean){foreground=value;if(value){refreshCurrentDay();checkForAppUpdate(explicit=false)} else {sampleStudy();flushStudy()};syncStudy()}
     private fun checkListening(){feedback.update(listening.environment(),android.os.SystemClock.elapsedRealtime())?.let {notify(it)}}
     fun notify(text: String,error: Boolean=false){messageIsError=error;message=text}
     fun consumeMessage(){message=null}
@@ -386,6 +466,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun open(course: Course,autoPlay: Boolean=false){
+        quizAudioActive=false
         if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
         if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
             openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null
@@ -408,6 +489,20 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
     fun playCourseSentence(course: Course, sentenceId: Int) {
+        quizAudioActive=false
+        playSingleSentenceInternal(course,sentenceId)
+    }
+    fun playQuizSentence(course: Course, sentenceId: Int) {
+        quizAudioActive=true
+        playSingleSentenceInternal(course,sentenceId)
+    }
+    fun stopQuizAudio() {
+        if(quizAudioActive){
+            quizAudioActive=false
+            if(playback.running)pause()
+        }
+    }
+    private fun playSingleSentenceInternal(course: Course, sentenceId: Int) {
         val current=opened
         if(current!=null&&current.course.id==course.id&&!courseChanging) {
             val target=sentenceId.coerceIn(current.lesson.groups.indices)
@@ -430,6 +525,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun openPhrasebook(){
+        quizAudioActive=false
         val snapshot=savedChunks
         if(snapshot.isEmpty()){notify("在课程中点书签，即可收藏常听句子");return}
         if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&!readingVisible&&hasPlaybackTask&&!courseChanging){
@@ -671,9 +767,9 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val promptSec=if(shouldPrompt)reflexPromptSeconds(clip,speed) else 0f
         if(shouldPrompt){waitTotal=promptSec;studyWaitRemaining=promptSec}
         playback=Playback(clip.group,true,paused,0f,-1.0,if(drill)clip.repeat else 0,clip.total,waitSeconds=promptSec,waiting=shouldPrompt,whole=clip.whole,taskProgress=taskProgress(0f),prompting=shouldPrompt)
-        if(data.course.id!=PHRASEBOOK_COURSE_ID){
-            prefs.edit().putInt("position.${data.course.id}",clip.group).apply()
-            if(data.course.id==lastCourseId)lastCoursePosition=clip.group
+        if(data.course.id!=PHRASEBOOK_COURSE_ID&&!quizAudioActive){
+            recordPosition(data.course.id,clip.group)
+            boostPassiveSentenceExpressions(data.course,clip.group)
         }
         if(continuousActive){
             val audio=data.lesson.continuous!!;val position=((clip.sourceStart-audio.sourceStart)*1000).toLong()
@@ -694,8 +790,10 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             val prev=playback.selected
             smartCues.onAutoAdvance(prev,clip.group,loopMode,drill,android.os.SystemClock.elapsedRealtime());cuesRevision++
             val cid=opened!!.course.id
-            prefs.edit().putInt("position.$cid",clip.group).apply()
-            if(cid==lastCourseId)lastCoursePosition=clip.group
+            if(cid!=PHRASEBOOK_COURSE_ID&&!quizAudioActive){
+                recordPosition(cid,clip.group)
+                boostPassiveSentenceExpressions(opened!!.course,clip.group)
+            }
         }
         playback=playback.copy(selected=clip.group,progress=progress,source=source,waiting=false,prompting=false,waitSeconds=0f,taskProgress=taskProgress(progress))
     }

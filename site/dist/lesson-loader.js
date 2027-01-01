@@ -28,7 +28,7 @@ async function initPhrasebook(){
   const raw=JSON.parse(localStorage.getItem('practice.savedChunks')||'[]');
   if(Array.isArray(raw))saved=raw.filter(x=>x&&x.courseId&&Number.isInteger(x.sentenceId)&&(!x.deletedAt||x.savedAt>x.deletedAt));
  }catch{}
- if(!saved.length){location.replace('index.html');return;}
+ if(!saved.length){location.replace('app.html');return;}
  const heading=document.querySelector('.heading');
  const badge=document.createElement('div');
  badge.className='phrasebook-cover';
@@ -66,7 +66,7 @@ async function initPhrasebook(){
    drill.push({group:newId,whole:true,audioFile:orig.audioFile,duration_seconds:orig.duration,sourceStart:orig.start,lead:orig.lead,repeats:3});
   }
  }
- if(!groups.length){location.replace('index.html');return;}
+ if(!groups.length){location.replace('app.html');return;}
  window.CURRENT_COURSE={id:PHRASEBOOK_ID,title:'直觉句库',label:`我的收藏 · ${groups.length} 句`,noSource:true};
  window.LESSON={groups,drill,cues,continuous:null};
  mountApp();
@@ -76,7 +76,7 @@ if(lessonId===PHRASEBOOK_ID){
  initPhrasebook();
 }else{
  const course=(window.COURSES||[]).find(item=>item.id===lessonId);
- if(!course){location.replace('index.html');}
+ if(!course){location.replace('app.html');}
  else{
   window.CURRENT_COURSE=course;
   window.LibraryBrowse?.markSeen(course.id);

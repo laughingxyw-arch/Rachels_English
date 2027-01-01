@@ -41,18 +41,12 @@ import kotlin.math.pow
 
 enum class LibraryCategory(val id: String, val label: String) {
     ALL("all", "全部"),
-    QUIZ("quiz", "抽查"),
     STREET("street", "街采"),
     INTERVIEW("interview", "访谈"),
     SCREEN("screen", "影视")
 }
 
-internal val SIDEBAR_CATEGORIES: List<LibraryCategory> = listOf(
-    LibraryCategory.ALL,
-    LibraryCategory.STREET,
-    LibraryCategory.INTERVIEW,
-    LibraryCategory.SCREEN
-)
+internal val SIDEBAR_CATEGORIES: List<LibraryCategory> = LibraryCategory.entries
 
 private const val SERIES_FOLD_MIN_COUNT = 3
 

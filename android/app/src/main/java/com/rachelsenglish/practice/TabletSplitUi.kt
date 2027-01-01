@@ -126,8 +126,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
         ) {
             val detailWidthDp = maxWidth.value.toInt()
             val openLesson = model.opened
-            val showTransport = (!recordsVisible && !expressionsVisible && !quizVisible && openLesson != null) ||
-                ((expressionsVisible || quizVisible) && openLesson != null && model.hasPlaybackTask)
+            val showTransport = (!recordsVisible && !expressionsVisible && !quizVisible && openLesson != null && !model.quizAudioActive) ||
+                (expressionsVisible && openLesson != null && model.hasPlaybackTask && !model.quizAudioActive)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -168,7 +168,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                 model = model,
                                 isActivePage = true,
                                 sidePad = readingColumnPadding(detailWidthDp),
-                                bottomPad = if (showTransport) 188.dp else 32.dp,
+                                bottomPad = 32.dp,
+                                onClose = { model.stopQuizAudio(); onCloseUtility() },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
