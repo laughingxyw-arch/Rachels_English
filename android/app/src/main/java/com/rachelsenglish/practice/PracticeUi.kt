@@ -488,8 +488,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     if(cat==LibraryCategory.ALL) {
                         val hasSaved=model.savedChunks.isNotEmpty()
                         val hasExpressions=expressionCount>0
-                        if(hasSaved||hasExpressions) {
-                            item(key="home-practice-hub",span={GridItemSpan(maxLineSpan)}) {
+                        // Always anchor key "home-practice-hub" at index 0 so async catalog sync
+                        // never prepends a new item above the visible viewport and scrolls it out of view.
+                        item(key="home-practice-hub",span={GridItemSpan(maxLineSpan)}) {
+                            if(hasSaved||hasExpressions) {
                                 Row(
                                     Modifier.widthIn(max=560.dp).fillMaxWidth().padding(bottom=4.dp),
                                     horizontalArrangement=Arrangement.spacedBy(8.dp),
@@ -538,6 +540,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                         }
                                     }
                                 }
+                            } else {
+                                Spacer(Modifier.height(0.dp))
                             }
                         }
                     }

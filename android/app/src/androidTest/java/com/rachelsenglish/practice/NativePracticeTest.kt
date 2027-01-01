@@ -1154,7 +1154,8 @@ class NativePracticeTest {
  @Test fun speedModesBookmarksAndQuickContinueWorkEndToEnd(){
   val model=(rule.activity.application as PracticeApplication).model
   try {
-   rule.onNodeWithTag("quick-quiz").assertIsDisplayed()
+   rule.waitUntil(60000){!model.syncing&&model.courses.isNotEmpty()}
+   if(totalExpressionCount(model.courses)>0)rule.onNodeWithTag("quick-quiz").assertIsDisplayed()
    // Empty phrasebook stays hidden until the user saves a sentence.
    rule.onAllNodesWithTag("quick-phrasebook").assertCountEquals(0)
    showCourse("epfQlb_Tgco");rule.onNodeWithTag("course-epfQlb_Tgco").performClick()

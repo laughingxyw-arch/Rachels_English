@@ -205,7 +205,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
                         .testTag("study-week")
                         .semantics(mergeDescendants = true) {}
                 ) {
@@ -240,7 +240,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                        .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -249,7 +249,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             .weight(0.92f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("今日", fontSize = 11.sp, color = palette.muted, maxLines = 1)
@@ -262,7 +262,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             color = if (todayTotal > 0L) palette.accent else palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 3.dp)
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                     Column(
@@ -270,7 +270,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             .weight(0.92f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -279,7 +279,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             color = palette.muted,
                             maxLines = 1
                         )
-                        Row(Modifier.padding(top = 3.dp)) {
+                        Row(Modifier.padding(top = 2.dp)) {
                             Text(
                                 "${monthTotal / 60_000}",
                                 fontSize = 13.sp,
@@ -296,7 +296,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             .weight(1.16f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                            .padding(horizontal = 8.dp, vertical = 7.dp)
                             .testTag("study-lifetime")
                             .semantics(mergeDescendants = true) {},
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -323,7 +323,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(top = 3.dp)
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
