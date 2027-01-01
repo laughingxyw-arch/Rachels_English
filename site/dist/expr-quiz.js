@@ -3,7 +3,7 @@
  const MEMORY_KEY = 'practice.quizMemory';
  const DAILY_KEY = 'practice.quizDaily';
  const MUTED_KEY = 'practice.quizMuted';
- const DEFAULT_BATCH = 15;
+ const MILESTONE_STEP = 5;
 
  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const reducedMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.hasAttribute('data-reduced-motion');
@@ -80,67 +80,104 @@
   return out;
  }
 
- function buildDeck(courses, memory, batchSize = DEFAULT_BATCH) {
-  const all = flattenExpressions(courses);
-  if (!all.length) return [];
-  const target = Math.min(batchSize, all.length);
-  const weak = shuffle(all.filter(it => (memory[it.key]?.m || 0) > 0))
-   .sort((a, b) => (memory[b.key]?.m || 0) - (memory[a.key]?.m || 0))
-   .slice(0, Math.min(5, Math.floor(target / 3) + 1));
-  const picked = new Set(weak.map(it => it.key));
-  const rest = shuffle(all.filter(it => !picked.has(it.key)))
-   .sort((a, b) => {
-    const sa = (memory[a.key]?.s || 0) > 0 ? 1 : 0;
-    const sb = (memory[b.key]?.s || 0) > 0 ? 1 : 0;
-    if (sa !== sb) return sa - sb;
-    return (memory[a.key]?.t || 0) - (memory[b.key]?.t || 0);
-   });
-  const chosen = shuffle(weak.concat(rest.slice(0, Math.max(0, target - weak.length))));
-
-  const recallSlots = new Set();
-  if (chosen.length >= 6) {
-   const targetRecall = Math.max(1, Math.floor(chosen.length / 3));
-   let cursor = 2;
-   while (recallSlots.size < targetRecall && cursor < chosen.length) {
-    recallSlots.add(cursor);
-    cursor += 3;
+ function readSavedKeySet() {
+  const set = new Set();
+  try {
+   const raw = JSON.parse(localStorage.getItem('practice.savedChunks') || '[]');
+   if (Array.isArray(raw)) {
+    raw.forEach(item => {
+     if (item && item.courseId && Number.isInteger(item.sentenceId) && (!item.deletedAt || item.savedAt > item.deletedAt)) {
+      set.add(`${item.courseId}:${item.sentenceId}`);
+     }
+    });
    }
-   if (recallSlots.size < targetRecall) recallSlots.add(chosen.length - 1);
-  }
-
-  const seenLower = new Set();
-  const uniquePhrases = [];
-  for (const it of all) {
-   const low = String(it.expr.phrase || '').toLowerCase();
-   if (low && !seenLower.has(low)) {
-    seenLower.add(low);
-    uniquePhrases.push(it.expr.phrase);
-   }
-  }
-
-  return chosen.map((flat, idx) => {
-   const mode = (uniquePhrases.length < 4 || recallSlots.has(idx)) ? 'recall' : 'choice';
-   let options = [];
-   if (mode === 'choice') {
-    const targetLow = String(flat.expr.phrase || '').toLowerCase();
-    const distractors = shuffle(uniquePhrases.filter(p => p.toLowerCase() !== targetLow)).slice(0, 3);
-    options = shuffle([flat.expr.phrase, ...distractors]);
-   }
-   return { key: flat.key, course: flat.course, expr: flat.expr, mode, options, isRetry: false };
-  });
+  } catch {}
+  return set;
  }
 
- function milestoneTitle(totalRoundsAfter, totalCardsAfter, prevCards, perfectRound, bestStreak, batchSize) {
+ function collectLearnedExpressions(courses) {
+  const seenSet = window.LibraryBrowse ? window.LibraryBrowse.readSeenSet() : new Set();
+  let lastCourse = '';
+  try { lastCourse = localStorage.getItem('practice.lastCourse') || ''; } catch {}
+  const savedKeys = readSavedKeySet();
+  const out = [];
+  for (const course of (courses || [])) {
+   const list = Array.isArray(course.expressions) ? course.expressions : [];
+   if (!list.length) continue;
+   let pos = 0;
+   try { pos = Math.max(0, Number(localStorage.getItem('position.' + course.id)) || 0); } catch {}
+   const hasBookmark = [...savedKeys].some(k => k.startsWith(course.id + ':'));
+   const learned = seenSet.has(course.id) || course.id === lastCourse || pos > 0 || hasBookmark;
+   if (!learned) continue;
+   const groupCount = Number(course.groupCount) || 0;
+   const restrictLong = groupCount > 20 && pos < groupCount - 3;
+   const reachLimit = Math.max(pos + 1, 8);
+   list.forEach((expr, idx) => {
+    const reached = !restrictLong || expr.group <= reachLimit || savedKeys.has(`${course.id}:${expr.group}`);
+    if (reached) out.push({ key: `${course.id}:${expr.group}:${idx}`, course, expr });
+   });
+  }
+  return { learned: out, savedKeys };
+ }
+
+ function pickNextCard(pool, allFlat, memory, savedKeys, recentKeys, turnIndex) {
+  if (!pool.length) return null;
+  const recentSet = new Set(recentKeys.slice(-Math.min(6, Math.max(0, pool.length - 1))));
+  const candidates = pool.filter(it => !recentSet.has(it.key));
+  const list = candidates.length ? candidates : pool;
+
+  const scored = shuffle(list).sort((a, b) => {
+   const ma = memory[a.key]?.m || 0;
+   const mb = memory[b.key]?.m || 0;
+   if ((mb > 0) !== (ma > 0)) return mb > 0 ? 1 : -1;
+   if (mb !== ma) return mb - ma;
+   const ba = savedKeys.has(`${a.course.id}:${a.expr.group}`) ? 1 : 0;
+   const bb = savedKeys.has(`${b.course.id}:${b.expr.group}`) ? 1 : 0;
+   if (bb !== ba) return bb - ba;
+   const sa = (memory[a.key]?.s || 0) > 0 ? 1 : 0;
+   const sb = (memory[b.key]?.s || 0) > 0 ? 1 : 0;
+   if (sa !== sb) return sa - sb;
+   return (memory[a.key]?.t || 0) - (memory[b.key]?.t || 0);
+  });
+
+  const topSlice = scored.slice(0, Math.min(3, scored.length));
+  const chosen = topSlice[Math.floor(Math.random() * topSlice.length)];
+
+  const uniqueOf = arr => {
+   const seen = new Set();
+   const res = [];
+   for (const it of arr) {
+    const low = String(it.expr.phrase || '').toLowerCase();
+    if (low && !seen.has(low)) { seen.add(low); res.push(it.expr.phrase); }
+   }
+   return res;
+  };
+  const poolPhrases = uniqueOf(pool);
+  const allPhrases = uniqueOf(allFlat);
+  const canChoice = allPhrases.length >= 4;
+  const wantRecall = turnIndex > 0 && turnIndex % 3 === 2;
+  const mode = (!canChoice || wantRecall) ? 'recall' : 'choice';
+
+  let options = [];
+  if (mode === 'choice') {
+   const targetLow = String(chosen.expr.phrase || '').toLowerCase();
+   const samePool = shuffle(poolPhrases.filter(p => p.toLowerCase() !== targetLow));
+   const extras = shuffle(allPhrases.filter(p => p.toLowerCase() !== targetLow && !samePool.some(d => d.toLowerCase() === p.toLowerCase())));
+   const distractors = samePool.concat(extras).slice(0, 3);
+   options = shuffle([chosen.expr.phrase, ...distractors]);
+  }
+  return { key: chosen.key, course: chosen.course, expr: chosen.expr, mode, options, isRetry: false };
+ }
+
+ function milestoneTitle(totalCardsAfter, prevCards, perfectBatch) {
   const milestones = [50, 100, 200, 300, 500, 1000];
   let crossed = null;
   for (const m of milestones) {
    if (prevCards < m && totalCardsAfter >= m) crossed = m;
   }
-  if (crossed !== null) return `累计刷过 ${crossed} 词 · 语感正在成形`;
-  if (totalRoundsAfter <= 1) return '开启表达直觉 · 第 1 轮完成';
-  if (perfectRound && batchSize >= 10) return '直觉全连 · 零卡壳通关';
-  if (bestStreak >= 8) return `最高 ${bestStreak} 连击 · 反应越来越快`;
-  return `本轮 ${batchSize} 词全部拿下`;
+  if (crossed !== null) return `累计拿下 ${crossed} 词 · 语感正在成形`;
+  if (perfectBatch) return `连拿 ${MILESTONE_STEP} 词 · 反应很稳`;
+  return `又拿下 ${MILESTONE_STEP} 个表达`;
  }
 
  const lessonCache = new Map();
@@ -178,7 +215,7 @@
   } catch {}
  }
 
- function launchSparkles(canvas) {
+ function launchSparkles(canvas, micro = false) {
   if (!canvas || reducedMotion()) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = canvas.clientWidth || 320;
@@ -192,25 +229,25 @@
   const cs = getComputedStyle(document.documentElement);
   const accent = cs.getPropertyValue('--accent').trim() || '#1765c1';
   const amber = cs.getPropertyValue('--expr-swatch').trim() || '#d4891c';
-  const emerald = document.documentElement.dataset.theme === 'dark' ? '#52c99e' : '#2e9e78';
-  const palette = [accent, amber, emerald, accent];
+  const dark = document.documentElement.dataset.theme === 'dark' ||
+   (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches);
+  const emerald = dark ? '#52c99e' : '#2e9e78';
+  const palette = micro ? [emerald, amber, accent] : [accent, amber, emerald, accent];
+  const count = micro ? 12 : 32;
 
-  const particles = Array.from({ length: 32 }, (_, i) => {
-   const angle = (i / 32) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
-   return {
-    angle,
-    speed: 0.45 + Math.random() * 0.65,
-    gravity: 0.22 + Math.random() * 0.26,
-    size: 3.2 + Math.random() * 3.2,
-    streak: i % 3 === 0,
-    color: palette[i % palette.length],
-    spin: (Math.random() - 0.5) * 4.5,
-    delay: (i % 4) * 0.025
-   };
-  });
+  const particles = Array.from({ length: count }, (_, i) => ({
+   angle: (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.24,
+   speed: (micro ? 0.42 : 0.45) + Math.random() * (micro ? 0.48 : 0.65),
+   gravity: (micro ? 0.14 : 0.22) + Math.random() * 0.22,
+   size: (micro ? 2.6 : 3.2) + Math.random() * (micro ? 2.0 : 3.2),
+   streak: i % (micro ? 2 : 3) === 0,
+   color: palette[i % palette.length],
+   spin: (Math.random() - 0.5) * 4.2,
+   delay: micro ? 0 : (i % 4) * 0.025
+  }));
 
-  const cx = w * 0.5, cy = h * 0.42, maxR = Math.min(w, h) * 0.52;
-  const duration = 1350;
+  const cx = w * 0.5, cy = h * (micro ? 0.5 : 0.42), maxR = Math.min(w, h) * 0.5;
+  const duration = micro ? 560 : 1250;
   const start = performance.now();
 
   function frame(now) {
@@ -224,8 +261,8 @@
     const dist = maxR * p.speed * ease;
     const x = cx + Math.cos(p.angle) * dist;
     const y = cy + Math.sin(p.angle) * dist + maxR * p.gravity * t * t;
-    const alpha = t < 0.12 ? t / 0.12 : (t > 0.65 ? Math.max(0, (1 - t) / 0.35) : 1);
-    const sz = p.size * (1 - 0.25 * t);
+    const alpha = t < 0.14 ? t / 0.14 : (t > 0.62 ? Math.max(0, (1 - t) / 0.38) : 1);
+    const sz = p.size * (1 - 0.28 * t);
     ctx.save();
     ctx.globalAlpha = alpha * 0.9;
     ctx.fillStyle = p.color;
@@ -233,11 +270,11 @@
      ctx.translate(x, y);
      ctx.rotate(p.spin * t);
      ctx.beginPath();
-     ctx.roundRect(-sz * 1.15, -sz * 0.34, sz * 2.3, sz * 0.68, sz * 0.34);
+     ctx.roundRect(-sz * 1.1, -sz * 0.34, sz * 2.2, sz * 0.68, sz * 0.34);
      ctx.fill();
     } else {
      ctx.beginPath();
-     ctx.arc(x, y, sz * 0.55, 0, Math.PI * 2);
+     ctx.arc(x, y, sz * 0.52, 0, Math.PI * 2);
      ctx.fill();
     }
     ctx.restore();
@@ -247,25 +284,31 @@
   requestAnimationFrame(frame);
  }
 
- function mountQuiz(container, { courses = [], onStatsChange } = {}) {
-  let deck = [];
-  let targetCount = 0;
-  let cursor = 0;
-  let clearedKeys = new Set();
-  let struggledMap = new Map();
-  let retryCounts = new Map();
-  let streak = 0;
-  let bestStreak = 0;
-  let startedAt = 0;
-  let elapsedSec = 0;
+ function mountQuiz(container, { courses = [], onClose, onStatsChange } = {}) {
+  let currentCourses = courses;
+  let allowWarmupAll = false;
+  let turnIndex = 0;
+  let recentKeys = [];
+  let retryQueue = [];
+  let batchCleared = 0;
+  let batchStruggled = new Map();
+  let showMilestone = false;
+  let milestoneText = '';
+  let currentCard = null;
   let muted = isMuted();
   let selectedOption = null;
   let revealedRecall = false;
   let resolved = false;
   let missed = false;
-  let milestone = '';
+  let lastGain = '';
   let autoTimer = 0;
-  let currentCourses = courses;
+
+  function activePoolData() {
+   const allFlat = flattenExpressions(currentCourses);
+   const { learned, savedKeys } = collectLearnedExpressions(currentCourses);
+   const pool = learned.length ? learned : (allowWarmupAll ? allFlat : []);
+   return { pool, allFlat, savedKeys };
+  }
 
   function recordAnswer(key, isMissed) {
    const mem = readMemory();
@@ -287,139 +330,120 @@
    }
   }
 
-  function recordRoundComplete() {
-   const prevCards = Math.max(0, getLifetimeStats().cards - targetCount);
+  function recordMilestoneRound() {
    const daily = readDaily();
    const dk = todayKey();
    const cur = daily[dk] || { c: 0, r: 0 };
    daily[dk] = { c: cur.c || 0, r: (cur.r || 0) + 1 };
    writeJson(DAILY_KEY, daily);
-   const after = getLifetimeStats();
-   milestone = milestoneTitle(after.rounds, after.cards, prevCards, struggledMap.size === 0, bestStreak, targetCount);
    window.dispatchEvent(new CustomEvent('practice:quiz-changed'));
    if (onStatsChange) onStatsChange();
   }
 
-  function startRound(newCourses) {
-   if (Array.isArray(newCourses)) currentCourses = newCourses;
+  function dealNext(resetTurn = false) {
    clearTimeout(autoTimer);
-   sharedAudio.pause();
-   deck = buildDeck(currentCourses, readMemory(), DEFAULT_BATCH);
-   targetCount = deck.length;
-   cursor = 0;
-   clearedKeys = new Set();
-   struggledMap = new Map();
-   retryCounts = new Map();
-   streak = 0;
-   bestStreak = 0;
-   startedAt = 0;
-   elapsedSec = 0;
+   if (!resetTurn) turnIndex++;
    selectedOption = null;
    revealedRecall = false;
    resolved = false;
    missed = false;
-   milestone = '';
+   lastGain = '';
+   const dueIdx = retryQueue.findIndex(r => r.dueAt <= turnIndex);
+   if (dueIdx >= 0) {
+    const due = retryQueue.splice(dueIdx, 1)[0];
+    currentCard = { ...due.card, isRetry: true };
+    render();
+    return;
+   }
+   const { pool, allFlat, savedKeys } = activePoolData();
+   currentCard = pickNextCard(pool, allFlat, readMemory(), savedKeys, recentKeys, turnIndex);
    render();
   }
 
-  function nextCard() {
-   clearTimeout(autoTimer);
-   cursor++;
-   selectedOption = null;
-   revealedRecall = false;
-   resolved = false;
-   missed = false;
-   if (targetCount > 0 && cursor >= deck.length) {
-    elapsedSec = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : 1;
-    recordRoundComplete();
+  function advanceAfterResolved() {
+   if (!missed && batchCleared >= MILESTONE_STEP) {
+    showMilestone = true;
+    render();
+    requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-sparkles'), false));
+    return;
    }
-   render();
-   if (targetCount > 0 && cursor >= deck.length) {
-    requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-sparkles')));
-   }
+   dealNext(false);
   }
 
   function handleMiss(card) {
-   if (!startedAt) startedAt = Date.now();
    missed = true;
    resolved = true;
-   streak = 0;
-   struggledMap.set(card.key, card);
-   const prevRetries = retryCounts.get(card.key) || 0;
-   if (prevRetries < 2) {
-    retryCounts.set(card.key, prevRetries + 1);
-    const insertAt = Math.min(cursor + 4, deck.length);
-    deck.splice(insertAt, 0, { ...card, isRetry: true });
-   } else {
-    clearedKeys.add(card.key);
+   lastGain = '';
+   batchStruggled.set(card.key, card);
+   if (!retryQueue.some(r => r.card.key === card.key)) {
+    retryQueue.push({ dueAt: turnIndex + 3, card });
    }
    recordAnswer(card.key, true);
    if (!muted) playSentenceAudio(card.course.id, card.expr.group);
   }
 
   function handleSuccess(card, allowSilentAutoAdvance) {
-   if (!startedAt) startedAt = Date.now();
    missed = false;
    resolved = true;
-   clearedKeys.add(card.key);
-   streak++;
-   if (streak > bestStreak) bestStreak = streak;
+   recentKeys = recentKeys.concat(card.key).slice(-12);
+   const prevLifetime = getLifetimeStats().cards;
    recordAnswer(card.key, false);
+   batchCleared++;
+   lastGain = '+1 · 已记入今日学习';
    if (!muted) playSentenceAudio(card.course.id, card.expr.group);
+   const hitMilestone = batchCleared >= MILESTONE_STEP;
+   if (hitMilestone) {
+    recordMilestoneRound();
+    milestoneText = milestoneTitle(getLifetimeStats().cards, prevLifetime, batchStruggled.size === 0);
+   }
    if (allowSilentAutoAdvance && muted) {
-    const snapCursor = cursor;
-    autoTimer = setTimeout(() => { if (cursor === snapCursor) nextCard(); }, reducedMotion() ? 120 : 520);
+    const snapTurn = turnIndex;
+    autoTimer = setTimeout(() => {
+     if (turnIndex === snapTurn) advanceAfterResolved();
+    }, reducedMotion() ? 160 : 620);
    }
   }
 
   function render() {
-   if (!targetCount) {
-    container.innerHTML = '<div class="quiz-stage"><div class="quiz-card"><p class="quiz-empty">正在加载核心表达，加载完成后即可直接开启 15 词快闪抽查。</p></div></div>';
-    return;
-   }
-   const completed = cursor >= deck.length;
-   const progressPct = Math.min(100, Math.round((clearedKeys.size / targetCount) * 100));
-   const countLabel = completed ? `${targetCount} / ${targetCount}` : `${Math.min(clearedKeys.size + 1, targetCount)} / ${targetCount}`;
-   const streakHtml = !completed && streak >= 3 ? `<span class="quiz-streak">${streak} 连击</span>` : '';
+   const todayCount = getTodayQuizCards();
+   const { pool, allFlat } = activePoolData();
+   const closeBtn = onClose ? '<button type="button" class="quiz-close-btn" data-quiz-close>课程 ›</button>' : '';
+   const topBar = `<div class="quiz-topbar"><span class="quiz-today-count">${todayCount > 0 ? `今日已刷 ${todayCount} 词` : '随手刷一词'}</span><span class="quiz-spacer"></span><button type="button" class="quiz-tool-btn${muted ? '' : ' active'}" data-quiz-mute>${muted ? '静音' : '原声'}</button>${closeBtn}</div>`;
 
-   let bodyHtml = '';
-   if (completed) {
-    const firstPass = Math.max(0, targetCount - struggledMap.size);
-    const sub = struggledMap.size === 0
-     ? '零卡壳一次通过 · 表现很稳'
-     : `一次过 ${firstPass} 词 · 回马枪拿下 ${struggledMap.size} 词`;
-    const timeText = elapsedSec >= 60 ? `${Math.floor(elapsedSec / 60)} 分 ${elapsedSec % 60} 秒` : `${elapsedSec} 秒`;
+   let centerHtml = '';
+   if (!pool.length) {
+    const goBtn = onClose ? '<button type="button" class="quiz-empty-primary" data-quiz-close>去听一节课</button>' : '';
+    const warmBtn = allFlat.length ? '<button type="button" class="quiz-empty-soft" data-quiz-warmup>先随便热身一词</button>' : '';
+    centerHtml = `<div class="quiz-hero-card quiz-empty-card"><h2>你学过的表达，会在这里等你</h2><p>先去听任意一节课程，学过的核心词组就会自动收录进来——随时右滑刷一个是一个，零压力巩固语感。</p><div class="quiz-empty-actions">${goBtn}${warmBtn}</div></div>`;
+   } else if (showMilestone) {
     let struggledHtml = '';
-    if (struggledMap.size > 0) {
-     const rows = [...struggledMap.values()].map(sc =>
+    if (batchStruggled.size > 0) {
+     const rows = [...batchStruggled.values()].map(sc =>
       `<button type="button" class="quiz-weak-row" data-quiz-replay="${esc(sc.course.id)}" data-quiz-group="${sc.expr.group}"><span class="quiz-weak-main"><span class="quiz-weak-phrase">${esc(sc.expr.phrase)}</span><span class="quiz-weak-zh">${esc(shortGloss(sc.expr.zh))}</span></span><span class="quiz-weak-play">听原声 ›</span></button>`
      ).join('');
      struggledHtml = `<div class="quiz-weak-box"><div class="quiz-weak-head">刚才卡壳的词 · 点按再听一遍</div>${rows}</div>`;
     }
-    bodyHtml = `<div class="quiz-celebrate"><canvas class="quiz-sparkles" aria-hidden="true"></canvas><div class="quiz-celebrate-body"><div class="quiz-check-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></div><h2 class="quiz-milestone">${esc(milestone || `本轮 ${targetCount} 词全部拿下`)}</h2><p class="quiz-complete-sub">${esc(sub)}</p><div class="quiz-stats"><div class="quiz-stat"><strong>${targetCount} 词</strong><span>拿下</span></div><div class="quiz-stat-sep"></div><div class="quiz-stat"><strong>${bestStreak}</strong><span>最高连击</span></div><div class="quiz-stat-sep"></div><div class="quiz-stat"><strong>${esc(timeText)}</strong><span>用时</span></div></div>${struggledHtml}<button type="button" class="quiz-primary-btn" data-quiz-restart>再来一轮 ${DEFAULT_BATCH} 词</button></div></div>`;
-   } else {
-    const card = deck[cursor];
-    const modeLabel = card.isRetry ? '回马枪 · 再反应一次' : (card.mode === 'recall' ? '脱口而出 · 反射翻卡' : '闪电匹配 · 选出地道表达');
-    const courseTag = `${shortCourseTitle(card.course.title)} · ${String(card.expr.group + 1).padStart(2, '0')}`;
+    const stopBtn = onClose ? '<button type="button" class="quiz-stop-btn" data-quiz-milestone-stop>先到这</button>' : '';
+    centerHtml = `<div class="quiz-celebrate"><canvas class="quiz-sparkles" aria-hidden="true"></canvas><div class="quiz-celebrate-body"><div class="quiz-check-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></div><h2 class="quiz-milestone">${esc(milestoneText || `又拿下 ${MILESTONE_STEP} 个表达`)}</h2><p class="quiz-complete-sub">今日已刷 ${todayCount} 词 · 全部记入学习记录</p>${struggledHtml}<div class="quiz-milestone-actions">${stopBtn}<button type="button" class="quiz-primary-btn" data-quiz-continue>继续刷</button></div></div></div>`;
+   } else if (currentCard) {
+    const card = currentCard;
+    const sourceLabel = `${card.isRetry ? '再巩固 · ' : ''}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
     const showOrig = card.expr.text && card.expr.text.toLowerCase() !== card.expr.phrase.toLowerCase();
+    const replayHtml = (resolved || revealedRecall) ? `<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button>` : '';
 
-    let cardExtra = '';
-    if (card.mode === 'recall') {
-     if (!revealedRecall) {
-      cardExtra = `<button type="button" class="quiz-reveal-box" data-quiz-reveal>先在嘴里说出来 · 点此揭晓并听原声</button>`;
-     } else {
-      cardExtra = `<div class="quiz-divider"></div><div class="quiz-answer-phrase">${esc(card.expr.phrase)}</div>${showOrig ? `<div class="quiz-orig">原句：${esc(card.expr.text)}</div>` : ''}<button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听原声 ▸</button>`;
-     }
-    } else if (resolved) {
-     cardExtra = `<div class="quiz-divider"></div><div class="quiz-resolved-row"><span class="quiz-orig">${showOrig ? `原句：${esc(card.expr.text)}` : '已自动播放原声，可顺口跟读'}</span><button type="button" class="quiz-replay-link" data-quiz-replay="${esc(card.course.id)}" data-quiz-group="${card.expr.group}">再听 ▸</button></div>`;
+    let promptExtra = '';
+    if (card.mode === 'recall' && revealedRecall) {
+     promptExtra = `<div class="quiz-answer-phrase">${esc(card.expr.phrase)}</div>${showOrig ? `<div class="quiz-orig">${esc(card.expr.text)}</div>` : ''}`;
+    } else if (resolved && showOrig) {
+     promptExtra = `<div class="quiz-orig">${esc(card.expr.text)}</div>`;
     }
 
-    let actionHtml = '';
+    let bottomZone = '';
     if (card.mode === 'choice') {
      const opts = card.options.map((opt, idx) => {
       const isCorrect = opt.toLowerCase() === card.expr.phrase.toLowerCase();
       const isPicked = selectedOption === opt;
-      let cls = 'quiz-opt';
+      let cls = 'quiz-row-opt';
       if (resolved) {
        if (isCorrect) cls += ' correct';
        else if (isPicked) cls += ' wrong';
@@ -428,16 +452,21 @@
       const mark = resolved ? (isCorrect ? '<span class="quiz-opt-mark">✓</span>' : (isPicked ? '<span class="quiz-opt-mark">×</span>' : '')) : '';
       return `<button type="button" class="${cls}" data-quiz-opt="${idx}"${resolved ? ' disabled' : ''}><span>${esc(opt)}</span>${mark}</button>`;
      }).join('');
-     const nextBtn = resolved ? `<button type="button" class="${missed ? 'quiz-soft-btn' : 'quiz-primary-btn'}" data-quiz-next>${missed ? '记住了 · 稍后再抽我 ›' : '下一题 ›'}</button>` : '';
-     actionHtml = `<div class="quiz-options">${opts}</div>${nextBtn}`;
-    } else if (revealedRecall) {
-     actionHtml = `<div class="quiz-recall-actions"><button type="button" class="quiz-miss-btn" data-quiz-recall-miss>卡壳了 · 稍后再抽 ↻</button><button type="button" class="quiz-primary-btn" data-quiz-recall-hit>脱口而出 ✓</button></div>`;
+     bottomZone = `<div class="quiz-row-list">${opts}</div>`;
+    } else if (!revealedRecall) {
+     bottomZone = `<button type="button" class="quiz-reveal-row" data-quiz-reveal>先试着说出来 · 点此揭晓</button>`;
+    } else {
+     bottomZone = `<div class="quiz-recall-row"><button type="button" class="quiz-recall-cell muted" data-quiz-recall-miss>再巩固</button><span class="quiz-recall-sep"></span><button type="button" class="quiz-recall-cell ok" data-quiz-recall-hit>脱口而出 ✓</button></div>`;
     }
 
-    bodyHtml = `<div class="quiz-card${missed ? ' shake' : ''}"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-mode-tag${card.isRetry ? ' retry' : ''}">${esc(modeLabel)}</span><span class="quiz-source-tag">${esc(courseTag)}</span></div><div class="quiz-prompt-zh">${esc(card.expr.zh)}</div>${cardExtra}</div>${actionHtml}`;
+    const nextSlot = (resolved && card.mode === 'choice')
+     ? `<button type="button" class="quiz-next-pill${missed ? ' missed' : ''}" data-quiz-next>${!missed && lastGain ? `<span class="quiz-gain">${esc(lastGain)}</span><span class="quiz-gain-dot">·</span>` : ''}<span>${missed ? '记住了 · 下一个 ›' : '下一个 ›'}</span></button>`
+     : '';
+
+    centerHtml = `<div class="quiz-hero-card${missed ? ' shake' : ''}"><canvas class="quiz-micro-sparkles" aria-hidden="true"></canvas><div class="quiz-prompt-zone"${resolved ? ' data-quiz-card-next' : ''}><div class="quiz-card-meta"><span class="quiz-source-tag${card.isRetry ? ' retry' : ''}">${esc(sourceLabel)}</span>${replayHtml}</div><div class="quiz-prompt-zh">${esc(card.expr.zh)}</div>${promptExtra}</div><div class="quiz-card-sep"></div>${bottomZone}</div><div class="quiz-next-slot">${nextSlot}</div>`;
    }
 
-   container.innerHTML = `<div class="quiz-stage"><div class="quiz-topbar"><span class="quiz-count">${countLabel}</span>${streakHtml}<span class="quiz-spacer"></span><button type="button" class="quiz-tool-btn${muted ? '' : ' active'}" data-quiz-mute>${muted ? '静音' : '原声'}</button><button type="button" class="quiz-tool-btn" data-quiz-restart>换一批</button></div><div class="quiz-track" aria-hidden="true"><div class="quiz-track-fill" style="width:${progressPct}%"></div></div>${bodyHtml}</div>`;
+   container.innerHTML = `<div class="quiz-stage">${topBar}<div class="quiz-center">${centerHtml}</div></div>`;
   }
 
   container.addEventListener('click', e => {
@@ -447,6 +476,31 @@
     playSentenceAudio(replayBtn.dataset.quizReplay, Number(replayBtn.dataset.quizGroup));
     return;
    }
+   if (e.target.closest('[data-quiz-close]')) {
+    sharedAudio.pause();
+    if (onClose) onClose();
+    return;
+   }
+   if (e.target.closest('[data-quiz-milestone-stop]')) {
+    sharedAudio.pause();
+    showMilestone = false;
+    batchCleared = 0;
+    batchStruggled = new Map();
+    if (onClose) onClose();
+    return;
+   }
+   if (e.target.closest('[data-quiz-continue]')) {
+    showMilestone = false;
+    batchCleared = 0;
+    batchStruggled = new Map();
+    dealNext(false);
+    return;
+   }
+   if (e.target.closest('[data-quiz-warmup]')) {
+    allowWarmupAll = true;
+    dealNext(true);
+    return;
+   }
    if (e.target.closest('[data-quiz-mute]')) {
     muted = !muted;
     setMuted(muted);
@@ -454,14 +508,9 @@
     render();
     return;
    }
-   if (e.target.closest('[data-quiz-restart]')) {
-    startRound();
-    return;
-   }
-   const card = deck[cursor];
+   const card = currentCard;
    if (!card) return;
    if (e.target.closest('[data-quiz-reveal]')) {
-    if (!startedAt) startedAt = Date.now();
     revealedRecall = true;
     if (!muted) playSentenceAudio(card.course.id, card.expr.group);
     render();
@@ -475,39 +524,49 @@
     const ok = picked && picked.toLowerCase() === card.expr.phrase.toLowerCase();
     if (ok) handleSuccess(card, true); else handleMiss(card);
     render();
+    if (ok) requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-micro-sparkles'), true));
     return;
    }
    if (e.target.closest('[data-quiz-recall-miss]')) {
     handleMiss(card);
-    nextCard();
+    dealNext(false);
     return;
    }
    if (e.target.closest('[data-quiz-recall-hit]')) {
     handleSuccess(card, false);
-    nextCard();
+    advanceAfterResolved();
     return;
    }
    if (e.target.closest('[data-quiz-next]') || e.target.closest('[data-quiz-card-next]')) {
-    nextCard();
+    advanceAfterResolved();
    }
   });
 
-  startRound(courses);
+  dealNext(true);
 
   return {
    setCourses: newCourses => {
-    const hadNone = !targetCount;
     currentCourses = newCourses || [];
-    if (hadNone && flattenExpressions(currentCourses).length > 0) startRound(currentCourses);
+    const { pool } = activePoolData();
+    if (!currentCard || !pool.some(p => p.key === currentCard.key)) {
+     dealNext(true);
+    } else {
+     render();
+    }
    },
-   restart: () => startRound(),
+   refresh: () => {
+    const { pool } = activePoolData();
+    if (!currentCard || !pool.some(p => p.key === currentCard.key)) dealNext(true);
+    else render();
+   },
    pauseAudio: () => sharedAudio.pause()
   };
  }
 
  window.ExpressionQuiz = {
-  DEFAULT_BATCH,
+  MILESTONE_STEP,
   flattenExpressions,
+  collectLearnedExpressions,
   shortCourseTitle,
   getTodayQuizCards,
   getLifetimeStats,

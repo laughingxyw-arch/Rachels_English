@@ -14,9 +14,8 @@ class LibraryBrowseInstrumentedTest {
         rule.waitUntil(5000) {
             rule.onAllNodesWithTag("category-tabs").fetchSemanticsNodes().isNotEmpty()
         }
-        // All 5 tabs render in one calm row (全部 · 抽查 · 街采 · 访谈 · 影视).
+        // Pure 4 course category tabs render in one calm row (全部 · 街采 · 访谈 · 影视).
         rule.onNodeWithTag("category-tab-all").assertIsDisplayed().assertIsSelected()
-        rule.onNodeWithTag("category-tab-quiz").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-street").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-interview").assertIsDisplayed()
         rule.onNodeWithTag("category-tab-screen").assertIsDisplayed()
@@ -32,15 +31,21 @@ class LibraryBrowseInstrumentedTest {
         rule.onNodeWithTag("series-HIMYM_S01").performClick()
         rule.waitForIdle()
 
-        // One left swipe from "全部" glides directly into the 15-word Flash Quiz pane.
-        rule.onNodeWithTag("library-pager").performTouchInput { swipeLeft() }
+        // Right swipe from "全部" glides seamlessly into the standalone full-screen Quiz page.
+        rule.onNodeWithTag("library-pager").performTouchInput { swipeRight() }
         rule.waitUntil(3000) {
-            runCatching { rule.onNodeWithTag("category-tab-quiz").assertIsSelected() }.isSuccess
+            rule.onAllNodesWithTag("quiz-pane").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag("quiz-pane").assertIsDisplayed()
-        rule.onNodeWithTag("quiz-prompt-card").assertIsDisplayed()
+        rule.onNodeWithTag("quiz-today-count").assertIsDisplayed()
 
-        // Another left swipe glides into "街采".
+        // Swiping left from standalone Quiz glides right back to "全部".
+        rule.onNodeWithTag("home-root-pager").performTouchInput { swipeLeft() }
+        rule.waitUntil(3000) {
+            runCatching { rule.onNodeWithTag("category-tab-all").assertIsSelected() }.isSuccess
+        }
+
+        // Left swipe from "全部" glides directly into "街采".
         rule.onNodeWithTag("library-pager").performTouchInput { swipeLeft() }
         rule.waitUntil(3000) {
             runCatching { rule.onNodeWithTag("category-tab-street").assertIsSelected() }.isSuccess

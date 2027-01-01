@@ -2,17 +2,11 @@
 (() => {
  const CATEGORIES = [
   { id: 'all', label: '全部' },
-  { id: 'quiz', label: '抽查' },
   { id: 'street', label: '街采' },
   { id: 'interview', label: '访谈' },
   { id: 'screen', label: '影视' }
  ];
- const SIDEBAR_CATEGORIES = [
-  { id: 'all', label: '全部' },
-  { id: 'street', label: '街采' },
-  { id: 'interview', label: '访谈' },
-  { id: 'screen', label: '影视' }
- ];
+ const SIDEBAR_CATEGORIES = CATEGORIES;
  const SERIES_MIN_COUNT = 3;
  const SEEN_KEY = 'practice.seenCourses';
  const TAB_KEY = 'practice.libraryTab';

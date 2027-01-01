@@ -12,52 +12,59 @@ class ExpressionQuizTest {
         val exprsB = (0 until 10).map { i ->
             CourseExpression(i, "sample text b$i", "phrase b$i", "中文释义 B$i")
         }
+        val exprsLong = listOf(
+            CourseExpression(3, "early text", "early phrase", "前面学过的表达"),
+            CourseExpression(24, "mid text", "mid phrase", "刚听到的表达"),
+            CourseExpression(74, "late text", "late phrase", "还没听到的后半段表达")
+        )
         return listOf(
             Course("COURSE_A", "纽约街采 · 测试", "街采", "a.webp", "1", "s", "b", 30, 10, expressions = exprsA, category = "street"),
-            Course("COURSE_B", "科比 · 经典访谈", "访谈", "b.webp", "1", "s", "b", 30, 10, expressions = exprsB, category = "interview")
+            Course("COURSE_B", "科比 · 经典访谈", "访谈", "b.webp", "1", "s", "b", 30, 10, expressions = exprsB, category = "interview"),
+            Course("HIMYM_LONG", "寻妈记 · 初次约会", "S01E01", "c.webp", "1", "s", "b", 211, 80, expressions = exprsLong, category = "screen")
         )
     }
 
-    @Test fun deckBuilds15CardsPrioritizingWeakAndUnseenWithMixedModes() {
+    @Test fun learnedPoolExcludesUnlearnedCoursesAndUnreachedLongEpisodeSentences() {
         val courses = sampleCourses()
-        val memory = mapOf(
-            "COURSE_A:0:0" to QuizMemoryEntry(seen = 3, missed = 2, lastAt = 1000L),
-            "COURSE_B:1:1" to QuizMemoryEntry(seen = 2, missed = 1, lastAt = 2000L),
-            "COURSE_A:2:2" to QuizMemoryEntry(seen = 5, missed = 0, lastAt = 999999L)
+        val learned = collectLearnedExpressions(
+            courses = courses,
+            practicedMsByCourse = mapOf("COURSE_A" to 60_000L, "HIMYM_LONG" to 90_000L),
+            seenCourseIds = setOf("COURSE_A", "HIMYM_LONG"),
+            lastCourseId = "HIMYM_LONG",
+            savedKeys = emptySet(),
+            maxPositionFor = { if (it == "HIMYM_LONG") 25 else 0 }
         )
-        val deck = buildQuizDeck(courses, memory, count = 15, random = Random(42))
-        assertEquals(15, deck.size)
-        val keys = deck.map { it.key }.toSet()
-        assertTrue("Missed expression should be prioritized", "COURSE_A:0:0" in keys)
-        assertTrue("Second missed expression should be prioritized", "COURSE_B:1:1" in keys)
-        val choiceCards = deck.filter { it.mode == QuizCardMode.CHOICE }
-        val recallCards = deck.filter { it.mode == QuizCardMode.RECALL }
-        assertTrue("Deck should mix choice and recall cards", choiceCards.size >= 8 && recallCards.size >= 4)
-        assertEquals("First card should be CHOICE for immediate momentum", QuizCardMode.CHOICE, deck.first().mode)
-        choiceCards.forEach { c ->
-            assertEquals(4, c.options.size)
-            assertEquals(4, c.options.distinct().size)
-            assertTrue(c.expression.phrase in c.options)
-        }
+        val keys = learned.map { it.key }.toSet()
+        assertTrue("Practiced short course must be included", "COURSE_A:0:0" in keys)
+        assertFalse("Never-opened course COURSE_B must NOT be quizzed", keys.any { it.startsWith("COURSE_B:") })
+        assertTrue("Reached early sentence in long episode must be included", "HIMYM_LONG:3:0" in keys)
+        assertTrue("Reached mid sentence in long episode must be included", "HIMYM_LONG:24:1" in keys)
+        assertFalse("Unreached sentence 74 while at sentence 25 must NOT be quizzed", "HIMYM_LONG:74:2" in keys)
     }
 
-    @Test fun requeueInsertsRetryCardSeveralCardsAhead() {
-        val deck = buildQuizDeck(sampleCourses(), emptyMap(), count = 8, random = Random(7))
-        val target = deck[1]
-        val next = requeueQuizCard(deck, currentIndex = 1, card = target)
-        assertEquals(deck.size + 1, next.size)
-        assertEquals(target.key, next[5].key)
-        assertTrue(next[5].isRetry)
+    @Test fun pickNextCardPrioritizesWeakAndMixesModesCleanly() {
+        val courses = sampleCourses()
+        val all = flattenExpressions(courses)
+        val learned = all.filter { it.course.id == "COURSE_A" }
+        val memory = mapOf("COURSE_A:0:0" to QuizMemoryEntry(seen = 2, missed = 3, lastAt = 1000L))
+        val first = pickNextQuizCard(learned, all, memory, emptySet(), emptyList(), turnIndex = 0, random = Random(42))
+        assertNotNull(first)
+        assertEquals(QuizCardMode.CHOICE, first!!.mode)
+        assertEquals(4, first.options.size)
+        assertTrue(first.expression.phrase in first.options)
+
+        val third = pickNextQuizCard(learned, all, memory, emptySet(), listOf(first.key), turnIndex = 2, random = Random(42))
+        assertNotNull(third)
+        assertEquals(QuizCardMode.RECALL, third!!.mode)
     }
 
-    @Test fun milestoneTitlesCelebrateCrossedThresholdsAndPerfectRounds() {
-        assertTrue(quizMilestoneTitle(3, 55, 40, false, 4, 15).contains("50"))
-        assertTrue(quizMilestoneTitle(1, 15, 0, true, 15, 15).contains("第 1 轮"))
-        assertTrue(quizMilestoneTitle(2, 30, 15, true, 15, 15).contains("零卡壳"))
-        assertTrue(quizMilestoneTitle(4, 65, 50, false, 9, 15).contains("9 连击"))
+    @Test fun milestoneTitlesCelebrateCrossedThresholdsAndPerfectBatches() {
+        assertTrue(quizMilestoneTitle(50, 49, false).contains("50"))
+        assertTrue(quizMilestoneTitle(5, 4, true).contains("5"))
+        assertTrue(quizMilestoneTitle(10, 9, false).contains("5"))
     }
 
-    @Test fun memoryAndDailyStatsRoundTripJsonCleanly() {
+    @Test fun memoryAndDailyStatsRoundTripCleanly() {
         val mem = mapOf("A:0:0" to QuizMemoryEntry(seen = 4, missed = 1, lastAt = 123456L))
         assertEquals(mem, parseQuizMemory(serializeQuizMemory(mem)))
         val daily = mapOf("2027-01-01" to QuizDailyStat(cards = 15, rounds = 1))

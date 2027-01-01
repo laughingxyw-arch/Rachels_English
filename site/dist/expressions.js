@@ -105,8 +105,8 @@ function syncModeView(){
 
  if(quizMode){
   audio.pause();
-  if(h1)h1.textContent='快闪抽查';
-  $('expr-subtitle').textContent=total>=4?'15 词直觉洗脑 · 选出地道表达，优先强化薄弱词':'正在加载核心表达…';
+  if(h1)h1.textContent='随手抽查';
+  $('expr-subtitle').textContent=total>=4?'只抽学过的表达 · 刷一个算一个，零压力巩固':'正在加载核心表达…';
   banner.hidden=false;
   banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>返回表达本列表</strong><span>浏览全部核心表达与遮罩自测</span></span><span class="expr-quiz-banner-go">列表 ›</span>';
   maskBar.hidden=true;
@@ -127,7 +127,7 @@ function syncModeView(){
  stage.hidden=true;
  listEl.hidden=false;
  banner.hidden=total<4;
- banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>快闪抽查 · 15 词</strong><span>2 分钟直觉洗脑 · 优先抽薄弱与未测词</span></span><span class="expr-quiz-banner-go">开始 ›</span>';
+ banner.innerHTML='<span class="expr-quiz-banner-copy"><strong>随手抽查</strong><span>只抽学过的表达 · 刷一个算一个，零压力巩固</span></span><span class="expr-quiz-banner-go">开始 ›</span>';
  toggleBtn.hidden=total<=1;
  toggleBtn.textContent=shuffled?'按课程':'随机';
  toggleBtn.classList.toggle('active',shuffled);

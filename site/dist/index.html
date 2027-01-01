@@ -12,16 +12,21 @@
  <script src="motion.js" defer></script>
 </head>
 <body class="home">
- <main class="shell">
-  <header class="library-header">
-   <div class="library-title">
-    <h1>原声练习</h1>
-    <button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button>
+ <div id="root-pager" class="root-pager" aria-label="主工作区">
+  <section id="quiz-screen" class="root-page quiz-root-page" aria-label="随手抽查"></section>
+  <main id="home-screen" class="root-page">
+   <div class="shell">
+    <header class="library-header">
+     <div class="library-title">
+      <h1>原声练习</h1>
+      <button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button>
+     </div>
+    </header>
+    <div id="category-tabs" class="cat-tabs" role="tablist" aria-label="课程分类"></div>
+    <div id="course-pager" class="cat-pager" aria-label="课程列表"></div>
    </div>
-  </header>
-  <div id="category-tabs" class="cat-tabs cat-tabs-5" role="tablist" aria-label="课程分类"></div>
-  <div id="course-pager" class="cat-pager" aria-label="课程列表"></div>
- </main>
+  </main>
+ </div>
  <script src="courses.js"></script>
  <script src="library-browse.js"></script>
  <script src="expr-quiz.js"></script>

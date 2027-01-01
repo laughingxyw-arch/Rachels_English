@@ -86,7 +86,7 @@ val CourseTitleLineCountKey=SemanticsPropertyKey<Int>("CourseTitleLineCount")
 val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
 @Composable fun PracticeApp(model: PracticeModel) {
     val view=LocalView.current
-    val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask}}
+    val homePlayback by remember(model){derivedStateOf {model.opened!=null&&model.hasPlaybackTask&&!model.quizAudioActive}}
     val environment=rememberVisualEnvironment()
     val style=materialStyle(environment,model.reduceTransparency,model.enhanceContrast)
     val dark=androidx.compose.foundation.isSystemInDarkTheme()
@@ -98,6 +98,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val detailBackdrop=rememberBackdropSource()
     val libraryState=rememberLazyGridState()
     var libraryTab by rememberSaveable {mutableIntStateOf(0)}
+    var quizOpen by rememberSaveable {mutableStateOf(false)}
     var expandedSeries by rememberSaveable {mutableStateOf(emptyList<String>())}
     var utilityPage by rememberSaveable {mutableStateOf<String?>(null)}
     val recordsProgress=remember {Animatable(if(utilityPage!=null)1f else 0f)}
@@ -158,6 +159,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         finally {if(token==recordsToken)recordsSeeking=false}
     }
     androidx.activity.compose.BackHandler(enabled=tabletSplitActive&&utilityPage!=null&&!settings){utilityPage=null}
+    androidx.activity.compose.BackHandler(enabled=!tabletSplitActive&&model.readingLesson==null&&utilityPage==null&&!settings&&quizOpen){
+        quizOpen=false
+        model.stopQuizAudio()
+    }
     PredictiveBackHandler(enabled=!tabletSplitActive&&model.readingLesson!=null&&!settings&&utilityPage==null) {events ->
         val origin=model.readingLesson
         val readingTicket=model.readingSessionId
@@ -228,14 +233,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         val shared=this
                         transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                             transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
-                            if(open==null)Library(model,shared,this,libraryState,libraryTab,{libraryTab=it},expandedSeries,{sid->expandedSeries=if(sid in expandedSeries)expandedSeries-sid else expandedSeries+sid},{utilityPage="records"},{utilityPage="expressions"})
+                            if(open==null)Library(model,shared,this,libraryState,libraryTab,{libraryTab=it},quizOpen,{openQuiz->quizOpen=openQuiz;if(!openQuiz)model.stopQuizAudio()},expandedSeries,{sid->expandedSeries=if(sid in expandedSeries)expandedSeries-sid else expandedSeries+sid},{utilityPage="records"},{utilityPage="expressions"})
                             else LessonScreen(model,open,shared,this)
                         }
                     }
-                    AnimatedVisibility(model.readingLesson!=null||homePlayback,modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
+                    AnimatedVisibility(model.readingLesson!=null||(homePlayback&&!quizOpen),modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {alpha=if((seeking||model.opened==null)&&!homePlayback)(1f-gesture.value).coerceIn(0f,1f) else 1f},
                         enter=if(reduced)EnterTransition.None else fadeIn(tween(140))+slideInVertically(spring(1f,600f)){it/3},
                         exit=if(reduced)ExitTransition.None else fadeOut(tween(100))) {
-                        CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||homePlayback)&&utilityPage==null,home=transition.targetState==null&&homePlayback)}
+                        CompositionLocalProvider(LocalBackdropSource provides backdrop){Transport(model,{settings=true},Modifier.fillMaxWidth(),interactive=(transition.targetState!=null||(homePlayback&&!quizOpen))&&utilityPage==null,home=transition.targetState==null&&homePlayback&&!quizOpen)}
                     }
                     if(utilityPage!=null) {
                         val isExpressions=utilityPage=="expressions"
@@ -247,7 +252,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
                             Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop)) {
                                 if(isExpressions) {
-                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={libraryTab=LibraryCategory.QUIZ.ordinal;closeRecords()})
+                                    ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={quizOpen=true;closeRecords()})
                                 } else {
                                     UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
                                 }
@@ -321,12 +326,14 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     list: LazyGridState,
     initialTab: Int,
     onTabChange: (Int)->Unit,
+    quizOpen: Boolean,
+    onQuizOpenChange: (Boolean)->Unit,
     expandedSeries: List<String>,
     onToggleSeries: (String)->Unit,
     records: ()->Unit,
     expressions: ()->Unit
 ) {
-    val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask}}}
+    val activeCourse by remember(model){derivedStateOf {model.opened?.course?.id.takeIf {model.hasPlaybackTask&&!model.quizAudioActive}}}
     val courses=model.courses
     val expressionCount=remember(courses){totalExpressionCount(courses)}
     val today=model.currentDay
@@ -337,8 +344,19 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val continueCourse=remember(model.courses,model.lastCourseId){model.courses.firstOrNull {it.id==model.lastCourseId}?:model.courses.firstOrNull()}
     val continuePos=continueCourse?.let {model.savedPosition(it.id)}?:0
     val reduced=LocalReduced.current
+    // Outer 2-page root pager: Page 0 = standalone full-screen Quiz (negative screen on the left),
+    // Page 1 = pure 4-tab Home Library. Swiping right from "全部" glides seamlessly into Page 0.
+    val rootPager=rememberPagerState(initialPage=if(quizOpen)0 else 1){2}
     val pagerState=rememberPagerState(initialPage=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)){LibraryCategory.entries.size}
     val gridStates=remember(list){List(LibraryCategory.entries.size){idx->if(idx==0)list else LazyGridState()}}
+    LaunchedEffect(rootPager){snapshotFlow {rootPager.settledPage}.collect {page->onQuizOpenChange(page==0)}}
+    LaunchedEffect(quizOpen,reduced){
+        val target=if(quizOpen)0 else 1
+        if(rootPager.currentPage!=target){
+            if(reduced)rootPager.scrollToPage(target)
+            else rootPager.animateScrollToPage(target,animationSpec=spring(dampingRatio=.90f,stiffness=400f))
+        }
+    }
     LaunchedEffect(pagerState){snapshotFlow {pagerState.settledPage}.collect {onTabChange(it)}}
     LaunchedEffect(initialTab,reduced){
         val target=initialTab.coerceIn(0,LibraryCategory.entries.lastIndex)
@@ -390,7 +408,25 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             return Velocity(0f,available.y)
         }
     }}
-    Box(Modifier.fillMaxSize().nestedScroll(connection)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val rootWidth=maxWidth
+    val rootHeight=maxHeight
+    HorizontalPager(
+        state=rootPager,
+        beyondViewportPageCount=1,
+        modifier=Modifier.size(rootWidth,rootHeight).testTag("home-root-pager")
+    ) {rootPage->
+    if(rootPage==0) {
+        ExpressionQuizPane(
+            model=model,
+            isActivePage=rootPager.currentPage==0,
+            sidePad=sidePad,
+            bottomPad=28.dp,
+            onClose={onQuizOpenChange(false)},
+            modifier=Modifier.size(rootWidth,rootHeight)
+        )
+    } else {
+    Box(Modifier.size(rootWidth,rootHeight).nestedScroll(connection)
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
     Column(Modifier.fillMaxSize().graphicsLayer {translationY=72.dp.toPx()*refreshState.distanceFraction}) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=sidePad).padding(top=10.dp)) {
@@ -419,7 +455,6 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     if(reduced)pagerState.scrollToPage(idx)
                     else pagerState.animateScrollToPage(idx,animationSpec=spring(dampingRatio=.88f,stiffness=420f))
                 }},
-                badgeCategory=if(model.todayQuizCards==0&&expressionCount>=4)LibraryCategory.QUIZ else null,
                 modifier=Modifier.padding(top=2.dp)
             )
         }
@@ -436,16 +471,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             modifier=Modifier.size(pagerWidth,pagerHeight).testTag("library-pager")
         ) {pageIndex->
             val cat=LibraryCategory.entries[pageIndex]
-            val isCurrentPage=pagerState.currentPage==pageIndex
-            if(cat==LibraryCategory.QUIZ) {
-                ExpressionQuizPane(
-                    model=model,
-                    isActivePage=isCurrentPage,
-                    sidePad=sidePad,
-                    bottomPad=if(activeCourse!=null)192.dp else 28.dp,
-                    modifier=Modifier.size(pagerWidth,pagerHeight)
-                )
-            } else {
+            val isCurrentPage=rootPager.currentPage==1&&pagerState.currentPage==pageIndex
             val entries=remember(courses,cat,expandedSet,model.lastCourseId,model.seenCourseIds,overview){
                 buildLibraryEntries(courses,cat,expandedSet,model.lastCourseId){c->model.isCourseUnseen(c.id,overview.byCourse[c.id]?:0L)}
             }
@@ -488,9 +514,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                             .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
                                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
                                             .then(if(isCurrentPage)Modifier.testTag("quick-phrasebook") else Modifier)
-                                            .padding(horizontal=16.dp),
+                                            .padding(horizontal=12.dp),
                                             verticalAlignment=Alignment.CenterVertically,
-                                            horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            horizontalArrangement=if(hasExpressions)Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
                                             Text("收藏",fontSize=12.sp,color=Muted,maxLines=1)
                                             Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
                                             Text("${model.savedChunks.size} 句",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -503,12 +529,22 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                         Row(Modifier.weight(1f).fillMaxHeight()
                                             .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=expressions)
                                             .then(if(isCurrentPage)Modifier.testTag("quick-expressions") else Modifier)
-                                            .padding(horizontal=16.dp),
+                                            .padding(horizontal=12.dp),
                                             verticalAlignment=Alignment.CenterVertically,
-                                            horizontalArrangement=if(hasSaved)Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally) else Arrangement.spacedBy(5.dp)) {
+                                            horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally)) {
                                             Text("表达本",fontSize=12.sp,color=Muted,maxLines=1)
                                             Text("·",fontSize=12.sp,color=Muted.copy(alpha=.5f))
-                                            Text("$expressionCount 个",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                            Text("$expressionCount",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        }
+                                        Box(Modifier.width(1.dp).height(14.dp).background(track))
+                                        Row(Modifier.weight(.78f).fillMaxHeight()
+                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick={onQuizOpenChange(true)})
+                                            .then(if(isCurrentPage)Modifier.testTag("quick-quiz") else Modifier)
+                                            .padding(horizontal=10.dp),
+                                            verticalAlignment=Alignment.CenterVertically,
+                                            horizontalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterHorizontally)) {
+                                            Text("抽查",fontSize=13.sp,fontWeight=FontWeight.Medium,color=Ink,maxLines=1)
+                                            if(model.todayQuizCards==0)UnseenDot(Modifier.size(4.dp))
                                         }
                                     }
                                 }
@@ -570,11 +606,13 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 if(entries.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("该分类暂无课程。",color=Muted)}
             }
-            }
         }
         }
     }
     RefreshIndicator(refreshState,refreshing,refreshComplete,Modifier.align(Alignment.TopCenter))
+    }
+    }
+    }
     }
 
 }

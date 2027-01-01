@@ -94,6 +94,15 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private var chunksDirty=false
     private var chunkSyncJob: Job?=null
     fun savedPosition(courseId: String): Int = if(courseId==lastCourseId)lastCoursePosition else prefs.getInt("position.$courseId",0)
+    fun maxReachedPosition(courseId: String): Int = maxOf(savedPosition(courseId),prefs.getInt("maxpos.$courseId",0))
+    private fun recordPosition(courseId: String,pos: Int) {
+        val prevMax=prefs.getInt("maxpos.$courseId",0)
+        val ed=prefs.edit().putInt("position.$courseId",pos)
+        if(pos>prevMax)ed.putInt("maxpos.$courseId",pos)
+        ed.apply()
+        if(courseId==lastCourseId)lastCoursePosition=pos
+    }
+    var quizAudioActive by mutableStateOf(false);private set
     fun isSaved(courseId: String,sentenceId: Int): Boolean = (courseId to sentenceId) in savedKeySet
     private fun applySavedChunks(all: List<SavedChunk>) {
         allSavedChunks=all
@@ -386,6 +395,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun open(course: Course,autoPlay: Boolean=false){
+        quizAudioActive=false
         if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
         if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
             openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null
@@ -408,6 +418,20 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
     fun playCourseSentence(course: Course, sentenceId: Int) {
+        quizAudioActive=false
+        playSingleSentenceInternal(course,sentenceId)
+    }
+    fun playQuizSentence(course: Course, sentenceId: Int) {
+        quizAudioActive=true
+        playSingleSentenceInternal(course,sentenceId)
+    }
+    fun stopQuizAudio() {
+        if(quizAudioActive){
+            quizAudioActive=false
+            if(playback.running)pause()
+        }
+    }
+    private fun playSingleSentenceInternal(course: Course, sentenceId: Int) {
         val current=opened
         if(current!=null&&current.course.id==course.id&&!courseChanging) {
             val target=sentenceId.coerceIn(current.lesson.groups.indices)
@@ -430,6 +454,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         }
     }
     fun openPhrasebook(){
+        quizAudioActive=false
         val snapshot=savedChunks
         if(snapshot.isEmpty()){notify("在课程中点书签，即可收藏常听句子");return}
         if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&!readingVisible&&hasPlaybackTask&&!courseChanging){
@@ -671,9 +696,8 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val promptSec=if(shouldPrompt)reflexPromptSeconds(clip,speed) else 0f
         if(shouldPrompt){waitTotal=promptSec;studyWaitRemaining=promptSec}
         playback=Playback(clip.group,true,paused,0f,-1.0,if(drill)clip.repeat else 0,clip.total,waitSeconds=promptSec,waiting=shouldPrompt,whole=clip.whole,taskProgress=taskProgress(0f),prompting=shouldPrompt)
-        if(data.course.id!=PHRASEBOOK_COURSE_ID){
-            prefs.edit().putInt("position.${data.course.id}",clip.group).apply()
-            if(data.course.id==lastCourseId)lastCoursePosition=clip.group
+        if(data.course.id!=PHRASEBOOK_COURSE_ID&&!quizAudioActive){
+            recordPosition(data.course.id,clip.group)
         }
         if(continuousActive){
             val audio=data.lesson.continuous!!;val position=((clip.sourceStart-audio.sourceStart)*1000).toLong()
@@ -694,8 +718,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             val prev=playback.selected
             smartCues.onAutoAdvance(prev,clip.group,loopMode,drill,android.os.SystemClock.elapsedRealtime());cuesRevision++
             val cid=opened!!.course.id
-            prefs.edit().putInt("position.$cid",clip.group).apply()
-            if(cid==lastCourseId)lastCoursePosition=clip.group
+            if(cid!=PHRASEBOOK_COURSE_ID&&!quizAudioActive)recordPosition(cid,clip.group)
         }
         playback=playback.copy(selected=clip.group,progress=progress,source=source,waiting=false,prompting=false,waitSeconds=0f,taskProgress=taskProgress(progress))
     }
