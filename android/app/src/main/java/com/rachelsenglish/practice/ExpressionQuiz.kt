@@ -498,6 +498,8 @@ internal fun ExpressionQuizPane(
     }
 
     fun dealNextCard() {
+        // Immediately stop any previous card's playback or in-flight audio load before dealing the next card.
+        model.stopQuizAudio()
         val nextTurn = cardTurn + 1
         cardTurn = nextTurn
         lastGainBanner = ""
@@ -536,7 +538,9 @@ internal fun ExpressionQuizPane(
         }
         val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
         model.recordQuizAnswer(card.key, missed = true, responseMs = elapsed)
-        triggerAudio(card)
+        model.trackFeature("quiz_card_${card.mode.name.lowercase()}")
+        // Only auto-play audio when staying on a CHOICE card; RECALL & LISTEN already played and advance immediately.
+        if (card.mode == QuizCardMode.CHOICE) triggerAudio(card)
         if (!reduced) {
             scope.launch {
                 shakeOffset.snapTo(0f)
@@ -555,15 +559,17 @@ internal fun ExpressionQuizPane(
         val prevLifetime = model.lifetimeQuizCards
         val elapsed = (System.currentTimeMillis() - cardShownAtMs).coerceAtLeast(1L)
         model.recordQuizAnswer(card.key, missed = false, responseMs = elapsed)
+        model.trackFeature("quiz_card_${card.mode.name.lowercase()}")
         batchCleared++
         wordSparkleKey++
         lastGainBanner = "+1 · 已记入今日学习"
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        triggerAudio(card)
+        if (card.mode == QuizCardMode.CHOICE) triggerAudio(card)
 
         val hitMilestone = batchCleared >= QUIZ_MILESTONE_STEP
         if (hitMilestone) {
             model.recordQuizRoundComplete()
+            model.trackFeature("quiz_milestone_5")
             milestoneTitle = quizMilestoneTitle(
                 totalCardsAfter = model.lifetimeQuizCards,
                 previousCards = prevLifetime,
@@ -589,6 +595,7 @@ internal fun ExpressionQuizPane(
 
     fun advanceAfterResolved() {
         if (!cardMissed && batchCleared >= QUIZ_MILESTONE_STEP) {
+            model.stopQuizAudio()
             milestoneKey++
             showMilestone = true
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -642,7 +649,10 @@ internal fun ExpressionQuizPane(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             role = Role.Button,
-                            onClick = model::toggleQuizMuted
+                            onClick = {
+                                model.toggleQuizMuted()
+                                if (model.quizMuted) model.stopQuizAudio()
+                            }
                         )
                         .testTag("quiz-mute-toggle")
                         .padding(horizontal = 10.dp, vertical = 8.dp)

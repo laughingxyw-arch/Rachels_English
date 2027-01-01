@@ -59,4 +59,22 @@ class StudyCloud(private val base: String=BuildConfig.CONTENT_BASE_URL, private 
             SavedChunk(r.getString("course"),r.getInt("sentence"),r.getLong("savedAt"),r.optLong("deletedAt",0L))
         }
     }
+    fun uploadTelemetry(device: String, version: String, platform: String, batch: TelemetryBatch): Boolean {
+        if(batch.isEmpty)return true
+        val usageArr=JSONArray()
+        batch.usage.forEach {row->
+            usageArr.put(JSONObject().put("day",row.day).put("event",row.event).put("count",row.count))
+        }
+        val errorArr=JSONArray()
+        batch.errors.forEach {row->
+            errorArr.put(JSONObject().put("ts",row.ts).put("kind",row.kind).put("detail",row.detail))
+        }
+        val payload=JSONObject()
+            .put("device",device)
+            .put("version",version)
+            .put("platform",platform)
+            .put("usage",usageArr)
+            .put("errors",errorArr)
+        return requestPath("/api/telemetry","PUT",payload,allowUnavailable=true)!=null
+    }
 }

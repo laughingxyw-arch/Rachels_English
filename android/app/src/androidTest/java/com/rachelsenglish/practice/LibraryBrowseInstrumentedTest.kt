@@ -40,7 +40,7 @@ class LibraryBrowseInstrumentedTest {
         rule.onNodeWithTag("quiz-today-count").assertIsDisplayed()
 
         // Swiping left from standalone Quiz glides right back to "全部".
-        rule.onNodeWithTag("home-root-pager").performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("library-pager").performTouchInput { swipeLeft() }
         rule.waitUntil(3000) {
             runCatching { rule.onNodeWithTag("category-tab-all").assertIsSelected() }.isSuccess
         }

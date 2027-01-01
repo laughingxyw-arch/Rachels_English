@@ -21,6 +21,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 
+enum class NoticeKind { INFO, SUCCESS, SYNC, UPDATE, ERROR }
+data class NoticeBanner(
+    val text: String,
+    val detail: String = "",
+    val kind: NoticeKind = NoticeKind.INFO,
+    val actionLabel: String = "",
+    val onAction: (() -> Unit)? = null,
+    val durationMs: Long = 2800L
+)
 data class Playback(val selected: Int=0,val running: Boolean=false,val paused: Boolean=false,
     val progress: Float=0f,val source: Double=-1.0,val repeat: Int=0,val total: Int=0,
     val waitSeconds: Float=0f,val waiting: Boolean=false,val whole: Boolean=true,val taskProgress: Float?=null,
@@ -52,6 +61,19 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var syncing by mutableStateOf(false);private set
     var message by mutableStateOf<String?>(null);private set
     var messageIsError by mutableStateOf(false);private set
+    var noticeBanner by mutableStateOf<NoticeBanner?>(null);private set
+    private val telemetry=PracticeTelemetry(prefs)
+    var telemetryEnabled by mutableStateOf(telemetry.enabled);private set
+    fun updateTelemetryEnabled(enabled: Boolean){
+        telemetry.setEnabled(enabled)
+        telemetryEnabled=enabled
+    }
+    fun trackFeature(event: String){
+        telemetry.recordUsage(event,currentDay.toString())
+    }
+    fun trackError(kind: String,detail: String){
+        telemetry.recordError(kind,detail)
+    }
     var drill by mutableStateOf(false);private set
     var repeatCount by mutableIntStateOf(prefs.getInt("repeats",3).coerceIn(2,5));private set
     var reduceTransparency by mutableStateOf(prefs.getBoolean("reduce-transparency",false));private set
@@ -68,6 +90,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val current=smartCues.shouldExpand(sentenceId,cues,speed)
         smartCues.onManualToggle(sentenceId,current)
         cuesRevision++
+        if(!current)trackFeature("cues_manual_open")
     }
     var loopMode by mutableStateOf(runCatching {PracticeLoop.valueOf(prefs.getString("loop-mode",null)?:if(prefs.getBoolean("loop",false))"SENTENCE" else "OFF")}.getOrDefault(PracticeLoop.OFF));private set
     val loop: Boolean get()=loopMode==PracticeLoop.SENTENCE
@@ -118,6 +141,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val updated=if(key in savedKeySet) SavedChunk(courseId,sentenceId,existing?.savedAt?:0L,deletedAt=now)
             else SavedChunk(courseId,sentenceId,savedAt=now,deletedAt=existing?.deletedAt?:0L)
         applySavedChunks(mergeSavedChunks(listOf(updated),allSavedChunks))
+        trackFeature("bookmark_toggle")
         chunksDirty=true
         if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
         viewModelScope.launch(Dispatchers.IO){studyStore.writeSavedChunks(listOf(updated))}
@@ -259,6 +283,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     private var appUpdateJob: Job?=null
     fun checkForAppUpdate(explicit: Boolean=true){
         if(appUpdateState is AppUpdateState.Checking||appUpdateState is AppUpdateState.Downloading)return
+        if(explicit)trackFeature("update_check_manual")
         if(!explicit){
             if(BuildConfig.DEBUG)return
             val lastCheck=prefs.getLong("app-update-checked-at",0L)
@@ -272,14 +297,41 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             if(explicit||result is AppUpdateState.Available){
                 appUpdateState=result
             }
+            when(result){
+                is AppUpdateState.Available -> showCapsule(
+                    text="发现新版本 v${result.release.version}",
+                    kind=NoticeKind.UPDATE,
+                    actionLabel="更新",
+                    onAction={downloadAndInstallAppUpdate()},
+                    durationMs=4800L
+                )
+                is AppUpdateState.UpToDate -> if(explicit)showCapsule(
+                    text="已是最新版本",
+                    detail="v${BuildConfig.VERSION_NAME}",
+                    kind=NoticeKind.SUCCESS,
+                    durationMs=2600L
+                )
+                is AppUpdateState.Failed -> {
+                    trackError("update_check_error",result.message)
+                    if(explicit)showCapsule(
+                        text="检查更新失败",
+                        detail="稍后重试",
+                        kind=NoticeKind.ERROR,
+                        durationMs=3200L
+                    )
+                }
+                else -> {}
+            }
         }
     }
     fun downloadAndInstallAppUpdate(){
         val release=(appUpdateState as? AppUpdateState.Available)?.release
             ?:(appUpdateState as? AppUpdateState.ReadyToInstall)?.release
             ?:return
+        trackFeature("update_download_start")
         appUpdateJob?.cancel()
         appUpdateState=AppUpdateState.Downloading(release,0L,release.sizeBytes)
+        showCapsule("正在下载 v${release.version}",kind=NoticeKind.UPDATE,durationMs=2400L)
         appUpdateJob=viewModelScope.launch {
             val downloaded=AppUpdater.downloadApk(getApplication(),release){done,total->
                 appUpdateState=AppUpdateState.Downloading(release,done,total)
@@ -287,9 +339,12 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             downloaded.onSuccess {file->
                 appUpdateState=AppUpdateState.ReadyToInstall(release,file.absolutePath)
                 val opened=runCatching {AppUpdater.launchInstall(getApplication(),file)}.getOrDefault(false)
-                if(!opened)notify("请开启「允许安装未知应用」，返回后再点一次即可安装")
+                if(!opened)showCapsule("请允许安装未知应用",detail="返回后再点一次",kind=NoticeKind.UPDATE,durationMs=4500L)
             }.onFailure {err->
-                appUpdateState=AppUpdateState.Failed(err.message?:"下载失败，请稍后重试",release.pageUrl)
+                val msg=err.message?:"下载失败，请稍后重试"
+                trackError("update_download_error",msg)
+                appUpdateState=AppUpdateState.Failed(msg,release.pageUrl)
+                showCapsule("安装包下载失败",detail="可点此重试",kind=NoticeKind.ERROR,durationMs=3600L)
             }
         }
     }
@@ -349,12 +404,27 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 studyRevision++
                 val allSynced=studyLedger.snapshot()==local&&!chunksDirty&&(chunksOk||!hadLocalChunks)
                 studySyncStatus=if(allSynced)"已同步" else "待同步"
+                if(!BuildConfig.DEBUG&&telemetryEnabled){
+                    val batch=telemetry.snapshot()
+                    if(!batch.isEmpty){
+                        val uploaded=withContext(Dispatchers.IO){
+                            runCatching {studyCloud.uploadTelemetry(studyDevice,BuildConfig.VERSION_NAME,"android",batch)}.getOrDefault(false)
+                        }
+                        if(uploaded)telemetry.acknowledge(batch)
+                    }
+                }
                 if(explicit){
-                    if(!chunksOk&&hadLocalChunks)notify("学习时长已同步，收藏同步暂不可用",true)
-                    else notify("学习记录已同步")
+                    if(!chunksOk&&hadLocalChunks){
+                        trackError("chunks_sync_error","saved chunks upload/download unavailable")
+                        showCapsule("时长已同步 · 收藏同步暂不可用",kind=NoticeKind.ERROR,durationMs=3400L)
+                    } else showCapsule("云端记录已同步",kind=NoticeKind.SYNC,durationMs=2400L)
                 }
             }catch(e: kotlinx.coroutines.CancellationException){throw e}
-            catch(e: Exception){studySyncStatus="待同步";if(explicit)notify("暂未同步，记录已保存在本机",true)}
+            catch(e: Exception){
+                studySyncStatus="待同步"
+                trackError("study_sync_error",e.message?:e.javaClass.simpleName)
+                if(explicit)showCapsule("暂未同步",detail="记录已保存在本机",kind=NoticeKind.ERROR,durationMs=3200L)
+            }
             finally{studySyncing=false}
         }
     }
@@ -400,6 +470,17 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     fun studySnapshot(): List<StudyDay>{sampleStudy();flushStudy();return mergeStudy(studyDevice,studyLedger.snapshot(),remoteStudy)}
 
     init {
+        if(!BuildConfig.DEBUG){
+            telemetry.installUncaughtHandler()
+            trackFeature("app_open")
+            val prevVersion=prefs.getString("last-launched-version",null)
+            if(prevVersion!=null&&prevVersion!=BuildConfig.VERSION_NAME&&isNewerSemanticVersion(BuildConfig.VERSION_NAME,prevVersion)){
+                showCapsule("已更新至 v${BuildConfig.VERSION_NAME}",kind=NoticeKind.SUCCESS,durationMs=3600L)
+            }
+            if(prevVersion!=BuildConfig.VERSION_NAME){
+                prefs.edit().putString("last-launched-version",BuildConfig.VERSION_NAME).apply()
+            }
+        }
         viewModelScope.launch {
             val loadedSaved=withContext(Dispatchers.IO){
                 check(prefs.edit().putString("study-device",studyDevice).remove("study-session").remove("study-account").remove("study-session-expires").commit())
@@ -417,6 +498,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             override fun onPlaybackStateChanged(state: Int) {if(state==Player.STATE_ENDED&&playback.running&&!playback.waiting){if(continuousActive)finishContinuous() else enterWait()}}
             override fun onPlayerError(error: PlaybackException) {
                 android.util.Log.w("CoursePlayback","Audio error: ${error.errorCodeName}",error)
+                trackError("audio_playback_error","${opened?.course?.id.orEmpty()}: ${error.errorCodeName}")
                 if(loopMode==PracticeLoop.ALL_COURSES){opened?.course?.id?.let {unavailableCourses.add(it)};changeCourse(1,true)}
                 else {stop();notify("音频播放失败，请重新打开课程。",true)}
             }
@@ -451,10 +533,31 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     fun foreground(value: Boolean){foreground=value;if(value){refreshCurrentDay();checkForAppUpdate(explicit=false)} else {sampleStudy();flushStudy()};syncStudy()}
     private fun checkListening(){feedback.update(listening.environment(),android.os.SystemClock.elapsedRealtime())?.let {notify(it)}}
-    fun notify(text: String,error: Boolean=false){messageIsError=error;message=text}
-    fun consumeMessage(){message=null}
+    fun showCapsule(
+        text: String,
+        detail: String="",
+        kind: NoticeKind=NoticeKind.INFO,
+        actionLabel: String="",
+        onAction: (() -> Unit)?=null,
+        durationMs: Long=2800L
+    ){
+        messageIsError=kind==NoticeKind.ERROR
+        message=text
+        noticeBanner=NoticeBanner(text,detail,kind,actionLabel,onAction,durationMs)
+    }
+    fun notify(text: String,error: Boolean=false){
+        val kind=if(error)NoticeKind.ERROR else NoticeKind.INFO
+        showCapsule(text,kind=kind,durationMs=if(error)4200L else 2800L)
+    }
+    fun consumeMessage(){message=null;noticeBanner=null}
     fun sync(explicit: Boolean=true,quietSuccess: Boolean=false){if(syncing)return;syncing=true;viewModelScope.launch {
-        try {val previous=courses;val next=repository.sync();courses=next;prepareNextCourse();if(explicit&&!quietSuccess)notify(if(next==previous)"已是最新" else "已更新课程")}catch(e: Exception){if(explicit)notify("同步失败，已缓存课程仍可使用。",true)}finally{syncing=false}
+        try {
+            val previous=courses;val next=repository.sync();courses=next;prepareNextCourse()
+            if(explicit&&!quietSuccess)showCapsule(if(next==previous)"课程已是最新" else "已更新课程",kind=NoticeKind.SUCCESS,durationMs=2400L)
+        }catch(e: Exception){
+            trackError("course_sync_error",e.message?:e.javaClass.simpleName)
+            if(explicit)showCapsule("课程同步失败",detail="已缓存课程仍可用",kind=NoticeKind.ERROR,durationMs=3400L)
+        }finally{syncing=false}
     }}
     private fun cancelCourseSwitch(){courseSwitchToken++;courseSwitchJob?.cancel();courseSwitchJob=null;courseChanging=false;switchingAutomatically=false}
     private fun cancelPrefetch(){prefetchJob?.cancel();prefetchJob=null;prefetchedCourse=null}
@@ -467,6 +570,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     fun open(course: Course,autoPlay: Boolean=false){
         quizAudioActive=false
+        trackFeature("course_open")
         if(course.id==PHRASEBOOK_COURSE_ID){openPhrasebook();return}
         if(opened?.course?.id==course.id&&!readingVisible&&hasPlaybackTask&&!courseChanging){
             openToken++;openJob?.cancel();loadingId=null;readingVisible=true;readingSessionId++;inlineCourseId=null
@@ -486,20 +590,31 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             playback=Playback(selected=restoredPos)
             if(autoPlay)start(restoredPos,playWhenReady=true)
             if(result.offlineFallback)notify("已打开本地课程")
-        }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
+        }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){trackError("course_open_error","${course.id}: ${e.message?:e.javaClass.simpleName}");notify("课程下载失败，请稍后重试。",true)}finally{if(token==openToken)loadingId=null}
     }}
     fun playCourseSentence(course: Course, sentenceId: Int) {
         quizAudioActive=false
         playSingleSentenceInternal(course,sentenceId)
     }
     fun playQuizSentence(course: Course, sentenceId: Int) {
+        // Cancel any in-flight load and silence previous card audio immediately so stale audio never leaks.
+        openToken++
+        openJob?.cancel()
+        openJob=null
+        audioStartToken++
+        if(quizAudioActive)player.pause()
         quizAudioActive=true
         playSingleSentenceInternal(course,sentenceId)
     }
     fun stopQuizAudio() {
+        openToken++
+        openJob?.cancel()
+        openJob=null
+        loadingId=null
+        audioStartToken++
         if(quizAudioActive){
             quizAudioActive=false
-            if(playback.running)pause()
+            stopPlayback()
         }
     }
     private fun playSingleSentenceInternal(course: Course, sentenceId: Int) {
@@ -520,12 +635,16 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
                 playback=Playback(selected=target)
                 start(selected=target,all=false,playWhenReady=true)
             }catch(e: kotlinx.coroutines.CancellationException){throw e}
-            catch(e: Exception){notify("课程音频加载失败，请稍后重试。",true)}
+            catch(e: Exception){
+                trackError(if(quizAudioActive)"quiz_audio_error" else "course_audio_error","${course.id}: ${e.message?:e.javaClass.simpleName}")
+                notify("课程音频加载失败，请稍后重试。",true)
+            }
             finally{if(token==openToken)loadingId=null}
         }
     }
     fun openPhrasebook(){
         quizAudioActive=false
+        trackFeature("phrasebook_open")
         val snapshot=savedChunks
         if(snapshot.isEmpty()){notify("在课程中点书签，即可收藏常听句子");return}
         if(opened?.course?.id==PHRASEBOOK_COURSE_ID&&!readingVisible&&hasPlaybackTask&&!courseChanging){
@@ -692,6 +811,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     }
     fun updateShadow(v: Boolean){
         if(shadow==v)return
+        trackFeature("shadow_toggle")
         val source=currentSource();val paused=playback.paused
         sampleStudy();shadow=v;prefs.edit().putBoolean("shadow",v).apply()
         if(playback.running&&continuousActive!=canUseContinuous())restartAtSource(source,paused) else refreshTimeline()
@@ -700,6 +820,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     fun updateSpeed(v: Float){
         val next=if(v in listOf(.65f,.8f,1f))v else v.coerceIn(.65f,1f)
         if(speed==next)return
+        trackFeature("speed_${formatSpeed(next).replace(".", "")}")
         sampleStudy();speed=next;prefs.edit().putFloat("speed",next).apply()
         player.setPlaybackParameters(PlaybackParameters(next))
         refreshTimeline()
@@ -707,6 +828,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     fun updateReflex(enabled: Boolean)=updateReadingMode(if(enabled)ReadingMode.REFLEX else ReadingMode.TEXT)
     fun updateReadingMode(mode: ReadingMode){
         if(readingMode==mode)return
+        trackFeature("reflex_${mode.name.lowercase()}")
         val source=currentSource();val paused=playback.paused
         readingMode=mode;prefs.edit().putString("reading-mode",mode.name).apply()
         if(playback.running&&continuousActive!=canUseContinuous())restartAtSource(source,paused)

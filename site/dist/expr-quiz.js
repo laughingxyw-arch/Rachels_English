@@ -306,6 +306,13 @@
  const lessonCache = new Map();
  const sharedAudio = new Audio();
  sharedAudio.preload = 'auto';
+ let playSerial = 0;
+
+ function stopAudio() {
+  playSerial++;
+  sharedAudio.pause();
+  try { sharedAudio.currentTime = 0; } catch {}
+ }
 
  function loadLesson(courseId) {
   if (lessonCache.has(courseId)) return Promise.resolve(lessonCache.get(courseId));
@@ -325,8 +332,11 @@
  }
 
  async function playSentenceAudio(courseId, sentenceId) {
+  const serial = ++playSerial;
+  sharedAudio.pause();
   try {
    const lesson = await loadLesson(courseId);
+   if (serial !== playSerial) return;
    const sent = lesson.groups && lesson.groups[sentenceId];
    if (!sent || !sent.audioFile) return;
    let speed = 1;
@@ -334,6 +344,7 @@
    sharedAudio.pause();
    sharedAudio.src = sent.audioFile;
    sharedAudio.playbackRate = speed;
+   if (serial !== playSerial) return;
    await sharedAudio.play();
   } catch {}
  }
@@ -463,6 +474,7 @@
 
   function dealNext(resetTurn = false, autoplayListen = true) {
    clearTimeout(autoTimer);
+   stopAudio();
    if (!resetTurn) turnIndex++;
    selectedOption = null;
    revealedRecall = false;
@@ -487,6 +499,7 @@
 
   function advanceAfterResolved() {
    if (!missed && batchCleared >= MILESTONE_STEP) {
+    stopAudio();
     showMilestone = true;
     render();
     requestAnimationFrame(() => launchSparkles(container.querySelector('.quiz-sparkles'), false));
@@ -504,7 +517,8 @@
     retryQueue.push({ dueAt: turnIndex + 3, card });
    }
    recordAnswer(card.key, true, responseMs);
-   if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
+   // Only auto-play audio when staying on the CHOICE card; RECALL/LISTEN advance immediately to the next card.
+   if (!muted && card.mode === 'choice') playSentenceAudio(card.course.id, card.expr.group);
   }
 
   function handleSuccess(card, allowSilentAutoAdvance, responseMs) {
@@ -515,7 +529,7 @@
    recordAnswer(card.key, false, responseMs);
    batchCleared++;
    lastGain = '+1 · 已记入今日学习';
-   if (!muted && card.mode !== 'listen') playSentenceAudio(card.course.id, card.expr.group);
+   if (!muted && card.mode === 'choice') playSentenceAudio(card.course.id, card.expr.group);
    const hitMilestone = batchCleared >= MILESTONE_STEP;
    if (hitMilestone) {
     recordMilestoneRound();
@@ -617,12 +631,12 @@
     return;
    }
    if (e.target.closest('[data-quiz-close]')) {
-    sharedAudio.pause();
+    stopAudio();
     if (onClose) onClose();
     return;
    }
    if (e.target.closest('[data-quiz-milestone-stop]')) {
-    sharedAudio.pause();
+    stopAudio();
     showMilestone = false;
     batchCleared = 0;
     batchStruggled = new Map();
@@ -644,7 +658,7 @@
    if (e.target.closest('[data-quiz-mute]')) {
     muted = !muted;
     setMuted(muted);
-    if (muted) sharedAudio.pause();
+    if (muted) stopAudio();
     render();
     return;
    }
@@ -706,7 +720,7 @@
      }
     }
    },
-   pauseAudio: () => sharedAudio.pause()
+   pauseAudio: () => stopAudio()
   };
  }
 
