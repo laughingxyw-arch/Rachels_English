@@ -185,28 +185,29 @@
    <p class="morph-caption" id="morph-caption">竖屏单手跟读 · 自动居中跟随，听不懂时悄悄展开连读</p>
   </section>
 
-  <!-- 3 Minimal Visual Tiles -->
+  <!-- 3 Lively Animated Visual Tiles -->
   <section class="visual-strip" aria-label="核心特性">
    <article class="v-tile">
     <div class="v-art" aria-hidden="true">
      <div class="art-cue">
-      <span class="art-cue-bar"></span>
-      <div>
+      <span class="art-wave"><i></i><i></i><i></i><i></i></span>
+      <div class="art-cue-copy">
        <div>ask'-me-if → 省去 t 音连读</div>
-       <div style="font-size:10px;color:var(--muted);font-weight:400">0.65× 慢速或回听自动展开</div>
+       <div class="art-cue-sub">0.65× 慢速或回听自动展开</div>
       </div>
      </div>
     </div>
     <h3>按需展开实听连读</h3>
-    <p>一口气短句切分，界面干净不干扰，卡壳时再递提示。</p>
+    <p>一口气短句切分，平时干净不干扰，卡壳时自动递提示。</p>
    </article>
 
    <article class="v-tile">
     <div class="v-art" aria-hidden="true">
-     <svg viewBox="0 0 220 56" width="210" height="52" fill="none">
-      <path d="M10 14 C 52 15, 76 40, 114 42 C 142 43, 152 16, 210 14" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
-      <circle cx="114" cy="42" r="5" fill="var(--expr-swatch)"/>
-      <circle cx="114" cy="42" r="10" fill="var(--expr-swatch)" opacity=".18"/>
+     <svg class="art-curve-svg" viewBox="0 0 220 56" width="212" height="52" fill="none">
+      <path class="art-curve-ghost" d="M10 14 C 52 15, 76 40, 114 42 C 142 43, 152 16, 210 14" stroke="var(--track)" stroke-width="2" stroke-linecap="round"/>
+      <path class="art-curve-line" d="M10 14 C 52 15, 76 40, 114 42 C 142 43, 152 16, 210 14" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
+      <circle class="art-curve-pulse" cx="114" cy="42" r="10" fill="var(--expr-swatch)"/>
+      <circle cx="114" cy="42" r="4.5" fill="var(--expr-swatch)"/>
       <text x="128" y="45" fill="var(--muted)" font-size="10">快忘时自动捞回</text>
      </svg>
     </div>
@@ -216,14 +217,20 @@
 
    <article class="v-tile">
     <div class="v-art" aria-hidden="true">
-     <div class="art-capsule">
-      <span class="mock-capsule-dot">↓</span>
-      <span>发现新版本</span>
-      <span class="art-capsule-cta">更新 ›</span>
+     <div class="art-capsule-stage">
+      <div class="art-capsule art-capsule-a">
+       <span class="mock-capsule-dot">✓</span>
+       <span>云端记录已同步</span>
+      </div>
+      <div class="art-capsule art-capsule-b">
+       <span class="art-capsule-upd">↓</span>
+       <span>发现新版本</span>
+       <span class="art-capsule-cta">更新 ›</span>
+      </div>
      </div>
     </div>
-    <h3>优雅提醒 · 应用内直更</h3>
-    <p>顶部轻胶囊提示同步与版本状态，一键直下覆盖安装。</p>
+    <h3>顶部轻胶囊 · 应用内直更</h3>
+    <p>像耳机连接一样优雅提醒，不弹打扰窗，一键校验更新。</p>
    </article>
   </section>
 
@@ -240,7 +247,7 @@
  </main>
 
  <footer class="landing-footer">
-  <span>原声练习 · Rachel’s English Companion</span>
+  <span>原声练习 · 真实语境口语精听</span>
   <div class="landing-footer-links">
    <a href="app.html">网页版试用</a>
    <a href="expressions.html">表达本</a>

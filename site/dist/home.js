@@ -47,24 +47,17 @@ function scrollRoot(pageIdx,instant=false){
 
 function practiceHubHtml(courses){
  if(!courses.length)return '';
- let lastId='';
- try{lastId=localStorage.getItem('practice.lastCourse')||'';}catch{}
- const continueCourse=courses.find(c=>c.id===lastId)||courses[0];
- let continuePos=0;
- try{continuePos=Math.max(0,Number(localStorage.getItem('position.'+continueCourse.id))||0);}catch{}
- const isResuming=lastId===continueCourse.id;
  const saved=readSavedChunks();
  const tools=[];
  if(saved.length){
-  tools.push(`<a class="hub-tool" data-phrasebook-link href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">收藏</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${saved.length} 句</span></a>`);
+  tools.push(`<a class="hub-pill" data-phrasebook-link href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">收藏</span><span class="hub-tool-value">${saved.length} 句</span></a>`);
  }
  if(expressionTotal>0){
-  tools.push(`<a class="hub-tool" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${expressionTotal}</span></a>`);
+  tools.push(`<a class="hub-pill" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-value">${expressionTotal}</span></a>`);
   const showDot=!EQ||EQ.getTodayQuizCards()===0;
-  tools.push(`<button class="hub-tool hub-tool-quiz" type="button" data-open-quiz><span class="hub-tool-value">抽查</span>${showDot?'<span class="cat-tab-dot" aria-hidden="true"></span>':''}</button>`);
+  tools.push(`<button class="hub-pill hub-pill-quiz" type="button" data-open-quiz><span class="hub-tool-value">抽查</span>${showDot?'<span class="cat-tab-dot" aria-hidden="true"></span>':''}</button>`);
  }
- const toolsHtml=tools.length?`<div class="hub-tools${tools.length===1?' single':''}">${tools.join('<span class="hub-divider" aria-hidden="true"></span>')}</div>`:'';
- return `<div class="practice-hub"><a class="hub-continue" href="lesson.html?id=${encodeURIComponent(continueCourse.id)}&autoplay=1"><span class="quick-meta"><span class="quick-eyebrow">${isResuming?`继续 · 第 ${continuePos+1} 句`:'开始今日练习'}</span><span class="quick-title">${htmlEscape(continueCourse.title)}</span></span><svg class="quick-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="m7 4 13 8-13 8Z" fill="currentColor"/></svg></a>${toolsHtml}</div>`;
+ return tools.length?`<div class="hub-pills">${tools.join('')}</div>`:'';
 }
 
 function courseCardHtml(c,inSeries,unseen){
