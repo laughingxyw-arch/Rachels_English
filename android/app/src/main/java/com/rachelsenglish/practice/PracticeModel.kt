@@ -820,7 +820,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     fun updateSpeed(v: Float){
         val next=if(v in listOf(.65f,.8f,1f))v else v.coerceIn(.65f,1f)
         if(speed==next)return
-        trackFeature("speed_${formatSpeed(next).replace(".", "")}")
+        trackFeature("speed_${(next*100f).toInt()}")
         sampleStudy();speed=next;prefs.edit().putFloat("speed",next).apply()
         player.setPlaybackParameters(PlaybackParameters(next))
         refreshTimeline()
