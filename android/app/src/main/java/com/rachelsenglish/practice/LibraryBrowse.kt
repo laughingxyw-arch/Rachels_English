@@ -41,10 +41,18 @@ import kotlin.math.pow
 
 enum class LibraryCategory(val id: String, val label: String) {
     ALL("all", "全部"),
+    QUIZ("quiz", "抽查"),
     STREET("street", "街采"),
     INTERVIEW("interview", "访谈"),
     SCREEN("screen", "影视")
 }
+
+internal val SIDEBAR_CATEGORIES: List<LibraryCategory> = listOf(
+    LibraryCategory.ALL,
+    LibraryCategory.STREET,
+    LibraryCategory.INTERVIEW,
+    LibraryCategory.SCREEN
+)
 
 private const val SERIES_FOLD_MIN_COUNT = 3
 
@@ -174,10 +182,11 @@ internal fun LibraryCategoryTabs(
     pagerState: PagerState,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    categories: List<LibraryCategory> = LibraryCategory.entries,
+    badgeCategory: LibraryCategory? = null
 ) {
     val palette = LocalPracticePalette.current
-    val categories = LibraryCategory.entries
     val height = if (compact) 36.dp else 38.dp
     val fontSize = if (compact) 13.sp else 14.sp
     Row(
@@ -225,19 +234,27 @@ internal fun LibraryCategoryTabs(
                     .semantics { selected = isSelected },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = cat.label,
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.Medium,
-                    color = palette.ink,
-                    maxLines = 1,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier.graphicsLayer {
                         val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
                             .coerceIn(0f, (categories.size - 1).toFloat())
                         val dist = abs(progress - idx).coerceIn(0f, 1f)
                         alpha = 1f - 0.48f * dist
                     }
-                )
+                ) {
+                    Text(
+                        text = cat.label,
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.ink,
+                        maxLines = 1
+                    )
+                    if (badgeCategory == cat) {
+                        UnseenDot(Modifier.size(4.dp))
+                    }
+                }
             }
         }
     }

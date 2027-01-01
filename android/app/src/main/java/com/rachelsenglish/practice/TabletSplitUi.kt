@@ -60,6 +60,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     utilityPage: String?,
     onToggleRecords: () -> Unit,
     onToggleExpressions: () -> Unit,
+    onToggleQuiz: () -> Unit,
     onCloseUtility: () -> Unit,
     onOpenSettings: () -> Unit,
     sheetScale: () -> Float
@@ -69,6 +70,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     val sidebarWidth = remember(totalWidth) { tabletSidebarWidth(totalWidth) }
     val recordsVisible = utilityPage == "records"
     val expressionsVisible = utilityPage == "expressions"
+    val quizVisible = utilityPage == "quiz"
 
     // Auto-open the last practiced course (or first course) so the right workspace is immediately useful.
     LaunchedEffect(model.courses, model.opened == null, model.loadingId == null) {
@@ -92,8 +94,10 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
             model = model,
             recordsVisible = recordsVisible,
             expressionsVisible = expressionsVisible,
+            quizVisible = quizVisible,
             onToggleRecords = onToggleRecords,
             onToggleExpressions = onToggleExpressions,
+            onToggleQuiz = onToggleQuiz,
             onSelectCourse = { course ->
                 if (utilityPage != null) onCloseUtility()
                 if (model.opened?.course?.id != course.id) model.open(course)
@@ -122,8 +126,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
         ) {
             val detailWidthDp = maxWidth.value.toInt()
             val openLesson = model.opened
-            val showTransport = (!recordsVisible && !expressionsVisible && openLesson != null) ||
-                (expressionsVisible && openLesson != null && model.hasPlaybackTask)
+            val showTransport = (!recordsVisible && !expressionsVisible && !quizVisible && openLesson != null) ||
+                ((expressionsVisible || quizVisible) && openLesson != null && model.hasPlaybackTask)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -154,8 +158,18 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                     onCloseUtility()
                                     if (model.opened?.course?.id != course.id) model.open(course)
                                 },
+                                onStartQuiz = onToggleQuiz,
                                 paneWidthDp = detailWidthDp,
                                 showBack = false
+                            )
+                        }
+                        page == "quiz" -> {
+                            ExpressionQuizPane(
+                                model = model,
+                                isActivePage = true,
+                                sidePad = readingColumnPadding(detailWidthDp),
+                                bottomPad = if (showTransport) 188.dp else 32.dp,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
                         targetLesson != null -> {
@@ -196,7 +210,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         settings = onOpenSettings,
                         modifier = Modifier.fillMaxWidth(),
                         interactive = showTransport,
-                        home = expressionsVisible
+                        home = expressionsVisible || quizVisible
                     )
                 }
             }
@@ -215,8 +229,10 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     model: PracticeModel,
     recordsVisible: Boolean,
     expressionsVisible: Boolean,
+    quizVisible: Boolean,
     onToggleRecords: () -> Unit,
     onToggleExpressions: () -> Unit,
+    onToggleQuiz: () -> Unit,
     onSelectCourse: (Course) -> Unit,
     onOpenPhrasebook: () -> Unit,
     modifier: Modifier
@@ -229,8 +245,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
     val today = model.currentDay
     val overview = remember(model, model.studyRevision, today) { studyOverview(model.studySnapshot(), today) }
     val todayMs = overview.byDay[today]?.effectiveMs ?: 0L
-    val pagerState = rememberPagerState(initialPage = 0) { LibraryCategory.entries.size }
-    val listStates = remember { List(LibraryCategory.entries.size) { LazyListState() } }
+    val pagerState = rememberPagerState(initialPage = 0) { SIDEBAR_CATEGORIES.size }
+    val listStates = remember { List(SIDEBAR_CATEGORIES.size) { LazyListState() } }
     var expandedSeries by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val badgeVisible = remember { mutableFloatStateOf(1f) }
 
@@ -366,7 +382,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (hasSaved) {
-                            val phrasebookSelected = !recordsVisible && !expressionsVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
+                            val phrasebookSelected = !recordsVisible && !expressionsVisible && !quizVisible && selectedCourseId == PHRASEBOOK_COURSE_ID
                             Row(
                                 Modifier
                                     .weight(1f)
@@ -416,9 +432,9 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                         onClick = onToggleExpressions
                                     )
                                     .testTag("quick-expressions")
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = if (hasSaved) Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                             ) {
                                 Text(
                                     "表达本",
@@ -428,13 +444,41 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                 )
                                 Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f))
                                 Text(
-                                    "$expressionCount 个",
+                                    "$expressionCount",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (expressionsVisible) palette.accent else palette.ink,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                            if (expressionCount >= 4) {
+                                Box(Modifier.width(1.dp).height(14.dp).background(palette.track))
+                                Row(
+                                    Modifier
+                                        .weight(.78f)
+                                        .fillMaxHeight()
+                                        .background(if (quizVisible) palette.selected else Color.Transparent)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = onToggleQuiz
+                                        )
+                                        .testTag("quick-quiz")
+                                        .padding(horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    Text(
+                                        "抽查",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (quizVisible) palette.accent else palette.ink,
+                                        maxLines = 1
+                                    )
+                                    if (model.todayQuizCards == 0 && !quizVisible) UnseenDot(Modifier.size(4.dp))
+                                }
                             }
                         }
                     }
@@ -448,6 +492,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         }
                     },
                     compact = true,
+                    categories = SIDEBAR_CATEGORIES,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -462,7 +507,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier.size(pagerWidth, pagerHeight).testTag("library-pager")
             ) { pageIndex ->
-                val cat = LibraryCategory.entries[pageIndex]
+                val cat = SIDEBAR_CATEGORIES[pageIndex]
                 val isCurrentPage = pagerState.currentPage == pageIndex
                 val entries = remember(courses, cat, expandedSet, model.lastCourseId, model.seenCourseIds, overview) {
                     buildLibraryEntries(courses, cat, expandedSet, model.lastCourseId) { c ->
@@ -480,7 +525,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                     items(entries, key = { it.stableKey }) { entry ->
                         when (entry) {
                             is LibraryEntry.SeriesShelf -> {
-                                val hasActive = !recordsVisible && !expressionsVisible && entry.courses.any { it.id == selectedCourseId }
+                                val hasActive = !recordsVisible && !expressionsVisible && !quizVisible && entry.courses.any { it.id == selectedCourseId }
                                 val interaction = remember { MutableInteractionSource() }
                                 val pressed by interaction.collectIsPressedAsState()
                                 val scale by animateFloatAsState(
@@ -546,7 +591,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                             }
                             is LibraryEntry.CourseItem -> {
                                 val course = entry.course
-                                val isSelected = !recordsVisible && !expressionsVisible && selectedCourseId == course.id
+                                val isSelected = !recordsVisible && !expressionsVisible && !quizVisible && selectedCourseId == course.id
                                 val interaction = remember { MutableInteractionSource() }
                                 val pressed by interaction.collectIsPressedAsState()
                                 val scale by animateFloatAsState(

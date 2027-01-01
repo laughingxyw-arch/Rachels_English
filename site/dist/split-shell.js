@@ -2,8 +2,12 @@
 (() => {
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const LB=window.LibraryBrowse;
+ const EQ=window.ExpressionQuiz;
+ const SIDEBAR_CATS=LB.SIDEBAR_CATEGORIES||LB.CATEGORIES;
+ const SIDEBAR_TAB_KEY='practice.sidebarTab';
  const PHRASEBOOK_ID='__phrasebook__';
  const isExprPage=location.pathname.endsWith('/expressions.html')||location.pathname==='expressions.html';
+ const isQuizQuery=()=>isExprPage&&new URLSearchParams(location.search).get('quiz')==='1';
  const currentId=isExprPage?'__expressions__':(new URLSearchParams(location.search).get('id')||(window.COURSES&&window.COURSES[0]?.id)||'');
 
  function readSavedCount(){
@@ -39,7 +43,7 @@
  function renderSidebarPanes(){
   const courses=window.COURSES||[];
   const seenSet=LB.readSeenSet();
-  LB.CATEGORIES.forEach(cat=>{
+  SIDEBAR_CATS.forEach(cat=>{
    const pane=aside.querySelector(`[data-sidebar-pane="${cat.id}"]`);
    if(!pane)return;
    const entries=LB.buildEntries(courses,cat.id,expandedSeries,seenSet);
@@ -48,12 +52,12 @@
  }
 
  function renderSidebar(){
-  const courses=window.COURSES||[];
   const savedCount=readSavedCount();
   const hasSaved=savedCount>0;
   const hasExpr=exprCount>0;
+  const quizSelected=isQuizQuery();
   const phraseSelected=currentId===PHRASEBOOK_ID;
-  const exprSelected=isExprPage;
+  const exprSelected=isExprPage&&!quizSelected;
 
   let shortcutsHtml='';
   if(hasSaved||hasExpr){
@@ -62,20 +66,25 @@
     btns.push(`<a class="sidebar-hub-item${phraseSelected?' active':''}" href="lesson.html?id=__phrasebook__"><span class="hub-tool-label">${hasExpr?'收藏':'直觉句库'}</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${savedCount} 句</span></a>`);
    }
    if(hasExpr){
-    btns.push(`<a class="sidebar-hub-item${exprSelected?' active':''}" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${exprCount} 个</span></a>`);
+    btns.push(`<a class="sidebar-hub-item${exprSelected?' active':''}" href="expressions.html"><span class="hub-tool-label">表达本</span><span class="hub-tool-sep" aria-hidden="true">·</span><span class="hub-tool-value">${exprCount}</span></a>`);
+    if(exprCount>=4){
+     const showDot=!quizSelected&&(!EQ||EQ.getTodayQuizCards()===0);
+     btns.push(`<a class="sidebar-hub-item sidebar-hub-quiz${quizSelected?' active':''}" href="expressions.html?quiz=1"><span class="hub-tool-value">抽查</span>${showDot?'<span class="cat-tab-dot" aria-hidden="true"></span>':''}</a>`);
+    }
    }
    shortcutsHtml=`<div class="sidebar-hub${btns.length===1?' single':''}">${btns.join('<span class="hub-divider" aria-hidden="true"></span>')}</div>`;
   }
 
   if(!pagerHandle){
-   const tabsHtml=LB.CATEGORIES.map((cat,i)=>`<button class="cat-tab" type="button" role="tab" data-cat="${cat.id}" aria-selected="${i===0}">${esc(cat.label)}</button>`).join('')+'<span class="cat-indicator" aria-hidden="true"></span>';
-   const panesHtml=LB.CATEGORIES.map(cat=>`<div class="cat-pane sidebar-pane" data-sidebar-pane="${cat.id}" role="tabpanel" aria-label="${esc(cat.label)}"></div>`).join('');
+   const tabsHtml=SIDEBAR_CATS.map((cat,i)=>`<button class="cat-tab" type="button" role="tab" data-cat="${cat.id}" aria-selected="${i===0}">${esc(cat.label)}</button>`).join('')+'<span class="cat-indicator" aria-hidden="true"></span>';
+   const panesHtml=SIDEBAR_CATS.map(cat=>`<div class="cat-pane sidebar-pane" data-sidebar-pane="${cat.id}" role="tabpanel" aria-label="${esc(cat.label)}"></div>`).join('');
    aside.innerHTML=`<div class="sidebar-header"><div class="sidebar-title-row"><h2>原声练习</h2><button class="theme-cycle" type="button" data-theme-cycle aria-label="切换外观主题">自动</button></div><div id="sidebar-shortcuts-slot">${shortcutsHtml}</div><div class="cat-tabs sidebar-cat-tabs" role="tablist" aria-label="课程分类">${tabsHtml}</div></div><div class="cat-pager sidebar-pager">${panesHtml}</div>`;
    renderSidebarPanes();
    pagerHandle=LB.mountPager({
     tabBarEl:aside.querySelector('.sidebar-cat-tabs'),
     trackEl:aside.querySelector('.sidebar-pager'),
-    initialIndex:LB.readSavedTabIndex()
+    initialIndex:LB.readSavedTabIndex(SIDEBAR_CATS.length,SIDEBAR_TAB_KEY),
+    storageKey:SIDEBAR_TAB_KEY
    });
   }else{
    const slot=aside.querySelector('#sidebar-shortcuts-slot');
@@ -98,17 +107,19 @@
   const link=e.target.closest('a');
   if(!link)return;
   const cid=link.dataset.sidebarCourse;
+  const href=link.getAttribute('href');
   if(cid&&!isExprPage&&cid===currentId){e.preventDefault();return;}
-  if(isExprPage&&link.getAttribute('href')==='expressions.html'){e.preventDefault();return;}
-  if(currentId===PHRASEBOOK_ID&&link.getAttribute('href')==='lesson.html?id=__phrasebook__'){e.preventDefault();return;}
-  const activeCat=LB.CATEGORIES[pagerHandle?pagerHandle.getIndex():0]?.id||'all';
+  if(isExprPage&&!isQuizQuery()&&href==='expressions.html'){e.preventDefault();return;}
+  if(isQuizQuery()&&href==='expressions.html?quiz=1'){e.preventDefault();return;}
+  if(currentId===PHRASEBOOK_ID&&href==='lesson.html?id=__phrasebook__'){e.preventDefault();return;}
+  const activeCat=SIDEBAR_CATS[pagerHandle?pagerHandle.getIndex():0]?.id||'all';
   const activePane=aside.querySelector(`[data-sidebar-pane="${activeCat}"]`);
   try{if(activePane)sessionStorage.setItem('sidebar.scrollTop.'+activeCat,String(activePane.scrollTop));}catch{}
  });
 
  renderSidebar();
  requestAnimationFrame(()=>{
-  const activeCat=LB.CATEGORIES[pagerHandle?pagerHandle.getIndex():0]?.id||'all';
+  const activeCat=SIDEBAR_CATS[pagerHandle?pagerHandle.getIndex():0]?.id||'all';
   const activePane=aside.querySelector(`[data-sidebar-pane="${activeCat}"]`);
   if(!activePane)return;
   try{
@@ -123,7 +134,9 @@
 
  window.addEventListener('practice:saved-changed',renderSidebar);
  window.addEventListener('practice:seen-changed',renderSidebarPanes);
- window.addEventListener('storage',e=>{if(e.key==='practice.savedChunks'||e.key==='practice.seenCourses')renderSidebar();});
+ window.addEventListener('practice:quiz-changed',renderSidebar);
+ window.addEventListener('practice:expr-mode-changed',renderSidebar);
+ window.addEventListener('storage',e=>{if(e.key==='practice.savedChunks'||e.key==='practice.seenCourses'||e.key==='practice.quizDaily')renderSidebar();});
 
  async function loadExprCount(){
   if(location.protocol==='file:')return;

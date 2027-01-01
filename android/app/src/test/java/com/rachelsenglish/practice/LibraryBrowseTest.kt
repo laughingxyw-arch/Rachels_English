@@ -83,5 +83,9 @@ class LibraryBrowseTest {
         val (s3, e3) = elasticIndicatorSpan(3f, 4, restingHalfFraction = 0.14f)
         assertEquals(3.36f, s3, 0.001f)
         assertEquals(3.64f, e3, 0.001f)
+
+        val (s4, e4) = elasticIndicatorSpan(4f, 5, restingHalfFraction = 0.14f)
+        assertEquals(4.36f, s4, 0.001f)
+        assertEquals(4.64f, e4, 0.001f)
     }
 }

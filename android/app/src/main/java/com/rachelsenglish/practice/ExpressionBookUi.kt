@@ -291,11 +291,12 @@ internal fun shortExpressionGloss(zh: String): String =
     }
 }
 
-/** Cross-course expression book: review all imported idiomatic expressions with one-tap audio & self-test mask. */
+/** Cross-course expression book: review all imported idiomatic expressions with one-tap audio, shuffle & self-test mask. */
 @Composable internal fun ExpressionBookScreen(
     model: PracticeModel,
     back: () -> Unit,
     openCourse: (Course) -> Unit,
+    onStartQuiz: (() -> Unit)? = null,
     paneWidthDp: Int = LocalConfiguration.current.screenWidthDp,
     showBack: Boolean = true
 ) {
@@ -303,9 +304,17 @@ internal fun shortExpressionGloss(zh: String): String =
     val reduced = LocalReduced.current
     val swatch = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
     val groups = remember(model.courses) { collectCourseExpressions(model.courses) }
+    val flatAll = remember(model.courses) { flattenExpressions(model.courses) }
     val totalCount = remember(groups) { groups.sumOf { it.items.size } }
     var maskMode by rememberSaveable { mutableStateOf(ExpressionMaskMode.ALL) }
+    var shuffled by rememberSaveable { mutableStateOf(false) }
+    var shuffleSeed by rememberSaveable { mutableIntStateOf(1) }
     var revealedKeys by remember { mutableStateOf(emptySet<String>()) }
+    val shuffledItems = remember(flatAll, shuffleSeed, shuffled) {
+        if (shuffled) flatAll.shuffled(kotlin.random.Random(shuffleSeed)) else emptyList()
+    }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     val openedCourseId = model.opened?.course?.id
     val playbackUi = model.playbackUi
@@ -315,6 +324,7 @@ internal fun shortExpressionGloss(zh: String): String =
     val bottomPad = if (model.hasPlaybackTask) 188.dp else 32.dp
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
@@ -375,6 +385,51 @@ internal fun shortExpressionGloss(zh: String): String =
                         color = palette.ink,
                         modifier = Modifier.weight(1f)
                     )
+                    if (totalCount > 1) {
+                        if (shuffled) {
+                            Text(
+                                "洗牌",
+                                fontSize = 12.sp,
+                                color = palette.accent,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = {
+                                            shuffleSeed++
+                                            revealedKeys = emptySet()
+                                            scope.launch { listState.scrollToItem(0) }
+                                        }
+                                    )
+                                    .testTag("expression-reshuffle")
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+                        Text(
+                            if (shuffled) "按课程" else "随机",
+                            fontSize = 12.sp,
+                            color = if (shuffled) palette.muted else palette.accent,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = {
+                                        shuffled = !shuffled
+                                        if (shuffled) shuffleSeed++
+                                        revealedKeys = emptySet()
+                                        scope.launch { listState.scrollToItem(0) }
+                                    }
+                                )
+                                .testTag("expression-shuffle-toggle")
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
                 }
                 Text(
                     if (totalCount > 0) "$totalCount 个核心表达 · 来自 ${groups.size} 门课程 · 点词组直听原声"
@@ -383,6 +438,31 @@ internal fun shortExpressionGloss(zh: String): String =
                     color = palette.muted,
                     modifier = Modifier.padding(top = 6.dp)
                 )
+                if (onStartQuiz != null && totalCount >= 4) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(palette.surface)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onStartQuiz
+                            )
+                            .testTag("expression-start-quiz")
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("快闪抽查 · $DEFAULT_QUIZ_BATCH_SIZE 词", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = palette.ink)
+                            Text("2 分钟直觉洗脑 · 优先抽薄弱与未测词", fontSize = 11.sp, color = palette.muted, modifier = Modifier.padding(top = 2.dp))
+                        }
+                        Text("开始 ›", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.accent)
+                    }
+                }
                 if (totalCount > 0) {
                     Row(
                         Modifier
@@ -441,6 +521,92 @@ internal fun shortExpressionGloss(zh: String): String =
                         lineHeight = 21.sp,
                         color = palette.muted
                     )
+                }
+            }
+        } else if (shuffled) {
+            items(
+                items = shuffledItems,
+                key = { flat -> "shuf-$shuffleSeed-${flat.key}" }
+            ) { flat ->
+                val item = flat.expression
+                val itemKey = flat.key
+                val isActive = openedCourseId == flat.course.id && playbackUi.selected == item.group && model.hasPlaybackTask
+                val isLoading = loadingId == flat.course.id
+                val revealed = itemKey in revealedKeys || isActive
+                val hideEn = maskMode == ExpressionMaskMode.HIDE_EN && !revealed
+                val hideZh = maskMode == ExpressionMaskMode.HIDE_ZH && !revealed
+                val cardBg = key(palette) {
+                    animateColorAsState(
+                        targetValue = if (isActive) palette.selected else palette.surface,
+                        animationSpec = if (reduced) snap() else tween(200),
+                        label = "expr-shuf-bg"
+                    )
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .drawBehind { drawRect(cardBg.value) }
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                if (maskMode != ExpressionMaskMode.ALL) {
+                                    revealedKeys = revealedKeys + itemKey
+                                }
+                                model.playCourseSentence(flat.course, item.group)
+                            }
+                        )
+                        .testTag("expression-shuffled-card")
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        if (hideEn) {
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.selected)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text("试着脱口而出 · 点此揭晓并听原声", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = palette.accent)
+                            }
+                        } else {
+                            Text(item.phrase, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = if (isActive) palette.accent else palette.ink)
+                        }
+                        if (hideZh) {
+                            Text("点此显示中文并听原声", fontSize = 12.sp, color = palette.accent, modifier = Modifier.padding(top = 6.dp))
+                        } else {
+                            Text(item.zh, fontSize = 13.sp, lineHeight = 20.sp, color = palette.muted, modifier = Modifier.padding(top = 5.dp))
+                        }
+                        if (!hideEn && !item.text.equals(item.phrase, ignoreCase = true)) {
+                            Text("原句：${item.text}", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.78f), modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (isLoading) {
+                            CircularProgressIndicator(Modifier.size(16.dp), color = palette.accent, strokeWidth = 1.8.dp)
+                        } else {
+                            val iconColor = if (isActive) palette.accent else palette.muted.copy(alpha = 0.6f)
+                            Box(
+                                Modifier.size(14.dp).drawWithCache {
+                                    val path = Path().apply {
+                                        moveTo(size.width * .24f, size.height * .15f)
+                                        lineTo(size.width * .88f, size.height * .5f)
+                                        lineTo(size.width * .24f, size.height * .85f)
+                                        close()
+                                    }
+                                    onDrawBehind { drawPath(path, iconColor) }
+                                }
+                            )
+                        }
+                        Text(
+                            "${quizShortCourseTitle(flat.course.title)} · %02d".format(item.group + 1),
+                            fontSize = 10.sp,
+                            color = if (isActive) palette.accent else palette.muted,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         } else {
