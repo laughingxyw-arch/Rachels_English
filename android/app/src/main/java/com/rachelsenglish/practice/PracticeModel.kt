@@ -553,7 +553,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     fun sync(explicit: Boolean=true,quietSuccess: Boolean=false){if(syncing)return;syncing=true;viewModelScope.launch {
         try {
             val previous=courses;val next=repository.sync();courses=next;prepareNextCourse()
-            if(explicit&&!quietSuccess)showCapsule(if(next==previous)"课程已是最新" else "已更新课程",kind=NoticeKind.SUCCESS,durationMs=2400L)
+            if(explicit&&!quietSuccess)showCapsule(if(next==previous)"已是最新" else "已更新课程",kind=NoticeKind.SUCCESS,durationMs=2400L)
         }catch(e: Exception){
             trackError("course_sync_error",e.message?:e.javaClass.simpleName)
             if(explicit)showCapsule("课程同步失败",detail="已缓存课程仍可用",kind=NoticeKind.ERROR,durationMs=3400L)
