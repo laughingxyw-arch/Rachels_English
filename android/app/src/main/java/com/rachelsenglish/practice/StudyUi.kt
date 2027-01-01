@@ -242,7 +242,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(0.92f).padding(horizontal = 8.dp)) {
+                    Column(Modifier.weight(0.84f).padding(horizontal = 6.dp)) {
                         Text("今日", fontSize = 11.sp, color = palette.muted)
                         Text(
                             if (todayTotal > 0L) studyDuration(todayTotal)
@@ -257,29 +257,29 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         )
                     }
                     Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
-                    Column(Modifier.weight(0.92f).padding(horizontal = 8.dp)) {
+                    Column(Modifier.weight(0.84f).padding(horizontal = 6.dp)) {
                         Text(
                             if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
                             fontSize = 11.sp,
                             color = palette.muted
                         )
-                        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {
+                        Row(Modifier.padding(top = 2.dp)) {
                             Text(
                                 "${monthTotal / 60_000}",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = palette.ink,
                                 style = TextStyle(fontFeatureSettings = "tnum"),
-                                modifier = Modifier.testTag("study-month-minutes")
+                                modifier = Modifier.alignByBaseline().testTag("study-month-minutes")
                             )
-                            Text(" 分钟", fontSize = 11.sp, color = palette.muted)
+                            Text(" 分钟", fontSize = 11.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
                         }
                     }
                     Box(Modifier.width(1.dp).height(22.dp).background(palette.track))
                     Column(
                         Modifier
-                            .weight(1.25f)
-                            .padding(horizontal = 8.dp)
+                            .weight(1.42f)
+                            .padding(horizontal = 6.dp)
                             .testTag("study-lifetime")
                             .semantics(mergeDescendants = true) {}
                     ) {
