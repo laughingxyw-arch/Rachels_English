@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -93,56 +92,38 @@ internal fun flattenExpressions(courses: List<Course>): List<FlatExpression> {
 
 internal fun parseQuizMemory(raw: String?): Map<String, QuizMemoryEntry> {
     if (raw.isNullOrBlank()) return emptyMap()
-    return runCatching {
-        val obj = JSONObject(raw)
-        val out = LinkedHashMap<String, QuizMemoryEntry>()
-        val keys = obj.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            val item = obj.optJSONObject(k) ?: continue
-            out[k] = QuizMemoryEntry(
-                seen = item.optInt("s", 0).coerceAtLeast(0),
-                missed = item.optInt("m", 0).coerceAtLeast(0),
-                lastAt = item.optLong("t", 0L).coerceAtLeast(0L)
-            )
+    val out = LinkedHashMap<String, QuizMemoryEntry>()
+    raw.lineSequence().forEach { line ->
+        val parts = line.split('|')
+        if (parts.size == 4 && parts[0].isNotBlank()) {
+            val s = parts[1].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
+            val m = parts[2].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
+            val t = parts[3].toLongOrNull()?.coerceAtLeast(0L) ?: return@forEach
+            out[parts[0]] = QuizMemoryEntry(seen = s, missed = m, lastAt = t)
         }
-        out
-    }.getOrDefault(emptyMap())
+    }
+    return out
 }
 
-internal fun serializeQuizMemory(memory: Map<String, QuizMemoryEntry>): String {
-    val obj = JSONObject()
-    memory.forEach { (k, v) ->
-        obj.put(k, JSONObject().put("s", v.seen).put("m", v.missed).put("t", v.lastAt))
-    }
-    return obj.toString()
-}
+internal fun serializeQuizMemory(memory: Map<String, QuizMemoryEntry>): String =
+    memory.entries.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|${v.seen}|${v.missed}|${v.lastAt}" }
 
 internal fun parseQuizDaily(raw: String?): Map<String, QuizDailyStat> {
     if (raw.isNullOrBlank()) return emptyMap()
-    return runCatching {
-        val obj = JSONObject(raw)
-        val out = LinkedHashMap<String, QuizDailyStat>()
-        val keys = obj.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            val item = obj.optJSONObject(k) ?: continue
-            out[k] = QuizDailyStat(
-                cards = item.optInt("c", 0).coerceAtLeast(0),
-                rounds = item.optInt("r", 0).coerceAtLeast(0)
-            )
+    val out = LinkedHashMap<String, QuizDailyStat>()
+    raw.lineSequence().forEach { line ->
+        val parts = line.split('|')
+        if (parts.size == 3 && parts[0].isNotBlank()) {
+            val c = parts[1].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
+            val r = parts[2].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
+            out[parts[0]] = QuizDailyStat(cards = c, rounds = r)
         }
-        out
-    }.getOrDefault(emptyMap())
+    }
+    return out
 }
 
-internal fun serializeQuizDaily(daily: Map<String, QuizDailyStat>): String {
-    val obj = JSONObject()
-    daily.forEach { (k, v) ->
-        obj.put(k, JSONObject().put("c", v.cards).put("r", v.rounds))
-    }
-    return obj.toString()
-}
+internal fun serializeQuizDaily(daily: Map<String, QuizDailyStat>): String =
+    daily.entries.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|${v.cards}|${v.rounds}" }
 
 /**
  * Smart 15-card deck builder:
