@@ -1,6 +1,7 @@
 package com.rachelsenglish.practice
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -18,11 +19,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -240,76 +247,88 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                        .height(IntrinsicSize.Min)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
                         Modifier
                             .weight(0.92f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text("今日", fontSize = 11.sp, color = palette.muted, maxLines = 1)
+                        Text("今日", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
                         Text(
                             if (todayTotal > 0L) studyDuration(todayTotal)
                             else if (overview.pendingTodayAudioMs > 0L) "${overview.pendingTodayAudioMs / 1000} 秒"
                             else "0 分钟",
                             fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (todayTotal > 0L) palette.accent else palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp)
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.padding(top = 3.dp)
                         )
                     }
                     Column(
                         Modifier
                             .weight(0.92f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
                             fontSize = 11.sp,
+                            lineHeight = 15.sp,
                             color = palette.muted,
                             maxLines = 1
                         )
-                        Row(Modifier.padding(top = 2.dp)) {
+                        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.Bottom) {
                             Text(
                                 "${monthTotal / 60_000}",
                                 fontSize = 13.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = palette.ink,
                                 style = TextStyle(fontFeatureSettings = "tnum"),
                                 modifier = Modifier.alignByBaseline().testTag("study-month-minutes")
                             )
-                            Text(" 分钟", fontSize = 11.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
+                            Text(" 分钟", fontSize = 11.sp, lineHeight = 18.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
                         }
                     }
                     Column(
                         Modifier
                             .weight(1.16f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
                             .testTag("study-lifetime")
                             .semantics(mergeDescendants = true) {},
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("累计", fontSize = 11.sp, color = palette.muted, maxLines = 1)
-                            Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
+                            Text("累计", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
+                            Text("·", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
                             Text(
                                 "练习 ${overview.lifetime.days} 天",
                                 fontSize = 11.sp,
+                                lineHeight = 15.sp,
                                 color = palette.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -318,12 +337,13 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         Text(
                             studyDuration(overview.lifetime.effectiveMs),
                             fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(top = 2.dp)
+                            modifier = Modifier.padding(top = 3.dp)
                         )
                     }
                 }
@@ -555,7 +575,32 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         Text(summaryText, fontSize = 12.sp, color = palette.muted, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (dayRows.isNotEmpty()) {
-                        Text(if (expanded) "收起 ⌃" else "时长构成 ⌄", fontSize = 11.sp, color = palette.muted)
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (expanded) 180f else 0f,
+                            animationSpec = if (reduced) snap() else spring(dampingRatio = 0.88f, stiffness = 520f),
+                            label = "breakdown-chevron"
+                        )
+                        val chevronColor = palette.muted.copy(alpha = 0.78f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(if (expanded) "收起" else "时长构成", fontSize = 11.sp, color = palette.muted)
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .graphicsLayer { rotationZ = chevronRotation }
+                                    .drawWithCache {
+                                        val stroke = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        val path = Path().apply {
+                                            moveTo(size.width * 0.14f, size.height * 0.34f)
+                                            lineTo(size.width * 0.50f, size.height * 0.68f)
+                                            lineTo(size.width * 0.86f, size.height * 0.34f)
+                                        }
+                                        onDrawBehind { drawPath(path, chevronColor, style = stroke) }
+                                    }
+                            )
+                        }
                     }
                 }
 
