@@ -208,7 +208,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     }
 
     val overviewBlock: @Composable (Boolean) -> Unit = { wide ->
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Card 1: Core Overview pure-white grouped card (Hero: This Week; Bottom: Today | Month | Lifetime)
             Column(
                 Modifier
@@ -362,7 +362,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(palette.surface)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = if (wide) 9.dp else 10.dp)
             ) {
                 RollingRhythmSection(
                     rhythm = rhythm,
@@ -383,7 +383,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     beyondViewportPageCount = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = if (wide) 10.dp else 18.dp)
+                        .padding(top = if (wide) 8.dp else 10.dp)
                         .testTag("study-window")
                         .semantics {
                             this[StudyWindowKey] = activeMonth.toString()
@@ -408,15 +408,16 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         )
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val maxPitch = if (wide) 16.dp else 21.dp
+                        val maxPitch = if (wide) 14.5.dp else 16.5.dp
                         val gridWidth = minOf(maxWidth, maxPitch * columns)
                         val gridHeight = (gridWidth / columns) * 7
                         Column(Modifier.fillMaxWidth()) {
                             Text(
                                 "${dates.first().year}.${dates.first().monthValue}—${end.year}.${end.monthValue}",
                                 fontSize = 11.sp,
+                                lineHeight = 14.sp,
                                 color = palette.muted,
-                                modifier = Modifier.padding(bottom = if (wide) 6.dp else 8.dp)
+                                modifier = Modifier.padding(bottom = if (wide) 4.dp else 5.dp)
                             )
                             Canvas(
                                 Modifier
@@ -711,16 +712,17 @@ private fun RollingRhythmSection(
         animationSpec = if (reduced) snap() else spring(dampingRatio = 0.88f, stiffness = 520f),
         label = "goal-chevron"
     )
-    val yAxisWidth = 28.dp
-    val chartHeight = if (wide) 58.dp else 86.dp
-    val ringSize = if (wide) 22.dp else 26.dp
+    val yAxisWidth = 26.dp
+    val chartHeight = if (wide) 44.dp else 56.dp
+    val ringSize = if (wide) 19.dp else 22.dp
 
     Column(Modifier.fillMaxWidth()) {
         // Row 1: Section title + lightweight daily goal capsule
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "近 7 天节律",
-                fontSize = 13.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = palette.ink,
                 modifier = Modifier.weight(1f)
@@ -736,7 +738,7 @@ private fun RollingRhythmSection(
                         role = Role.Button,
                         onClick = onToggleGoalPicker
                     )
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
                     .testTag("study-daily-goal"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -744,6 +746,7 @@ private fun RollingRhythmSection(
                 Text(
                     "目标 ${rhythm.goalMinutes} 分钟",
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = palette.ink.copy(alpha = 0.85f),
                     style = TextStyle(fontFeatureSettings = "tnum")
@@ -769,23 +772,25 @@ private fun RollingRhythmSection(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 2.dp else 4.dp),
+                .padding(top = if (wide) 1.dp else 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text("达标 ", fontSize = 11.sp, color = palette.muted)
+                Text("达标 ", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
                 Text(
                     "${rhythm.reachedCount}/7",
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (rhythm.reachedCount > 0) palette.accent else palette.muted,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
-                Text(" 天", fontSize = 11.sp, color = palette.muted)
+                Text(" 天", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
             }
             Text(
                 "前 7 天日均 ${studyAverageDuration(rhythm.previous7DailyAvgMs)}",
-                fontSize = 11.sp,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
                 color = palette.muted,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
@@ -839,7 +844,7 @@ private fun RollingRhythmSection(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 6.dp else 10.dp)
+                .padding(top = if (wide) 4.dp else 5.dp)
                 .height(chartHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -970,7 +975,7 @@ private fun RollingRhythmSection(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 4.dp else 6.dp)
+                .padding(top = if (wide) 2.dp else 3.dp)
                 .testTag("study-rhythm-bars"),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -990,7 +995,7 @@ private fun RollingRhythmSection(
                                 onClick = { onSelectDay(day.date) }
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (wide) 4.dp else 5.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (wide) 2.dp else 3.dp)
                     ) {
                         Box(
                             Modifier
@@ -1124,8 +1129,8 @@ private fun DayCompletionBadge(
         if (!day.goalReached) {
             Text(
                 text = day.date.dayOfMonth.toString(),
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = if (badgeSize <= 20.dp) 9.sp else 10.sp,
+                lineHeight = if (badgeSize <= 20.dp) 10.sp else 11.sp,
                 fontWeight = if (day.effectiveMs > 0L || isSelected) FontWeight.Medium else FontWeight.Normal,
                 color = when {
                     day.effectiveMs > 0L -> palette.ink
