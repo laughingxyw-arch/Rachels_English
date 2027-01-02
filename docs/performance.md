@@ -96,6 +96,11 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.57 升级抽查中文题面目标词组同色高亮、学习记录微格等高对齐与滚动近 7 天目标节律图：
+- 抽查中文题面高亮（`buildZhPromptAnnotated`）按卡片键、清洗后中文与主题离散 `remember` 缓存，零每帧字符串匹配与对象分配，不增加图层、阴影或 GPU 模糊过滤。
+- 学习记录滚动近 7 天柱状图、水平虚线每日目标线、进度圆环与矢量对勾/展开箭头均在 `drawWithCache` 中缓存路径与 `PathEffect`，完全隔离 32ms 音频帧；展开目标挡位器使用有界 `AnimatedVisibility` 并支持减少动态效果直切；平板横屏（`>=680dp`）自动紧凑化柱图高度与热力图格距以维持等比方格。
+- 小米 15 / Android 16 真机 120Hz 帧时间**未验证**（`0.2.56` 真机横滑录屏实测 `UI` 已降至 `2.3–3.7ms`、真实 FPS `108–118 fps`，`0.2.57` 新增图表表现待真机复测）。
+
 0.2.56 基于小米 15 / Android 16 真机 `v0.2.55` 硬件 `FrameMetrics` 实测数据（120Hz 模式下竖向快滑 `P95 6.6–6.7ms / Max 7.0–7.9ms / UI 2.9ms / GPU 1.9–2.2ms` 达标；但左右横滑切页时飙升至 `P95 17.5ms / Max 18.4ms / UI 13.2ms / GPU 7.1ms`），专项根治首页横滑 4 项瓶颈：
 - `libraryTab` 改为 `rememberSaveable { intArrayOf(0) }` 非重组容器，横滑落页不再触发 `PracticeApp` 根树全量重组；移除首页静态顶栏冗余 `verticalScroll`。
 - 首页卡片 `sharedBounds / sharedElement / skipToLookaheadSize` 改为仅对当前激活/转场中的单张课程卡（`activeSharedId`）挂载，并将 `coverBadge` 动画提升至 `Library` 顶层全页复用 1 份，消除横滑切页时的 `SharedTransitionLayout` Lookahead 重测尖峰。
