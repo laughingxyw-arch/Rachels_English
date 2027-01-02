@@ -82,38 +82,48 @@ jobs:
 
   emulator-test:
     name: Emulator shard ${{ matrix.shard }}
-    if: ${{ !inputs.test_class || matrix.shard == 0 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         shard: [0, 1, 2]
     steps:
+      - name: Skip extra shards for targeted test class
+        if: ${{ inputs.test_class != '' && matrix.shard != 0 }}
+        run: echo "Skipping shard ${{ matrix.shard }} because targeted test_class=${{ inputs.test_class }} runs on shard 0."
       - uses: actions/checkout@v4
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
       - uses: actions/setup-java@v4
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         with:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - name: Install Android 16 build platform
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         with:
           gradle-version: '8.13'
       - name: Pre-compile debug and instrumentation APKs
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         working-directory: android
         env:
           STUDY_API_TOKEN: ${{ secrets.STUDY_API_TOKEN }}
         run: gradle assembleDebug assembleDebugAndroidTest
       - name: Enable emulator hardware acceleration
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: AVD cache
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         uses: actions/cache@v4
         id: avd-cache
         with:
@@ -122,7 +132,7 @@ jobs:
             ~/.android/adb*
           key: avd-api35-google-apis-x86_64-v1
       - name: Create clean AVD snapshot on cache miss
-        if: steps.avd-cache.outputs.cache-hit != 'true'
+        if: ${{ (!inputs.test_class || matrix.shard == 0) && steps.avd-cache.outputs.cache-hit != 'true' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -133,6 +143,7 @@ jobs:
           disable-animations: false
           script: echo "Generated clean AVD snapshot for caching."
       - name: Verify native interactions and audio on Android emulator
+        if: ${{ !inputs.test_class || matrix.shard == 0 }}
         env:
           ANDROID_TEST_CLASS: ${{ inputs.test_class }}
           ANDROID_SHARD_COUNT: '3'
@@ -148,7 +159,7 @@ jobs:
           disable-animations: true
           script: bash scripts/check_android_device.sh
       - name: Save emulator reports and screenshots
-        if: always()
+        if: ${{ always() && (!inputs.test_class || matrix.shard == 0) }}
         uses: actions/upload-artifact@v4
         with:
           name: android-emulator-report-shard-${{ matrix.shard }}
