@@ -260,6 +260,21 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var currentDay by mutableStateOf(java.time.LocalDate.now());private set
     var quizMemory by mutableStateOf(parseQuizMemory(prefs.getString("quiz-memory-v1",null)));private set
     var quizDaily by mutableStateOf(parseQuizDaily(prefs.getString("quiz-daily-v1",null)));private set
+    var sentenceListens by mutableStateOf(parseSentenceListens(prefs.getString("sentence-listens-v1",null)));private set
+    private var lastRecordedSentenceKey: String? = null
+    private var lastRecordedSentenceAtMs: Long = 0L
+    private fun recordSentenceListen(courseId: String,groupId: Int){
+        if(courseId==PHRASEBOOK_COURSE_ID||quizAudioActive)return
+        val key="$courseId:$groupId"
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(key==lastRecordedSentenceKey&&now-lastRecordedSentenceAtMs<2_500L)return
+        lastRecordedSentenceKey=key
+        lastRecordedSentenceAtMs=now
+        val nextCount=(sentenceListens[key]?:0)+1
+        val nextMap=sentenceListens+(key to nextCount)
+        sentenceListens=nextMap
+        prefs.edit().putString("sentence-listens-v1",serializeSentenceListens(nextMap)).apply()
+    }
     // Quiz audio follows system media volume directly; keep unmuted so removing the top-bar toggle never strands users in silence.
     val quizMuted: Boolean = false
     val todayQuizCards: Int get()=quizDaily[currentDay.toString()]?.cards?:0
@@ -970,6 +985,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         playback=Playback(clip.group,true,paused,0f,-1.0,if(drill)clip.repeat else 0,clip.total,waitSeconds=promptSec,waiting=shouldPrompt,whole=clip.whole,taskProgress=taskProgress(0f),prompting=shouldPrompt)
         if(data.course.id!=PHRASEBOOK_COURSE_ID&&!quizAudioActive){
             recordPosition(data.course.id,clip.group)
+            if(!paused)recordSentenceListen(data.course.id,clip.group)
             boostPassiveSentenceExpressions(data.course,clip.group)
         }
         if(continuousActive){
@@ -993,6 +1009,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
             val cid=opened!!.course.id
             if(cid!=PHRASEBOOK_COURSE_ID&&!quizAudioActive){
                 recordPosition(cid,clip.group)
+                recordSentenceListen(cid,clip.group)
                 boostPassiveSentenceExpressions(opened!!.course,clip.group)
             }
         }

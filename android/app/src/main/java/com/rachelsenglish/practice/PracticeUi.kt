@@ -1058,9 +1058,9 @@ private fun formatSpeed(speed: Float): String = when {
     LaunchedEffect(interactive,home){loopExpanded=false}
     androidx.activity.compose.BackHandler(enabled=loopExpanded&&interactive){loopExpanded=false}
     Box(modifier.fillMaxWidth().drawWithCache {
-        val fadeHeight=44.dp.toPx().coerceAtMost(size.height)
+        val fadeHeight=96.dp.toPx().coerceAtMost(size.height)
         val startY=size.height-fadeHeight
-        val brush=Brush.verticalGradient(0f to Color.Transparent,.45f to backdrop.copy(alpha=.78f),1f to backdrop,startY=startY,endY=size.height)
+        val brush=Brush.verticalGradient(0f to Color.Transparent,.42f to backdrop.copy(alpha=.72f),.66f to backdrop,1f to backdrop,startY=startY,endY=size.height)
         onDrawBehind {drawRect(brush,topLeft=Offset(0f,startY),size=Size(size.width,fadeHeight))}
     }.padding(horizontal=16.dp).padding(bottom=16.dp),contentAlignment=Alignment.BottomCenter) {
     Column(Modifier.widthIn(max=360.dp),horizontalAlignment=Alignment.CenterHorizontally) {
