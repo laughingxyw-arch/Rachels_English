@@ -229,7 +229,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }
                     )
                 } else {
-                    val needsMainBackdrop=environment.frosted&&(model.readingLesson!=null||(homePlayback&&!quizOpen)||model.noticeBanner!=null||settings)
+                    val needsMainBackdrop=style.frosted&&(model.readingLesson!=null||(homePlayback&&!quizOpen)||model.noticeBanner!=null||settings)
                     SharedTransitionLayout(Modifier.fillMaxSize().graphicsLayer {
                         // Read the sheet's live offset in the layer phase, not in composition.
                         // This also follows drag reversal and restores the background while hiding.
@@ -282,7 +282,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                             val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
                             scaleX=scale;scaleY=scale
                         }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
-                            val needsRecordsBackdrop=environment.frosted&&((isExpressions&&homePlayback)||settings)
+                            val needsRecordsBackdrop=style.frosted&&((isExpressions&&homePlayback)||settings)
                             Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop,enabled=needsRecordsBackdrop)) {
                                 if(isExpressions) {
                                     ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={model.trackFeature("quiz_open_button");quizOpen=true;quizJumpTarget=true;quizJumpSeq++;closeRecords()})
