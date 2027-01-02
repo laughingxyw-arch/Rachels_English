@@ -185,6 +185,10 @@
   return s || String(zh || '').trim();
  }
 
+ function sanitizePromptZh(raw) {
+  return String(raw || '').replace(/\s*[（(][^）)]*[A-Za-z][^）)]*[）)]/g, '').trim();
+ }
+
  function optionText(expr) {
   const t = String(expr?.text || '').trim();
   return t || String(expr?.phrase || '').trim();
@@ -378,11 +382,10 @@
    if (serial !== playSerial) return;
    const sent = lesson.groups && lesson.groups[sentenceId];
    if (!sent || !sent.audioFile) return;
-   let speed = 1;
-   try { const s = Number(localStorage.getItem('practice.speed')); if (s === 0.65 || s === 0.8 || s === 1) speed = s; } catch {}
+   // Always play quiz native audio at fixed 1.0x speed so retrieval trains real-world fluency.
    sharedAudio.pause();
    sharedAudio.src = sent.audioFile;
-   sharedAudio.playbackRate = speed;
+   sharedAudio.playbackRate = 1;
    if (serial !== playSerial) return;
    await sharedAudio.play();
   } catch {}
@@ -615,7 +618,7 @@
     const sourceLabel = `${prefix}${shortCourseTitle(card.course.title)} · 第 ${card.expr.group + 1} 句`;
     const targetOpt = optionText(card.expr);
     const cloze = clozeParts(card.expr.sentence, targetOpt);
-    const promptZh = (card.expr.sentenceZh && String(card.expr.sentenceZh).trim()) || card.expr.zh;
+    const promptZh = sanitizePromptZh(card.expr.sentenceZh) || sanitizePromptZh(card.expr.zh);
     const footnote = patternFootnote(card.expr);
     const sentenceRevealed = (card.mode === 'choice' && resolved) || revealedRecall;
     const okTone = card.mode === 'choice' && resolved && !missed;
