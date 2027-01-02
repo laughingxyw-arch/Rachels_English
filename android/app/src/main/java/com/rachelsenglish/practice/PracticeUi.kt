@@ -98,7 +98,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val recordsBackdrop=rememberBackdropSource()
     val detailBackdrop=rememberBackdropSource()
     val libraryState=rememberLazyGridState()
-    var libraryTab by rememberSaveable {mutableIntStateOf(0)}
+    val libraryTabHolder=rememberSaveable {intArrayOf(0)}
+    var pendingSharedId by remember {mutableStateOf<String?>(null)}
     var quizOpen by rememberSaveable {mutableStateOf(false)}
     var quizJumpSeq by remember {mutableIntStateOf(0)}
     var quizJumpTarget by remember {mutableStateOf(false)}
@@ -229,6 +230,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }
                     )
                 } else {
+                    val activeSharedId=model.readingLesson?.course?.id?:model.loadingId?:pendingSharedId?:model.opened?.course?.id
                     val needsMainBackdrop=style.frosted&&(model.readingLesson!=null||(homePlayback&&!quizOpen)||model.noticeBanner!=null||settings)
                     SharedTransitionLayout(Modifier.fillMaxSize().graphicsLayer {
                         // Read the sheet's live offset in the layer phase, not in composition.
@@ -247,8 +249,11 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                 shared=shared,
                                 visibility=this,
                                 list=libraryState,
-                                initialTab=libraryTab,
-                                onTabChange={libraryTab=it},
+                                initialTab=libraryTabHolder[0],
+                                onTabChange={libraryTabHolder[0]=it},
+                                activeSharedCourseId=activeSharedId,
+                                onOpenCourse={course->pendingSharedId=course.id;model.open(course)},
+                                onOpenPhrasebook={pendingSharedId=PHRASEBOOK_COURSE_ID;model.openPhrasebook()},
                                 quizOpen=quizOpen,
                                 quizJumpSeq=quizJumpSeq,
                                 quizJumpTarget=quizJumpTarget,
@@ -303,7 +308,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 PerfDiagnosticsOverlay(
                     enabled=model.perfOverlay,
-                    modifier=Modifier.align(Alignment.TopEnd).padding(top=48.dp,end=10.dp)
+                    modifier=Modifier.align(Alignment.TopCenter).padding(top=2.dp)
                 )
             }
             if(settings&&(model.opened!=null||utilityPage!=null))SettingsSheet(model,environment.highContrast,settingsSheet,{sheetHeight=it},{settings=false},generalOnly=utilityPage=="records"||(utilityPage=="expressions"&&model.opened==null))
@@ -364,6 +369,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     list: LazyGridState,
     initialTab: Int,
     onTabChange: (Int)->Unit,
+    activeSharedCourseId: String?,
+    onOpenCourse: (Course)->Unit,
+    onOpenPhrasebook: ()->Unit,
     quizOpen: Boolean,
     quizJumpSeq: Int,
     quizJumpTarget: Boolean,
@@ -382,6 +390,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
     val sidePad=if(wideLibrary)28.dp else 16.dp
     val todayMs=overview.byDay[today]?.effectiveMs?:0L
     val reduced=LocalReduced.current
+    // Single hoisted transition animation shared across all library covers (instead of 26+ per-card TransitionAnimationState objects).
+    val sharedCoverBadge=coverBadge(visibility,true)
     // Single flat 5-page HorizontalPager: Page 0 = standalone full-screen Quiz (negative screen),
     // Pages 1..4 = pure 4-tab Home Library (全部 · 街采 · 访谈 · 影视).
     // Eliminates nested same-axis pager fling conflicts so swiping never stutters or stalls mid-way.
@@ -461,7 +471,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
         HorizontalPager(
             state=pagerState,
-            beyondViewportPageCount=2,
+            beyondViewportPageCount=4,
             flingBehavior=flingBehavior,
             verticalAlignment=Alignment.Top,
             modifier=Modifier.fillMaxSize().testTag("library-pager")
@@ -516,11 +526,12 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                     verticalAlignment=Alignment.CenterVertically
                                 ) {
                                     if(hasSaved) {
-                                        val pbShared=if(isCurrentPage)with(shared){containerModifier(phrasebookSharedCourse,visibility)} else Modifier
+                                        val attachPbShared=isCurrentPage&&activeSharedCourseId==PHRASEBOOK_COURSE_ID
+                                        val pbShared=if(attachPbShared)with(shared){containerModifier(phrasebookSharedCourse,visibility)} else Modifier
                                         Row(Modifier.weight(1f).height(46.dp).then(pbShared)
                                             .clip(RoundedCornerShape(14.dp)).background(Surface)
-                                            .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
-                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::openPhrasebook)
+                                            .then(if(attachPbShared)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
+                                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=onOpenPhrasebook)
                                             .then(if(isCurrentPage)Modifier.testTag("quick-phrasebook") else Modifier)
                                             .padding(horizontal=12.dp),
                                             verticalAlignment=Alignment.CenterVertically,
@@ -591,23 +602,26 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                 val scale by animateFloatAsState(if(pressed).978f else 1f,if(LocalReduced.current)snap() else spring(1f,900f),label="card-pressure")
                                 val practicedMs=overview.byCourse[course.id]?:0L
                                 val cardShape=if(entry.inSeries)RoundedCornerShape(topStart=10.dp,bottomStart=10.dp,topEnd=18.dp,bottomEnd=18.dp) else RoundedCornerShape(18.dp)
-                                val baseMod=if(isCurrentPage)with(shared){containerModifier(course,visibility)} else Modifier
+                                // Only attach SharedTransitionLayout bounds/elements to the single active or transitioning course,
+                                // preventing 10+ cards from triggering Lookahead measure/layout passes on every horizontal tab swipe.
+                                val attachShared=isCurrentPage&&course.id==activeSharedCourseId
+                                val baseMod=if(attachShared)with(shared){containerModifier(course,visibility)} else Modifier
                                 val railMod=if(entry.inSeries)Modifier.padding(start=10.dp).drawBehind {
                                     drawRect(accentRail,topLeft=Offset.Zero,size=Size(2.dp.toPx(),size.height))
                                 } else Modifier
                                 Row(railMod.then(baseMod).graphicsLayer {scaleX=scale;scaleY=scale}.clip(cardShape).background(if(activeCourse==course.id)Tint else Surface)
-                                    .then(if(isCurrentPage)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
-                                    .clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={model.open(course)})
+                                    .then(if(attachShared)with(shared){Modifier.skipToLookaheadSize()} else Modifier)
+                                    .clickable(interactionSource=interaction,indication=null,role=Role.Button,onClick={onOpenCourse(course)})
                                     .then(if(isCurrentPage)Modifier.testTag("course-${course.id}") else Modifier)
                                     .semantics {stateDescription=if(activeCourse==course.id)"当前播放 · ${course.seconds} 秒 · ${course.count} 句" else "${course.seconds} 秒 · ${course.count} 句"}
                                     .fillMaxWidth().heightIn(min=90.dp).padding(10.dp),
                                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
                                     Box {
-                                        Cover(course,model.repository,(if(isCurrentPage)with(shared){coverModifier(course,visibility)} else Modifier).size(112.dp,70.dp),coverBadge(visibility,true),tagged=isCurrentPage)
+                                        Cover(course,model.repository,(if(attachShared)with(shared){coverModifier(course,visibility)} else Modifier).size(112.dp,70.dp),sharedCoverBadge,tagged=isCurrentPage)
                                         if(model.loadingId==course.id)CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp),color=Color.White,strokeWidth=2.dp)
                                     }
                                     Column(Modifier.weight(1f)) {
-                                        CourseTitle(course,if(isCurrentPage)with(shared){titleModifier(course,visibility)} else Modifier,tagged=isCurrentPage,unseen=entry.unseen)
+                                        CourseTitle(course,if(attachShared)with(shared){titleModifier(course,visibility)} else Modifier,tagged=isCurrentPage,unseen=entry.unseen)
                                         val meta=if(practicedMs>=60_000L)"${course.label} · ${course.count} 句 · 已练 ${studyDuration(practicedMs)}" else "${course.label} · ${course.count} 句"
                                         Text(meta,fontSize=12.sp,lineHeight=18.sp,color=Muted,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,modifier=Modifier.padding(top=4.dp))
                                     }
@@ -634,7 +648,6 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 }
                 .background(Backdrop)
                 .then(if(pagerState.settledPage==0)Modifier.clearAndSetSemantics {} else Modifier)
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal=sidePad)
                 .padding(top=10.dp)
         ) {

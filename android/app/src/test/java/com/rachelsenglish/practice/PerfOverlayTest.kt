@@ -13,7 +13,7 @@ class PerfOverlayTest {
                 totalDurationNs = 4_000_000L,
                 uiDurationNs = 2_000_000L,
                 gpuDurationNs = 1_500_000L,
-                nowNs = baseNs + i * 8_333_333L,
+                vsyncTimestampNs = baseNs + i * 8_333_333L,
                 refreshHz = 120f
             )
         }
@@ -21,13 +21,16 @@ class PerfOverlayTest {
             totalDurationNs = 11_500_000L,
             uiDurationNs = 6_500_000L,
             gpuDurationNs = 4_000_000L,
-            nowNs = baseNs + 20 * 8_333_333L,
+            vsyncTimestampNs = baseNs + 20 * 8_333_333L,
             refreshHz = 120f
         )
 
+        // Duplicate hardware VSYNC timestamps must never inflate FPS above refreshHz.
+        val dupNs = baseNs + 20 * 8_333_333L
+        agg.record(4_000_000L, 1_500_000L, 1_200_000L, vsyncTimestampNs = dupNs, refreshHz = 120f)
         val snap = agg.snapshot(baseNs + 25 * 8_333_333L)
         assertEquals(120f, snap.refreshHz, 0.01f)
-        assertEquals(20, snap.sampleCount)
+        assertEquals(21, snap.sampleCount)
         assertEquals(20, snap.recentFps)
         assertEquals(1, snap.overrunCount)
         assertEquals(11.5f, snap.maxTotalMs, 0.05f)
