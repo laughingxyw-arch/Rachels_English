@@ -73,6 +73,16 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         perfOverlay=enabled
         prefs.edit().putBoolean("perf-overlay",enabled).apply()
     }
+    var dailyGoalMinutes by mutableIntStateOf(
+        prefs.getInt("daily-goal-minutes",DEFAULT_DAILY_GOAL_MINUTES).let {if(it in DAILY_GOAL_PRESETS)it else DEFAULT_DAILY_GOAL_MINUTES}
+    );private set
+    fun updateDailyGoalMinutes(minutes: Int){
+        val next=if(minutes in DAILY_GOAL_PRESETS)minutes else minutes.coerceIn(1,120)
+        if(next==dailyGoalMinutes)return
+        dailyGoalMinutes=next
+        prefs.edit().putInt("daily-goal-minutes",next).apply()
+        trackFeature("daily_goal_change")
+    }
     fun trackFeature(event: String){
         telemetry.recordUsage(event,currentDay.toString())
     }
