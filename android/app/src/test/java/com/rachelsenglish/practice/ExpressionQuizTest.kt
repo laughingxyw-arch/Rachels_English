@@ -176,11 +176,11 @@ class ExpressionQuizTest {
         val course = Course(
             id = "CONF_TEST",
             title = "测试课程",
-            subtitle = "访谈",
+            label = "访谈",
             cover = "a.webp",
             version = "1",
-            source = "s",
-            base = "b",
+            sha256 = "s",
+            bundle = "b",
             seconds = 35,
             count = 5,
             expressions = listOf(
