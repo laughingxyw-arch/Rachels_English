@@ -24,22 +24,34 @@ class ExpressionQuizTest {
         )
     }
 
-    @Test fun learnedPoolExcludesUnlearnedCoursesAndUnreachedLongEpisodeSentences() {
+    @Test fun learnedPoolRequiresRealListeningOrBookmarkAndNeverAmbushesPeekedCourses() {
         val courses = sampleCourses()
         val learned = collectLearnedExpressions(
             courses = courses,
-            practicedMsByCourse = mapOf("COURSE_A" to 60_000L, "HIMYM_LONG" to 90_000L),
-            seenCourseIds = setOf("COURSE_A", "HIMYM_LONG"),
-            lastCourseId = "HIMYM_LONG",
-            savedKeys = emptySet(),
-            maxPositionFor = { if (it == "HIMYM_LONG") 25 else 0 }
+            // COURSE_A (30s): threshold = 120s -> 150s qualifies!
+            // COURSE_B (30s): only peeked (seenCourseIds + lastCourseId + 30s) -> must NOT qualify!
+            // HIMYM_LONG (211s): threshold = 600s -> 90s does NOT qualify as a whole course,
+            //   so ONLY sentence 3 (listened 3 times) and sentence 24 (bookmarked) qualify!
+            practicedMsByCourse = mapOf("COURSE_A" to 150_000L, "COURSE_B" to 30_000L, "HIMYM_LONG" to 90_000L),
+            seenCourseIds = setOf("COURSE_A", "COURSE_B", "HIMYM_LONG"),
+            lastCourseId = "COURSE_B",
+            savedKeys = setOf("HIMYM_LONG" to 24),
+            maxPositionFor = { if (it == "HIMYM_LONG") 25 else 5 },
+            sentenceListens = mapOf("HIMYM_LONG:3" to 3, "COURSE_B:0" to 2)
         )
         val keys = learned.map { it.key }.toSet()
-        assertTrue("Practiced short course must be included", "COURSE_A:0:0" in keys)
-        assertFalse("Never-opened course COURSE_B must NOT be quizzed", keys.any { it.startsWith("COURSE_B:") })
-        assertTrue("Reached early sentence in long episode must be included", "HIMYM_LONG:3:0" in keys)
-        assertTrue("Reached mid sentence in long episode must be included", "HIMYM_LONG:24:1" in keys)
-        assertFalse("Unreached sentence 74 while at sentence 25 must NOT be quizzed", "HIMYM_LONG:74:2" in keys)
+        assertTrue("Deeply practiced short course (>= 2 min) must be included", "COURSE_A:0:0" in keys)
+        assertFalse("Peeked course COURSE_B with only 2 listens must NOT be quizzed", keys.any { it.startsWith("COURSE_B:") })
+        assertTrue("Sentence listened 3 times must unlock its expression", "HIMYM_LONG:3:0" in keys)
+        assertTrue("Bookmarked sentence must immediately unlock its expression", "HIMYM_LONG:24:1" in keys)
+        assertFalse("Unreached sentence 74 must NOT be quizzed", "HIMYM_LONG:74:2" in keys)
+
+        // Sentence listen counter serialization round-trips cleanly.
+        val listens = mapOf("COURSE_A:2" to 4, "HIMYM_LONG:3" to 3)
+        assertEquals(listens, parseSentenceListens(serializeSentenceListens(listens)))
+        assertEquals(120_000L, courseQuizMasteryThresholdMs(30))
+        assertEquals(270_000L, courseQuizMasteryThresholdMs(90))
+        assertEquals(600_000L, courseQuizMasteryThresholdMs(350))
     }
 
     @Test fun pickNextCardUsesFsrsPriorityAndProgressiveModes() {

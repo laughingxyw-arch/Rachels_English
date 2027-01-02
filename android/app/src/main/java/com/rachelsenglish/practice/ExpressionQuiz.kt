@@ -186,37 +186,62 @@ internal fun flattenExpressions(courses: List<Course>): List<FlatExpression> {
     return result
 }
 
+const val QUIZ_MIN_SENTENCE_LISTENS = 3
+const val QUIZ_MIN_COURSE_PRACTICE_MS = 120_000L
+const val QUIZ_MAX_COURSE_TARGET_MS = 600_000L
+
+internal fun courseQuizMasteryThresholdMs(courseSeconds: Int): Long =
+    maxOf(QUIZ_MIN_COURSE_PRACTICE_MS, minOf(QUIZ_MAX_COURSE_TARGET_MS, courseSeconds.coerceAtLeast(0) * 3_000L))
+
+internal fun parseSentenceListens(raw: String?): Map<String, Int> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    val out = LinkedHashMap<String, Int>()
+    raw.lineSequence().forEach { line ->
+        val sep = line.lastIndexOf('|')
+        if (sep > 0) {
+            val key = line.substring(0, sep)
+            val count = line.substring(sep + 1).toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
+            if (count > 0) out[key] = count
+        }
+    }
+    return out
+}
+
+internal fun serializeSentenceListens(counts: Map<String, Int>): String =
+    counts.entries.filter { it.value > 0 }.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|$v" }
+
 /**
- * Only collects expressions from courses the learner has actually opened or practiced.
- * For long episodes (`count > 20`, e.g. HIMYM), also respects reading progress so the quiz
- * never ambushes the user with unreached sentences (e.g. sentence 75 while on sentence 26).
+ * Only collects expressions the learner has genuinely studied enough to form contextual intuition:
+ * 1) The sentence containing this expression has been actively listened to >= 3 times, OR
+ * 2) The learner explicitly bookmarked the sentence, OR
+ * 3) Historical/deep course mastery fallback: cumulative real listening/shadowing time on the course
+ *    reaches `max(2 min, min(10 min, 3x course audio duration))` (and for long episodes, only within
+ *    sentences already reached).
+ * Merely opening or peeking at a course (`seenCourseIds` / `lastCourseId`) never ambushes the quiz.
  */
 internal fun collectLearnedExpressions(
     courses: List<Course>,
     practicedMsByCourse: Map<String, Long>,
-    seenCourseIds: Set<String>,
-    lastCourseId: String?,
-    savedKeys: Set<Pair<String, Int>>,
-    maxPositionFor: (String) -> Int
+    seenCourseIds: Set<String> = emptySet(),
+    lastCourseId: String? = null,
+    savedKeys: Set<Pair<String, Int>> = emptySet(),
+    maxPositionFor: (String) -> Int = { 0 },
+    sentenceListens: Map<String, Int> = emptyMap()
 ): List<FlatExpression> {
     val result = ArrayList<FlatExpression>()
     for (course in courses) {
         if (course.expressions.isEmpty()) continue
         val practicedMs = practicedMsByCourse[course.id] ?: 0L
         val maxPos = maxPositionFor(course.id)
-        val hasBookmark = savedKeys.any { it.first == course.id }
-        val learned = practicedMs > 0L ||
-            course.id in seenCourseIds ||
-            course.id == lastCourseId ||
-            maxPos > 0 ||
-            hasBookmark
-        if (!learned) continue
-
-        val restrictLongEpisode = course.count > 20 && practicedMs < 240_000L && maxPos < course.count - 3
+        val courseMastered = practicedMs >= courseQuizMasteryThresholdMs(course.seconds)
+        val restrictLongEpisode = course.count > 20 && maxPos < course.count - 3
         val reachLimit = maxOf(maxPos + 1, 8)
         course.expressions.forEachIndexed { idx, expr ->
-            val reached = !restrictLongEpisode || expr.group <= reachLimit || (course.id to expr.group) in savedKeys
-            if (reached) {
+            val sentenceKey = "${course.id}:${expr.group}"
+            val listenCount = sentenceListens[sentenceKey] ?: 0
+            val bookmarked = (course.id to expr.group) in savedKeys
+            val reachedByCourseMastery = courseMastered && (!restrictLongEpisode || expr.group <= reachLimit)
+            if (listenCount >= QUIZ_MIN_SENTENCE_LISTENS || bookmarked || reachedByCourseMastery) {
                 result.add(FlatExpression("${course.id}:${expr.group}:$idx", course, expr))
             }
         }
@@ -546,14 +571,13 @@ internal fun ExpressionQuizPane(
     val today = model.currentDay
     val overview = remember(model, model.studyRevision, today) { studyOverview(model.studySnapshot(), today) }
     val allFlat = remember(model.courses) { flattenExpressions(model.courses) }
-    val learnedFlat = remember(model.courses, overview, model.seenCourseIds, model.lastCourseId, model.savedKeySet, model.lastCoursePosition) {
+    val learnedFlat = remember(model.courses, overview, model.savedKeySet, model.lastCoursePosition, model.sentenceListens) {
         collectLearnedExpressions(
             courses = model.courses,
             practicedMsByCourse = overview.byCourse,
-            seenCourseIds = model.seenCourseIds,
-            lastCourseId = model.lastCourseId,
             savedKeys = model.savedKeySet,
-            maxPositionFor = model::maxReachedPosition
+            maxPositionFor = model::maxReachedPosition,
+            sentenceListens = model.sentenceListens
         )
     }
 
@@ -845,7 +869,7 @@ internal fun ExpressionQuizPane(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            "先去听任意一节课程，学过的核心词组就会自动收录进来——随时右滑刷一个是一个，零压力巩固语感。",
+                            "把喜欢的句子听满 3 遍，或点亮书签收藏，里面的地道表达就会自动收录进来——随时右滑刷一个是一个，零压力巩固语感。",
                             fontSize = 13.sp,
                             lineHeight = 21.sp,
                             color = palette.muted,

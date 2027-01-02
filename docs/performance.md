@@ -96,6 +96,11 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.62 升级 `FrostedSurface` 为原生链式 `RenderEffect`（饱和度/微提亮鲜活度矩阵 + 24dp 模糊 + 缓存 64×64 微噪点 + 折射细边）与 `Transport` 96dp 底部全收口渐隐，并上线单句 3 遍真实听播驱动的抽查准入算法：
+- `RenderEffect.createChainEffect`、`ColorMatrix` 与 `GlassNoisePaint`（进程级单一 64×64 `BitmapShader`）均按尺寸/主题缓存，过滤范围维持既有局部浮动表面（主播放器最大 `360dp × 104dp`），不增加全屏模糊、每帧分配或额外依赖；高对比度与减少透明效果回退纯色分支保持不变。
+- `recordSentenceListen` 仅在离散切句且有 2.5s 防抖时更新本地计数，零高频音频帧订阅。
+- 小米 15 / Android 16 真机 120Hz 帧时间（特别是 24dp 链式模糊在高速滚动下的 GPU 耗时）**未验证**，待升级后打开 `PerfOverlay` 实测复核。
+
 0.2.61 将学习记录中的抽查记录彻底独立为按日词组清单复盘（口径 A），不折算假分钟：
 - `flattenExpressions` 与每日抽查词组映射按离散 `courses` 与 `quizDaily` 缓存；`StudyDayQuizSection` 使用静态 `FlowRow` 胶囊与有界 `AnimatedVisibility` 展开释义，月历纯抽查日暖琥珀小点复用既有 `MonthHeatmapPage` 单层 `drawWithCache`，无新增阴影、离屏图层或模糊过滤；小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
 
