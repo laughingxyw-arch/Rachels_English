@@ -127,10 +127,25 @@ internal fun fsrsFamiliarity(entry: QuizMemoryEntry?): FsrsFamiliarity = when {
 }
 
 /**
- * Progressive retrieval stage:
- * - New / weak (S < 2d): fast 4-choice recognition for high-momentum wins
- * - Consolidating (2d <= S < 10d): active recall flip-card (speak aloud before reveal)
- * - Mature (S >= 10d): audio-first blind listening (falls back to flip-card when muted)
+ * Whether a CHOICE card should upgrade from easy random options (Lv1) to
+ * semantically/structurally confusable distractors (Lv2 易混辨析).
+ */
+internal fun fsrsHardChoice(entry: QuizMemoryEntry?): Boolean =
+    entry != null && entry.seen >= 1 && (entry.stability >= 1.0 || entry.missed == 0)
+
+/**
+ * Whether a RECALL card should hide the English sentence skeleton and prompt with
+ * pure highlighted Chinese only (Lv3 纯中直觉), relying on native audio for hint/reveal.
+ */
+internal fun fsrsPureZhRecall(entry: QuizMemoryEntry?): Boolean =
+    entry != null && entry.missed == 0 && (entry.stability >= 5.0 || (entry.seen >= 3 && entry.stability >= 3.5))
+
+/**
+ * Progressive retrieval stage (100% real native audio throughout):
+ * - Lv1 New / weak (seen == 0 or missed > 0 or S < 1.5d): fast 4-choice recognition
+ * - Lv2 First consolidation (seen == 1 & clean): confusable 4-choice discrimination (易混辨析)
+ * - Lv3 Consolidating (seen >= 2 & S in 2d..10d): active recall (English cloze -> pure Chinese)
+ * - Lv4 Mature (S >= 10d): alternates between blind audio (LISTEN) and pure-Chinese recall
  */
 internal fun fsrsTargetMode(
     entry: QuizMemoryEntry?,
@@ -139,15 +154,21 @@ internal fun fsrsTargetMode(
     turnIndex: Int
 ): QuizCardMode {
     val s = entry?.stability ?: 0.0
-    if (s >= 10.0 && (entry?.missed ?: 0) == 0) {
-        return if (muted) QuizCardMode.RECALL else QuizCardMode.LISTEN
+    val seen = entry?.seen ?: 0
+    val missed = entry?.missed ?: 0
+    if (s >= 10.0 && missed == 0) {
+        return if (muted) QuizCardMode.RECALL else if (turnIndex % 2 == 0) QuizCardMode.LISTEN else QuizCardMode.RECALL
     }
-    if (s >= 2.0 && (entry?.missed ?: 0) == 0) {
+    if (seen == 1 && missed == 0 && canChoice) {
+        return QuizCardMode.CHOICE
+    }
+    if (s >= 2.0 && missed == 0) {
+        if (canChoice && s < 6.0 && turnIndex > 0 && turnIndex % 5 == 4) return QuizCardMode.CHOICE
         return QuizCardMode.RECALL
     }
     if (!canChoice) return QuizCardMode.RECALL
     // Even for brand-new phrases, sprinkle 1 in 4 active-recall cards after the opener for variety.
-    return if (turnIndex > 0 && turnIndex % 4 == 3 && (entry?.seen ?: 0) > 0) QuizCardMode.RECALL else QuizCardMode.CHOICE
+    return if (turnIndex > 0 && turnIndex % 4 == 3 && seen > 0) QuizCardMode.RECALL else QuizCardMode.CHOICE
 }
 
 /**

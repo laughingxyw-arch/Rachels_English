@@ -41,16 +41,33 @@ class FsrsSchedulerTest {
         assertTrue("Stability grows strongly after recovery", entry!!.stability > 8.0)
     }
 
-    @Test fun progressiveModesAdvanceFromChoiceToRecallToBlindListen() {
+    @Test fun progressiveModesAdvanceFromChoiceToConfusableToPureZhRecallToBlindListen() {
         val newEntry = QuizMemoryEntry(seen = 0, stability = 0.0)
         assertEquals(QuizCardMode.CHOICE, fsrsTargetMode(newEntry, canChoice = true, muted = false, turnIndex = 0))
+        assertFalse(fsrsHardChoice(newEntry))
+        assertFalse(fsrsPureZhRecall(newEntry))
 
+        // First consolidation (seen == 1, clean) serves confusable 4-choice discrimination (Lv2)
+        val firstReview = QuizMemoryEntry(seen = 1, missed = 0, stability = 2.4)
+        assertEquals(QuizCardMode.CHOICE, fsrsTargetMode(firstReview, canChoice = true, muted = false, turnIndex = 0))
+        assertTrue(fsrsHardChoice(firstReview))
+
+        // Early RECALL (seen == 2, S = 4.5) keeps English cloze bridge
         val midEntry = QuizMemoryEntry(seen = 2, missed = 0, stability = 4.5)
         assertEquals(QuizCardMode.RECALL, fsrsTargetMode(midEntry, canChoice = true, muted = false, turnIndex = 0))
+        assertFalse(fsrsPureZhRecall(midEntry))
         assertEquals(FsrsFamiliarity.LEARNING, fsrsFamiliarity(midEntry))
 
+        // Stronger RECALL (S >= 5.0 or seen >= 3 & S >= 3.5) unlocks pure-Chinese recall (Lv3)
+        val pureZhEntry = QuizMemoryEntry(seen = 2, missed = 0, stability = 5.5)
+        assertEquals(QuizCardMode.RECALL, fsrsTargetMode(pureZhEntry, canChoice = true, muted = false, turnIndex = 0))
+        assertTrue(fsrsPureZhRecall(pureZhEntry))
+
+        // Mature (S >= 10d) alternates between blind audio (even turn) and pure-Chinese recall (odd turn)
         val matureEntry = QuizMemoryEntry(seen = 5, missed = 0, stability = 14.0)
         assertEquals(QuizCardMode.LISTEN, fsrsTargetMode(matureEntry, canChoice = true, muted = false, turnIndex = 0))
+        assertEquals(QuizCardMode.RECALL, fsrsTargetMode(matureEntry, canChoice = true, muted = false, turnIndex = 1))
+        assertTrue(fsrsPureZhRecall(matureEntry))
         assertEquals("Muted commute gracefully falls back from blind listen to flip-card",
             QuizCardMode.RECALL, fsrsTargetMode(matureEntry, canChoice = true, muted = true, turnIndex = 0))
         assertEquals(FsrsFamiliarity.INTUITIVE, fsrsFamiliarity(matureEntry))

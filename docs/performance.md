@@ -96,6 +96,11 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.64 为抽查页新增「今日已刷 X 词」可点弹窗抽屉（`TodayQuizSheet`）、熟词易混干扰项（`QuizConfusables`）与纯中直觉无英文骨架回忆（`pureZhRecall`）：
+- `pickConfusableDistractors` 仅在离散切题时执行轻量内存查表与词形打分，零每帧分配与网络请求；`pureZhRecall` 复用既有卡片布局与原声播放链路，减少未揭晓前的文本绘制量。
+- `TodayQuizSheet` 复用既有 `ModalBottomSheet` + `FrostedSurface(SurfaceWeight.Panel)`（局部面板过滤，不增加常驻模糊区域），小箭头与播放三角全部在 `drawWithCache` 缓存矢量路径，关闭即销毁，不订阅音频逐帧进度。
+- 小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
+
 0.2.63 移除悬浮播放器（`Transport`）底部的 96dp 全宽底色渐变遮罩（减少每帧一次全宽 alpha 渐变填充过度绘制），保留既有悬浮位置、`360dp × 104dp` 局部磨砂过滤表面与 `WaitCaption` 20dp 预留槽；留白倒计时提示仅在可见期间附加轻薄圆角实色胶囊（无新增模糊过滤或离屏图层）。小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
 
 0.2.62 升级 `FrostedSurface` 为原生链式 `RenderEffect`（饱和度/微提亮鲜活度矩阵 + 24dp 模糊 + 缓存 64×64 微噪点 + 折射细边）与 `Transport` 96dp 底部全收口渐隐，并上线单句 3 遍真实听播驱动的抽查准入算法：

@@ -171,4 +171,68 @@ class ExpressionQuizTest {
         assertNotNull(fallbackParts)
         assertEquals("一本正经地", fallbackParts!!.target)
     }
+
+    @Test fun confusableDistractorsUpgradeFamiliarChoiceAndAvoidLeaks() {
+        val course = Course(
+            id = "CONF_TEST",
+            title = "测试课程",
+            subtitle = "访谈",
+            cover = "a.webp",
+            version = "1",
+            source = "s",
+            base = "b",
+            seconds = 35,
+            count = 5,
+            expressions = listOf(
+                CourseExpression(0, "figure out", "figure out", "弄明白", "I need to figure out how to find out later.", "我得弄明白。"),
+                CourseExpression(1, "What's your take?", "What's your take?", "你怎么看", "What's your take? Tell me.", "你怎么看？"),
+                CourseExpression(2, "pull it together", "pull oneself together", "振作起来", "You need to pull it together.", "你得振作起来。"),
+                CourseExpression(3, "put it off", "put sth. off", "推迟", "Don't put it off.", "别拖延。"),
+                CourseExpression(4, "keep it up", "keep it up", "保持下去", "Keep it up!", "继续保持！"),
+                CourseExpression(5, "work it out", "work sth. out", "解决", "We will work it out.", "我们会解决的。"),
+                CourseExpression(6, "pay for rent", "pay for rent", "付房租", "I pay for rent.", "我付房租。")
+            )
+        )
+        val all = flattenExpressions(listOf(course))
+
+        // Curated cluster for "figure out" must pick phrasal-verb confusables and skip "find out" which appears in the sentence.
+        val figFlat = all[0]
+        val figDistractors = pickConfusableDistractors(figFlat, all, Random(7))
+        assertEquals(3, figDistractors.size)
+        val curatedAllowed = setOf("work out", "turn out", "sort out", "point out")
+        assertTrue("Expected curated confusables, got $figDistractors", figDistractors.all { it in curatedAllowed })
+        assertFalse("Must not leak text already in sentence", figDistractors.any { it.equals("find out", ignoreCase = true) })
+
+        // Surface style (capitalization + trailing '?') must match target so punctuation cannot leak answers.
+        val qFlat = all[1]
+        val qDistractors = pickConfusableDistractors(qFlat, all, Random(7))
+        assertEquals(3, qDistractors.size)
+        assertTrue("Question distractors must match capitalization and '?': $qDistractors", qDistractors.all { it.first().isUpperCase() && it.endsWith("?") })
+
+        // Unlisted expression falls back to structural similarity (matching word shape & "it" structure).
+        val structuralCard = buildQuizCardForExpression(
+            chosen = all[2],
+            pool = all,
+            allExpressions = all,
+            entry = QuizMemoryEntry(seen = 1, missed = 0, stability = 2.4),
+            turnIndex = 0,
+            random = Random(3)
+        )
+        assertEquals(QuizCardMode.CHOICE, structuralCard.mode)
+        assertTrue("First consolidation must activate hardChoice", structuralCard.hardChoice)
+        assertEquals(4, structuralCard.options.size)
+        assertTrue("pull it together" in structuralCard.options)
+
+        // Stronger phrase in RECALL mode must unlock pureZhRecall (no English skeleton).
+        val pureZhCard = buildQuizCardForExpression(
+            chosen = figFlat,
+            pool = all,
+            allExpressions = all,
+            entry = QuizMemoryEntry(seen = 3, missed = 0, stability = 6.2),
+            turnIndex = 0,
+            random = Random(3)
+        )
+        assertEquals(QuizCardMode.RECALL, pureZhCard.mode)
+        assertTrue("Mature recall must hide English skeleton", pureZhCard.pureZhRecall)
+    }
 }
