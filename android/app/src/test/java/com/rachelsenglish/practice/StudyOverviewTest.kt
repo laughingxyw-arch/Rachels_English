@@ -116,4 +116,15 @@ class StudyOverviewTest {
   assertEquals(42,nov.cells.size)
   assertEquals(0,nov.practicedDays)
  }
+ @Test fun studyOverviewExcludesSyntheticQuizRowsFromListeningDurations(){
+  val today=LocalDate.of(2027,1,2)
+  val rows=listOf(
+   StudyDay("2027-01-02",EXPRESSION_QUIZ_COURSE_ID,120_000L,120_000L),
+   StudyDay("2027-01-02","real-course",180_000L,60_000L)
+  )
+  val result=studyOverview(rows,today)
+  assertEquals(240_000L,result.week.effectiveMs)
+  assertEquals(1,result.rowsByDay[today]?.size)
+  assertEquals("real-course",result.rowsByDay[today]?.first()?.course)
+ }
 }

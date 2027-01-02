@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.rachelsenglish.practice
 
 import androidx.compose.animation.*
@@ -69,7 +70,13 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
 }
 
 /** A snapshot isolates the calendar from live audio ticks. Pager offsets use lazy placement. */
-@Composable internal fun UtilityPage(model: PracticeModel, back: () -> Unit, preferences: () -> Unit, open: (Course) -> Unit) {
+@Composable internal fun UtilityPage(
+    model: PracticeModel,
+    back: () -> Unit,
+    preferences: () -> Unit,
+    open: (Course) -> Unit,
+    openAtSentence: (Course, Int) -> Unit = { c, _ -> open(c) }
+) {
     val palette = LocalPracticePalette.current
     LaunchedEffect(Unit) { model.syncStudy() }
     val today = model.currentDay
@@ -110,6 +117,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     today = today,
                     repo = model.repository,
                     quizCardsOn = model::quizCardsOn,
+                    quizStatOn = model::quizDayStatOn,
+                    openAtSentence = openAtSentence,
                     lifetimeQuizCards = model.lifetimeQuizCards,
                     lifetimeQuizRounds = model.lifetimeQuizRounds,
                     dailyGoalMinutes = model.dailyGoalMinutes,
@@ -127,6 +136,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     today: LocalDate = LocalDate.now(),
     repo: CourseRepository? = null,
     quizCardsOn: (LocalDate) -> Int = { 0 },
+    quizStatOn: (LocalDate) -> QuizDailyStat = { QuizDailyStat(cards = quizCardsOn(it)) },
+    openAtSentence: (Course, Int) -> Unit = { c, _ -> open(c) },
     lifetimeQuizCards: Int = 0,
     lifetimeQuizRounds: Int = 0,
     dailyGoalMinutes: Int = DEFAULT_DAILY_GOAL_MINUTES,
@@ -148,6 +159,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     var expandedDay by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(selectedText) { expandedDay = null }
     val courseMap = remember(courses) { courses.associateBy { it.id } }
+    val exprMap = remember(courses) { flattenExpressions(courses).associateBy { it.key } }
 
     suspend fun selectDay(date: LocalDate, showWindow: Boolean = true) {
         selectedText = date.toString()
@@ -423,6 +435,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 MonthHeatmapPage(
                     grid = grid,
                     totals = totals,
+                    quizCardsOn = { quizStatOn(it).cards },
                     today = today,
                     selected = selected,
                     wide = wide,
@@ -443,7 +456,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = topPad)
-                .height(detailHeight)
+                .heightIn(min = detailHeight)
                 .testTag("study-days")
                 .semantics {
                     this[StudySelectedDayKey] = selectedText
@@ -456,7 +469,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
             val date = remember(page) { LocalDate.ofEpochDay(page.toLong()) }
             val dayRows = overview.rowsByDay[date].orEmpty()
             val dayTotals = overview.byDay[date] ?: StudyTotals()
-            val dayQuizCards = quizCardsOn(date)
+            val dayQuizStat = quizStatOn(date)
+            val dayQuizCards = dayQuizStat.cards
             val expanded = expandedDay == date.toString()
 
             Column(
@@ -597,8 +611,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 }
 
                 dayRows.forEach { row ->
-                    val isQuiz = row.course == EXPRESSION_QUIZ_COURSE_ID
-                    val course = if (isQuiz) null else courseMap[row.course]
+                    val course = courseMap[row.course]
                     val rowDuration = row.audioMs + row.shadowMs
                     Row(
                         Modifier
@@ -615,13 +628,11 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (isQuiz) {
-                            StudyQuizBadge(dark = palette.dark)
-                        } else if (course != null && repo != null) {
+                        if (course != null && repo != null) {
                             StudyMiniCover(course, repo)
                         }
                         Text(
-                            text = if (isQuiz) "表达快闪抽查" else (course?.title ?: "已移除的课程"),
+                            text = course?.title ?: "已移除的课程",
                             fontSize = 14.sp,
                             lineHeight = 20.sp,
                             fontWeight = FontWeight.Medium,
@@ -641,6 +652,16 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         )
                         if (course != null) Text("›", color = palette.muted)
                     }
+                }
+
+                if (dayQuizStat.cards > 0 || dayQuizStat.exprKeys.isNotEmpty()) {
+                    StudyDayQuizSection(
+                        stat = dayQuizStat,
+                        exprMap = exprMap,
+                        amber = amber,
+                        hasCourseRows = dayRows.isNotEmpty(),
+                        onOpenAtSentence = openAtSentence
+                    )
                 }
             }
         }
@@ -712,6 +733,7 @@ private fun AnimatedStudyDurationText(
 private fun MonthHeatmapPage(
     grid: MonthCalendarGrid,
     totals: Map<LocalDate, Long>,
+    quizCardsOn: (LocalDate) -> Int,
     today: LocalDate,
     selected: LocalDate,
     wide: Boolean,
@@ -720,6 +742,7 @@ private fun MonthHeatmapPage(
     onSelectDay: (LocalDate) -> Unit
 ) {
     val palette = LocalPracticePalette.current
+    val amber = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
     val onAccent = if (palette.dark) Color(0xff102e50) else Color.White
     val rowHeight = if (wide) 32.dp else 34.dp
     val cellCorner = 9.dp
@@ -814,12 +837,14 @@ private fun MonthHeatmapPage(
                             color = heatColors[level],
                             level = level,
                             isSel = date == selected,
+                            hasQuizOnly = level == 0 && quizCardsOn(date) > 0,
                             orderFrac = ((date.dayOfMonth - 1) / 30f).coerceIn(0f, 1f)
                         )
                     }
 
                     onDrawBehind {
                         val p = entranceProgress().coerceIn(0f, 1f)
+                        val quizDotR = 1.6.dp.toPx()
                         tiles.forEach { tile ->
                             val fill = if (tile.level == 0 || p >= 0.995f) {
                                 tile.color
@@ -829,6 +854,16 @@ private fun MonthHeatmapPage(
                                 lerp(baseBg, tile.color, eased)
                             }
                             drawRoundRect(color = fill, topLeft = tile.offset, size = tileSize, cornerRadius = radius)
+                            if (tile.hasQuizOnly) {
+                                drawCircle(
+                                    color = amber.copy(alpha = 0.9f * p),
+                                    radius = quizDotR,
+                                    center = Offset(
+                                        tile.offset.x + tileSide / 2f,
+                                        tile.offset.y + tileSide - 3.6.dp.toPx()
+                                    )
+                                )
+                            }
                             if (tile.isSel) {
                                 drawRoundRect(
                                     color = selColor,
@@ -877,11 +912,178 @@ private fun MonthHeatmapPage(
 }
 
 @Composable
-private fun StudyQuizBadge(dark: Boolean) {
+private fun StudyDayQuizSection(
+    stat: QuizDailyStat,
+    exprMap: Map<String, FlatExpression>,
+    amber: Color,
+    hasCourseRows: Boolean,
+    onOpenAtSentence: (Course, Int) -> Unit
+) {
+    val palette = LocalPracticePalette.current
+    val reduced = LocalReduced.current
+    val resolved = remember(stat.exprKeys, stat.missedKeys, exprMap) {
+        stat.exprKeys.mapNotNull { key ->
+            val flat = exprMap[key] ?: return@mapNotNull null
+            flat to (key in stat.missedKeys)
+        }.sortedByDescending { it.second }
+    }
+    var showAll by remember(stat.exprKeys) { mutableStateOf(false) }
+    var inspectedKey by remember(stat.exprKeys) { mutableStateOf<String?>(null) }
+    val visibleItems = if (showAll || resolved.size <= 8) resolved else resolved.take(8)
+    val inspected = inspectedKey?.let { key -> resolved.firstOrNull { it.first.key == key } }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = if (hasCourseRows) 12.dp else 8.dp)
+            .testTag("study-day-quiz-section")
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StudyQuizMiniSpark(dark = palette.dark)
+            Text(
+                "表达抽查",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.ink,
+                modifier = Modifier.weight(1f)
+            )
+            val countLabel = when {
+                resolved.isNotEmpty() && stat.cards > resolved.size -> "${resolved.size} 个词组 · 刷过 ${stat.cards} 次"
+                resolved.isNotEmpty() -> "${resolved.size} 个词组"
+                else -> "抽查 ${stat.cards} 词" + if (stat.rounds > 0) " · ${stat.rounds} 轮" else ""
+            }
+            Text(
+                countLabel,
+                fontSize = 11.sp,
+                color = palette.muted,
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
+        }
+
+        if (visibleItems.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                visibleItems.forEach { (flat, hadMiss) ->
+                    val active = inspectedKey == flat.key
+                    val phraseLabel = flat.expression.phrase.ifBlank { flat.expression.text }
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (active) palette.selected else palette.background)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { inspectedKey = if (active) null else flat.key }
+                            )
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (hadMiss) {
+                            Box(
+                                Modifier
+                                    .size(5.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(amber)
+                            )
+                        }
+                        Text(
+                            text = phraseLabel,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                            color = if (active) palette.accent else palette.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (resolved.size > 8) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(palette.background)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { showAll = !showAll }
+                            )
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            if (showAll) "收起" else "+${resolved.size - 8}",
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = palette.accent,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = inspected != null,
+                enter = if (reduced) EnterTransition.None else expandVertically(spring(1f, 560f)) + fadeIn(tween(140)),
+                exit = if (reduced) ExitTransition.None else shrinkVertically(tween(140)) + fadeOut(tween(100))
+            ) {
+                inspected?.let { (flat, hadMiss) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.background)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onOpenAtSentence(flat.course, flat.expression.group) }
+                            )
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = shortExpressionGloss(flat.expression.zh).ifBlank { flat.expression.zh },
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.ink
+                            )
+                            Text(
+                                text = flat.course.title + if (hadMiss) " · 需多巩固" else "",
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                color = if (hadMiss) amber else palette.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        Text("回原课 ›", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = palette.accent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyQuizMiniSpark(dark: Boolean) {
     Box(
         Modifier
-            .size(44.dp, 28.dp)
-            .clip(RoundedCornerShape(7.dp))
+            .size(18.dp)
+            .clip(RoundedCornerShape(5.dp))
             .drawWithCache {
                 val gradient = Brush.linearGradient(
                     colors = if (dark) listOf(Color(0xFFD08D2B), Color(0xFF9F6015))
@@ -892,12 +1094,12 @@ private fun StudyQuizBadge(dark: Boolean) {
                 val cx = size.width / 2f
                 val cy = size.height / 2f
                 val bolt = Path().apply {
-                    moveTo(cx + 1.2.dp.toPx(), cy - 6.8.dp.toPx())
-                    lineTo(cx - 4.6.dp.toPx(), cy + 0.8.dp.toPx())
-                    lineTo(cx - 0.3.dp.toPx(), cy + 0.8.dp.toPx())
-                    lineTo(cx - 1.4.dp.toPx(), cy + 6.8.dp.toPx())
-                    lineTo(cx + 4.6.dp.toPx(), cy - 0.9.dp.toPx())
-                    lineTo(cx + 0.3.dp.toPx(), cy - 0.9.dp.toPx())
+                    moveTo(cx + 0.8.dp.toPx(), cy - 4.6.dp.toPx())
+                    lineTo(cx - 3.1.dp.toPx(), cy + 0.5.dp.toPx())
+                    lineTo(cx - 0.2.dp.toPx(), cy + 0.5.dp.toPx())
+                    lineTo(cx - 0.9.dp.toPx(), cy + 4.6.dp.toPx())
+                    lineTo(cx + 3.1.dp.toPx(), cy - 0.6.dp.toPx())
+                    lineTo(cx + 0.2.dp.toPx(), cy - 0.6.dp.toPx())
                     close()
                 }
                 onDrawBehind {
@@ -1391,6 +1593,7 @@ private data class MonthHeatTile(
     val color: Color,
     val level: Int,
     val isSel: Boolean,
+    val hasQuizOnly: Boolean,
     val orderFrac: Float
 )
 

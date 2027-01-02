@@ -266,6 +266,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     val lifetimeQuizCards: Int get()=quizDaily.values.sumOf {it.cards}
     val lifetimeQuizRounds: Int get()=quizDaily.values.sumOf {it.rounds}
     fun quizCardsOn(day: java.time.LocalDate): Int = quizDaily[day.toString()]?.cards?:0
+    fun quizDayStatOn(day: java.time.LocalDate): QuizDailyStat = quizDaily[day.toString()]?:QuizDailyStat()
     fun toggleQuizMuted(){}
     fun recordQuizAnswer(exprKey: String,missed: Boolean,responseMs: Long=3_500L,usedHint: Boolean=false){
         refreshCurrentDay()
@@ -274,24 +275,18 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         val updated=fsrsReview(quizMemory[exprKey],grade,now)
         val nextMem=quizMemory+(exprKey to updated)
         quizMemory=nextMem
-        val editor=prefs.edit().putString("quiz-memory-v1",serializeQuizMemory(nextMem))
-        if(!missed){
-            val dayKey=currentDay.toString()
-            val oldDay=quizDaily[dayKey]?:QuizDailyStat()
-            val nextDaily=quizDaily+(dayKey to oldDay.copy(cards=oldDay.cards+1))
-            quizDaily=nextDaily
-            editor.putString("quiz-daily-v1",serializeQuizDaily(nextDaily))
-            if(studyReady){
-                // Credit 8s active retrieval per cleared expression card (4s audio + 4s active recall shadow),
-                // so every single word immediately counts in Study Records and syncs to cloud D1.
-                studyLedger.credit(EXPRESSION_QUIZ_COURSE_ID,now-8_000L,now,4_000L,4_000L,java.time.ZoneId.systemDefault())
-                studyDirty=true
-                if(!studySyncing&&studySyncStatus!="待同步")studySyncStatus="待同步"
-                flushStudy()
-                studyRevision++
-            }
-        }
-        editor.apply()
+        val dayKey=currentDay.toString()
+        val oldDay=quizDaily[dayKey]?:QuizDailyStat()
+        val nextKeys=if(exprKey in oldDay.exprKeys)oldDay.exprKeys else oldDay.exprKeys+exprKey
+        val nextMissed=if(missed||usedHint)oldDay.missedKeys+exprKey else oldDay.missedKeys
+        val nextCards=if(!missed)oldDay.cards+1 else oldDay.cards
+        val nextDaily=quizDaily+(dayKey to oldDay.copy(cards=nextCards,exprKeys=nextKeys,missedKeys=nextMissed))
+        quizDaily=nextDaily
+        prefs.edit()
+            .putString("quiz-memory-v1",serializeQuizMemory(nextMem))
+            .putString("quiz-daily-v1",serializeQuizDaily(nextDaily))
+            .apply()
+        studyRevision++
     }
     private fun boostPassiveSentenceExpressions(course: Course,sentenceId: Int){
         if(course.expressions.isEmpty())return

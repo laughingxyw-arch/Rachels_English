@@ -90,8 +90,19 @@ class ExpressionQuizTest {
         val migrated = parseQuizMemory("B:1:0|2|0|999999")
         assertEquals(2, migrated["B:1:0"]?.seen)
         assertTrue((migrated["B:1:0"]?.stability ?: 0.0) > 1.0)
-        val daily = mapOf("2027-01-01" to QuizDailyStat(cards = 15, rounds = 1))
+        val daily = mapOf(
+            "2027-01-01" to QuizDailyStat(cards = 15, rounds = 1),
+            "2027-01-02" to QuizDailyStat(
+                cards = 8,
+                rounds = 1,
+                exprKeys = listOf("A:0:0", "B:2:1"),
+                missedKeys = setOf("B:2:1")
+            )
+        )
         assertEquals(daily, parseQuizDaily(serializeQuizDaily(daily)))
+        // Legacy 3-column daily stats parse cleanly with empty phrase lists.
+        val legacyDaily = parseQuizDaily("2026-12-31|12|2")
+        assertEquals(QuizDailyStat(cards = 12, rounds = 2), legacyDaily["2026-12-31"])
     }
 
     @Test fun verbatimClozeAndPatternFootnotePreferSpokenIntuition() {

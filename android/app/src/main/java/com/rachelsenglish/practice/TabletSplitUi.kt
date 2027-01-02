@@ -148,6 +148,10 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                                 open = { course ->
                                     onCloseUtility()
                                     model.open(course)
+                                },
+                                openAtSentence = { course, sentenceId ->
+                                    onCloseUtility()
+                                    model.openAtSentence(course, sentenceId, autoPlay = true)
                                 }
                             )
                         }

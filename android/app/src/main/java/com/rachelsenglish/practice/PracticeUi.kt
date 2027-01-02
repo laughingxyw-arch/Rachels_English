@@ -292,7 +292,13 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                                 if(isExpressions) {
                                     ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={model.trackFeature("quiz_open_button");quizOpen=true;quizJumpTarget=true;quizJumpSeq++;closeRecords()})
                                 } else {
-                                    UtilityPage(model,closeRecords,{settings=true},{course->closeRecords();model.open(course)})
+                                    UtilityPage(
+                                        model = model,
+                                        back = closeRecords,
+                                        preferences = { settings = true },
+                                        open = { course -> closeRecords(); model.open(course) },
+                                        openAtSentence = { course, sentenceId -> closeRecords(); model.openAtSentence(course, sentenceId, autoPlay = true) }
+                                    )
                                 }
                             }
                             if(isExpressions) {
