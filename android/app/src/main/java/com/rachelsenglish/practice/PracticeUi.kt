@@ -229,6 +229,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         }
                     )
                 } else {
+                    val needsMainBackdrop=environment.frosted&&(model.readingLesson!=null||(homePlayback&&!quizOpen)||model.noticeBanner!=null||settings)
                     SharedTransitionLayout(Modifier.fillMaxSize().graphicsLayer {
                         // Read the sheet's live offset in the layer phase, not in composition.
                         // This also follows drag reversal and restores the background while hiding.
@@ -237,7 +238,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                         scaleX=scale;scaleY=scale
                         translationX=-size.width*.22f*recordsProgress.value
                         alpha=(1f-recordsProgress.value).coerceIn(0f,1f)
-                    }.testTag("reading-space").semantics {this[ReadingSceneActiveKey]=transition.currentState!=null||transition.targetState!=null}.then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).captureBackdrop(backdrop)) {
+                    }.testTag("reading-space").semantics {this[ReadingSceneActiveKey]=transition.currentState!=null||transition.targetState!=null}.then(if(utilityPage!=null)Modifier.clearAndSetSemantics {} else Modifier).captureBackdrop(backdrop,enabled=needsMainBackdrop)) {
                         val shared=this
                         transition.AnimatedContent(contentKey={it?.course?.id?:"home"},
                             transitionSpec={(if(targetState==null)homeTransform else lessonTransform).using(null)}) {open ->
@@ -281,7 +282,8 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                             val scale=sheetBackgroundScale(offset,sceneSize.height.toFloat(),sheetHeight,reduced)
                             scaleX=scale;scaleY=scale
                         }.testTag(if(isExpressions)"expressions-space" else "records-space").semantics {this[RecordsProgressKey]=recordsProgress.value}) {
-                            Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop)) {
+                            val needsRecordsBackdrop=environment.frosted&&((isExpressions&&homePlayback)||settings)
+                            Box(Modifier.fillMaxSize().captureBackdrop(recordsBackdrop,enabled=needsRecordsBackdrop)) {
                                 if(isExpressions) {
                                     ExpressionBookScreen(model,closeRecords,{course->closeRecords();model.open(course)},onStartQuiz={model.trackFeature("quiz_open_button");quizOpen=true;quizJumpTarget=true;quizJumpSeq++;closeRecords()})
                                 } else {
@@ -299,6 +301,10 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                     }
                     NoticePill(model,Modifier.align(Alignment.TopCenter).padding(horizontal=20.dp).padding(top=8.dp))
                 }
+                PerfDiagnosticsOverlay(
+                    enabled=model.perfOverlay,
+                    modifier=Modifier.align(Alignment.TopEnd).padding(top=48.dp,end=10.dp)
+                )
             }
             if(settings&&(model.opened!=null||utilityPage!=null))SettingsSheet(model,environment.highContrast,settingsSheet,{sheetHeight=it},{settings=false},generalOnly=utilityPage=="records"||(utilityPage=="expressions"&&model.opened==null))
         }
@@ -342,8 +348,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         // Decoding remains on IO; snapshot notifications return through the UI dispatcher.
         value=withContext(Dispatchers.Main.immediate){repo.cover(c)}
     }
+    val imageBitmap=remember(bitmap){bitmap?.asImageBitmap()}
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Tint)) {
-        bitmap?.let {Image(it.asImageBitmap(),null,Modifier.fillMaxSize().then(if(tagged)Modifier.testTag("cover-ready-${c.id}") else Modifier),contentScale=ContentScale.Crop)}
+        imageBitmap?.let {Image(it,null,Modifier.fillMaxSize().then(if(tagged)Modifier.testTag("cover-ready-${c.id}") else Modifier),contentScale=ContentScale.Crop)}
         Text("${c.seconds}s",fontSize=10.sp,color=Color.White,
             modifier=Modifier.align(Alignment.BottomEnd).padding(5.dp).graphicsLayer {alpha=badge.value}
                 .then(if(tagged)Modifier.testTag("cover-duration-${c.id}").clearAndSetSemantics {this[CoverBadgeOpacityKey]=badge.value} else Modifier)
@@ -454,7 +461,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
         .testTag("library-refresh").semantics {this[LibraryPullKey]=refreshState.distanceFraction;customActions=listOf(CustomAccessibilityAction("更新课程"){latestRequest();true})}) {
         HorizontalPager(
             state=pagerState,
-            beyondViewportPageCount=1,
+            beyondViewportPageCount=2,
             flingBehavior=flingBehavior,
             verticalAlignment=Alignment.Top,
             modifier=Modifier.fillMaxSize().testTag("library-pager")
@@ -481,7 +488,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             } else {
                 val catIdx=pageIndex-1
                 val cat=LibraryCategory.entries[catIdx]
-                val isCurrentPage=pagerState.currentPage==pageIndex
+                // Bind shared elements and test tags strictly to settledPage so crossing 50% mid-swipe
+                // never recomposes 12+ cards or triggers SharedTransitionLayout lookahead re-layout.
+                val isCurrentPage=pagerState.settledPage==pageIndex
                 val entries=remember(courses,cat,expandedSet,model.lastCourseId,model.seenCourseIds,overview){
                     buildLibraryEntries(courses,cat,expandedSet,model.lastCourseId){c->model.isCourseUnseen(c.id,overview.byCourse[c.id]?:0L)}
                 }
@@ -659,7 +668,7 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
                 modifier=Modifier.padding(top=2.dp)
             )
         }
-        if(pagerState.currentPage>=1) {
+        if(pagerState.settledPage>=1) {
             RefreshIndicator(refreshState,refreshing,refreshComplete,Modifier.align(Alignment.TopCenter))
         }
     }
@@ -1103,6 +1112,7 @@ private fun formatSpeed(speed: Float): String = when {
                     CloudStudySetting(model)
                     AppUpdateSetting(model)
                     Setting("使用与错误诊断",model.telemetryEnabled,model::updateTelemetryEnabled)
+                    Setting("120Hz 性能调试浮窗",model.perfOverlay,model::updatePerfOverlay)
                 }
             }
         }

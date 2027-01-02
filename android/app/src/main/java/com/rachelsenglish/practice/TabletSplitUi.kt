@@ -128,10 +128,11 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
             val openLesson = model.opened
             val showTransport = (!recordsVisible && !expressionsVisible && !quizVisible && openLesson != null && !model.quizAudioActive) ||
                 (expressionsVisible && openLesson != null && model.hasPlaybackTask && !model.quizAudioActive)
+            val needsDetailBackdrop = LocalMaterialStyle.current.frosted && (showTransport || model.noticeBanner != null)
             Box(
                 Modifier
                     .fillMaxSize()
-                    .captureBackdrop(detailBackdrop)
+                    .captureBackdrop(detailBackdrop, enabled = needsDetailBackdrop)
             ) {
                 Crossfade(
                     targetState = Triple(utilityPage, openLesson?.course?.id, openLesson),
