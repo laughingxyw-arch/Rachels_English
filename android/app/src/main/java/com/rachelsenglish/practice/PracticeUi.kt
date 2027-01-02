@@ -1043,7 +1043,8 @@ private fun formatSpeed(speed: Float): String = when {
     Box(Modifier.height(20.dp),contentAlignment=Alignment.BottomCenter) {
         androidx.compose.animation.AnimatedVisibility(visible,enter=if(reduced)EnterTransition.None else fadeIn(tween(160)),exit=if(reduced)ExitTransition.None else fadeOut(tween(120))) {
             val text=if(p.prompting)"先试着说出英文 · %.1f 秒".format(model.liveWaitSeconds) else "跟读 · %.1f 秒".format(model.liveWaitSeconds)
-            Text(text,fontSize=11.sp,color=if(highlight)Accent else Muted)
+            val pillAlpha=if(LocalMaterialStyle.current.highContrast)1f else .88f
+            Text(text,fontSize=11.sp,color=if(highlight)Accent else Muted,modifier=Modifier.clip(RoundedCornerShape(999.dp)).background(Surface.copy(alpha=pillAlpha)).padding(horizontal=8.dp))
         }
     }
 }
@@ -1051,18 +1052,12 @@ private fun formatSpeed(speed: Float): String = when {
     val p=model.playbackUi
     val previousCourse by remember(model){derivedStateOf {model.canChangeCourse(-1)}}
     val nextCourse by remember(model){derivedStateOf {model.canChangeCourse(1)}}
-    val backdrop=Backdrop
     var loopExpanded by remember {mutableStateOf(false)}
     val reduced=LocalReduced.current
     // Navigation closes transient choices; returning never resurrects an open tray.
     LaunchedEffect(interactive,home){loopExpanded=false}
     androidx.activity.compose.BackHandler(enabled=loopExpanded&&interactive){loopExpanded=false}
-    Box(modifier.fillMaxWidth().drawWithCache {
-        val fadeHeight=96.dp.toPx().coerceAtMost(size.height)
-        val startY=size.height-fadeHeight
-        val brush=Brush.verticalGradient(0f to Color.Transparent,.42f to backdrop.copy(alpha=.72f),.66f to backdrop,1f to backdrop,startY=startY,endY=size.height)
-        onDrawBehind {drawRect(brush,topLeft=Offset(0f,startY),size=Size(size.width,fadeHeight))}
-    }.padding(horizontal=16.dp).padding(bottom=16.dp),contentAlignment=Alignment.BottomCenter) {
+    Box(modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=16.dp),contentAlignment=Alignment.BottomCenter) {
     Column(Modifier.widthIn(max=360.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         // Choices grow upwards from the dock, leaving the transport under the finger.
         // This opaque tray adds no filtered pixels to the glass surface below.
