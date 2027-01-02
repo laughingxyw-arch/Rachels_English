@@ -20,7 +20,8 @@ window.LESSON = {
         {
           "text": "How's it going?",
           "phrase": "How's it going?",
-          "zh": "最近怎么样？（高频打招呼）"
+          "zh": "最近怎么样？（高频打招呼）",
+          "zhSpan": "最近怎么样？"
         }
       ]
     },
@@ -61,7 +62,8 @@ window.LESSON = {
         {
           "text": "pay for rent",
           "phrase": "pay for rent",
-          "zh": "付房租"
+          "zh": "付房租",
+          "zhSpan": "房租多少钱"
         }
       ]
     },
@@ -90,7 +92,8 @@ window.LESSON = {
         {
           "text": "get jealous",
           "phrase": "get jealous",
-          "zh": "嫉妒；眼红"
+          "zh": "嫉妒；眼红",
+          "zhSpan": "嫉妒"
         }
       ]
     },
@@ -148,7 +151,8 @@ window.LESSON = {
         {
           "text": "come see",
           "phrase": "come see sth.",
-          "zh": "来看看……（美式口语省去 and）"
+          "zh": "来看看……（美式口语省去 and）",
+          "zhSpan": "来看看"
         }
       ]
     },
@@ -238,12 +242,14 @@ window.LESSON = {
         {
           "text": "Here we are",
           "phrase": "Here we are",
-          "zh": "我们到了；就在这儿"
+          "zh": "我们到了；就在这儿",
+          "zhSpan": "到了！"
         },
         {
           "text": "a high compliment",
           "phrase": "a high compliment",
-          "zh": "很高的夸奖；极高的评价"
+          "zh": "很高的夸奖；极高的评价",
+          "zhSpan": "很高的夸奖"
         }
       ]
     },
@@ -289,7 +295,8 @@ window.LESSON = {
         {
           "text": "all in one",
           "phrase": "all in one",
-          "zh": "合二为一；一应俱全全在这儿"
+          "zh": "合二为一；一应俱全全在这儿",
+          "zhSpan": "全在一块儿"
         }
       ]
     }

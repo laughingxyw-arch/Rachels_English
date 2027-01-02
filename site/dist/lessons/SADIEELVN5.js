@@ -81,7 +81,8 @@ window.LESSON = {
         {
           "text": "hot take",
           "phrase": "a hot take",
-          "zh": "大胆或有争议的观点；暴论"
+          "zh": "大胆或有争议的观点；暴论",
+          "zhSpan": "暴论"
         }
       ]
     },
@@ -144,7 +145,8 @@ window.LESSON = {
         {
           "text": "say goodbye to",
           "phrase": "say goodbye to sth.",
-          "zh": "告别……"
+          "zh": "告别……",
+          "zhSpan": "告别"
         }
       ]
     },
@@ -173,12 +175,14 @@ window.LESSON = {
         {
           "text": "that's it",
           "phrase": "and that's it",
-          "zh": "仅此而已；就这样结束了"
+          "zh": "仅此而已；就这样结束了",
+          "zhSpan": "仅此而已"
         },
         {
           "text": "a coping thing",
           "phrase": "a coping thing / mechanism",
-          "zh": "自我安慰机制；心理慰藉"
+          "zh": "自我安慰机制；心理慰藉",
+          "zhSpan": "自我安慰"
         }
       ]
     },
@@ -207,7 +211,8 @@ window.LESSON = {
         {
           "text": "this take",
           "phrase": "one's take (on sth.)",
-          "zh": "某人对某事的看法/解读"
+          "zh": "某人对某事的看法/解读",
+          "zhSpan": "这个解读"
         }
       ]
     },
@@ -231,7 +236,8 @@ window.LESSON = {
         {
           "text": "put an end to it",
           "phrase": "put an end to sth.",
-          "zh": "给……画上句号；彻底结束"
+          "zh": "给……画上句号；彻底结束",
+          "zhSpan": "画上了句号"
         }
       ]
     },
@@ -255,7 +261,8 @@ window.LESSON = {
         {
           "text": "up to your interpretation",
           "phrase": "be up to one's interpretation",
-          "zh": "见仁见智；由你自己解读"
+          "zh": "见仁见智；由你自己解读",
+          "zhSpan": "见仁见智"
         }
       ]
     }

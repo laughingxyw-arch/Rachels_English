@@ -52,4 +52,41 @@ class StudyOverviewTest {
   assertEquals("1 分钟",studyDuration(60000));assertEquals("59 分钟",studyDuration(3599999))
   assertEquals("1 小时",studyDuration(3600000));assertEquals("12 小时 35 分钟",studyDuration(45300000))
  }
+ @Test fun rollingRhythmTracksGoalProgressAndPreviousWeekDailyAverage(){
+  val today=LocalDate.of(2027,1,2)
+  val totals=mapOf(
+   // Previous 7 days (2026-12-20 .. 2026-12-26): 42 min total -> 6 min/day average
+   LocalDate.of(2026,12,21) to 18*60_000L,
+   LocalDate.of(2026,12,24) to 24*60_000L,
+   // Rolling 7 days (2026-12-27 .. 2027-01-02)
+   LocalDate.of(2026,12,28) to 3*60_000L,
+   LocalDate.of(2026,12,29) to 5*60_000L,
+   LocalDate.of(2026,12,30) to 9*60_000L,
+   LocalDate.of(2027,1,2) to 2*60_000L
+  )
+  val window=computeRhythmWindow(totals,today,5)
+  assertEquals(7,window.days.size)
+  assertEquals(LocalDate.of(2026,12,27),window.days.first().date)
+  assertEquals(today,window.days.last().date)
+  assertEquals(2,window.reachedCount)
+  assertFalse(window.days[1].goalReached)
+  assertEquals(0.6f,window.days[1].goalFraction,0.001f)
+  assertTrue(window.days[2].goalReached)
+  assertEquals(1f,window.days[3].goalFraction,0.001f)
+  assertEquals(listOf(0,5,10),window.yTicks)
+  assertEquals(10,window.yMaxMinutes)
+  assertEquals(6*60_000L,window.previous7DailyAvgMs)
+  assertEquals("6 分钟",studyAverageDuration(window.previous7DailyAvgMs))
+ }
+ @Test fun rhythmScaleAdaptsCleanlyToTallerDaysAndAverageRoundsToNearestMinute(){
+  val today=LocalDate.of(2027,1,2)
+  val tall=computeRhythmWindow(mapOf(today to 12*60_000L),today,5)
+  assertEquals(listOf(0,5,10,15),tall.yTicks)
+  val veryTall=computeRhythmWindow(mapOf(today to 24*60_000L),today,5)
+  assertEquals(listOf(0,10,20,30),veryTall.yTicks)
+  assertEquals("0 分钟",studyAverageDuration(0))
+  assertEquals("不足 1 分钟",studyAverageDuration(30_000L))
+  assertEquals("6 分钟",studyAverageDuration(5*60_000L+35_000L))
+  assertEquals("1 小时 5 分钟",studyAverageDuration(65*60_000L))
+ }
 }

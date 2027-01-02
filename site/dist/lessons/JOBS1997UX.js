@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "work backwards to",
           "phrase": "work backwards to sth.",
-          "zh": "从结果倒推回……"
+          "zh": "从结果倒推回……",
+          "zhSpan": "倒推回"
         }
       ]
     },
@@ -54,7 +55,8 @@ window.LESSON = {
         {
           "text": "figure out",
           "phrase": "figure out",
-          "zh": "琢磨出；搞明白"
+          "zh": "琢磨出；搞明白",
+          "zhSpan": "琢磨着"
         }
       ]
     },
@@ -78,7 +80,8 @@ window.LESSON = {
         {
           "text": "made this mistake",
           "phrase": "make a mistake",
-          "zh": "犯错"
+          "zh": "犯错",
+          "zhSpan": "这种错我犯得"
         }
       ]
     },
@@ -107,12 +110,14 @@ window.LESSON = {
         {
           "text": "got the scar tissue to prove it",
           "phrase": "have the scar tissue to prove it",
-          "zh": "吃过亏、留过疤作证"
+          "zh": "吃过亏、留过疤作证",
+          "zhSpan": "身上的伤疤就是证明"
         },
         {
           "text": "it's the case",
           "phrase": "be the case",
-          "zh": "事实确实如此"
+          "zh": "事实确实如此",
+          "zhSpan": "事实就是如此"
         }
       ]
     },
@@ -136,7 +141,8 @@ window.LESSON = {
         {
           "text": "come up with",
           "phrase": "come up with sth.",
-          "zh": "想出；提出（方案/点子）"
+          "zh": "想出；提出（方案/点子）",
+          "zhSpan": "制定"
         }
       ]
     },
@@ -177,7 +183,8 @@ window.LESSON = {
         {
           "text": "started with",
           "phrase": "start with sth.",
-          "zh": "从……开始；以……为起点"
+          "zh": "从……开始；以……为起点",
+          "zhSpan": "起点永远是"
         }
       ]
     },

@@ -1,6 +1,7 @@
 package com.rachelsenglish.practice
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -18,11 +19,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -30,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +107,9 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     repo = model.repository,
                     quizCardsOn = model::quizCardsOn,
                     lifetimeQuizCards = model.lifetimeQuizCards,
-                    lifetimeQuizRounds = model.lifetimeQuizRounds
+                    lifetimeQuizRounds = model.lifetimeQuizRounds,
+                    dailyGoalMinutes = model.dailyGoalMinutes,
+                    onSelectDailyGoal = model::updateDailyGoalMinutes
                 )
             }
         }
@@ -112,7 +124,9 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     repo: CourseRepository? = null,
     quizCardsOn: (LocalDate) -> Int = { 0 },
     lifetimeQuizCards: Int = 0,
-    lifetimeQuizRounds: Int = 0
+    lifetimeQuizRounds: Int = 0,
+    dailyGoalMinutes: Int = DEFAULT_DAILY_GOAL_MINUTES,
+    onSelectDailyGoal: (Int) -> Unit = {}
 ) {
     val palette = LocalPracticePalette.current
     val reduced = LocalReduced.current
@@ -174,8 +188,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     val activeMonth = currentMonth.minusMonths((currentWindow - months.settledPage) * 3L)
     val monthTotal = remember(overview, activeMonth) { overview.byDay.filterKeys { YearMonth.from(it) == activeMonth }.values.sumOf { it.effectiveMs } }
     val todayTotal = overview.byDay[today]?.effectiveMs ?: 0L
-    val recent7 = remember(today) { (6 downTo 0).map { today.minusDays(it.toLong()) } }
-    val recent7Max = remember(recent7, totals) { recent7.maxOfOrNull { totals[it] ?: 0L }?.coerceAtLeast(60_000L) ?: 60_000L }
+    val rhythm = remember(totals, today, dailyGoalMinutes) { computeRhythmWindow(totals, today, dailyGoalMinutes) }
+    var goalPickerOpen by rememberSaveable { mutableStateOf(false) }
 
     val browseWindow: (Int) -> Boolean = { delta ->
         val target = (months.settledPage + delta).coerceIn(0, currentWindow)
@@ -193,8 +207,8 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
         maxOf(168.dp, headerHeight + rowHeight * (overview.rowsByDay.values.maxOfOrNull { it.size } ?: 0))
     }
 
-    val overviewBlock: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val overviewBlock: @Composable (Boolean) -> Unit = { wide ->
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Card 1: Core Overview pure-white grouped card (Hero: This Week; Bottom: Today | Month | Lifetime)
             Column(
                 Modifier
@@ -240,76 +254,88 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                        .height(IntrinsicSize.Min)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
                         Modifier
                             .weight(0.92f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text("今日", fontSize = 11.sp, color = palette.muted, maxLines = 1)
+                        Text("今日", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
                         Text(
                             if (todayTotal > 0L) studyDuration(todayTotal)
                             else if (overview.pendingTodayAudioMs > 0L) "${overview.pendingTodayAudioMs / 1000} 秒"
                             else "0 分钟",
                             fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (todayTotal > 0L) palette.accent else palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp)
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.padding(top = 3.dp)
                         )
                     }
                     Column(
                         Modifier
                             .weight(0.92f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Text(
                             if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
                             fontSize = 11.sp,
+                            lineHeight = 15.sp,
                             color = palette.muted,
                             maxLines = 1
                         )
-                        Row(Modifier.padding(top = 2.dp)) {
+                        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.Bottom) {
                             Text(
                                 "${monthTotal / 60_000}",
                                 fontSize = 13.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = palette.ink,
                                 style = TextStyle(fontFeatureSettings = "tnum"),
                                 modifier = Modifier.alignByBaseline().testTag("study-month-minutes")
                             )
-                            Text(" 分钟", fontSize = 11.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
+                            Text(" 分钟", fontSize = 11.sp, lineHeight = 18.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
                         }
                     }
                     Column(
                         Modifier
                             .weight(1.16f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 7.dp)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
                             .testTag("study-lifetime")
                             .semantics(mergeDescendants = true) {},
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("累计", fontSize = 11.sp, color = palette.muted, maxLines = 1)
-                            Text("·", fontSize = 11.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
+                            Text("累计", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
+                            Text("·", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
                             Text(
                                 "练习 ${overview.lifetime.days} 天",
                                 fontSize = 11.sp,
+                                lineHeight = 15.sp,
                                 color = palette.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -318,92 +344,46 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         Text(
                             studyDuration(overview.lifetime.effectiveMs),
                             fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(top = 2.dp)
+                            modifier = Modifier.padding(top = 3.dp)
                         )
                     }
                 }
             }
 
-            // Card 2: Rhythm & Footprint pure-white card (7-day slender rounded bars + 3-month heatmap)
+            // Card 2: Rolling 7-day goal rhythm & 3-month footprint (separated by whitespace, no harsh dividers)
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(palette.surface)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = if (wide) 9.dp else 10.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("近 7 天节律", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = palette.ink, modifier = Modifier.weight(1f))
-                    Text(
-                        selected.format(DateTimeFormatter.ofPattern("M/d")),
-                        fontSize = 11.sp,
-                        color = palette.muted,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 10.dp)
-                        .height(48.dp)
-                        .testTag("study-rhythm-bars"),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    recent7.forEach { day ->
-                        val ms = totals[day] ?: 0L
-                        val frac = if (ms > 0L) (ms.toFloat() / recent7Max.toFloat()).coerceIn(0.16f, 1f) else 0f
-                        val isSelected = day == selected
-                        val barColor = when {
-                            isSelected && ms > 0L -> palette.accent
-                            isSelected -> palette.accent.copy(alpha = 0.45f)
-                            ms > 0L -> palette.accent.copy(alpha = 0.34f)
-                            else -> palette.track
-                        }
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = { scope.launch { selectDay(day) } }
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Bottom
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(12.dp)
-                                    .height(if (ms > 0L) (28.dp * frac).coerceAtLeast(5.dp) else 3.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(barColor)
-                            )
-                            Text(
-                                text = if (day == today) "今" else weekdayShortLabel(day.dayOfWeek),
-                                fontSize = 10.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (isSelected) palette.accent else palette.muted,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.track))
+                RollingRhythmSection(
+                    rhythm = rhythm,
+                    today = today,
+                    selected = selected,
+                    wide = wide,
+                    goalPickerOpen = goalPickerOpen,
+                    onToggleGoalPicker = { goalPickerOpen = !goalPickerOpen },
+                    onSelectGoal = { minutes ->
+                        onSelectDailyGoal(minutes)
+                        goalPickerOpen = false
+                    },
+                    onSelectDay = { date -> scope.launch { selectDay(date) } }
+                )
                 HorizontalPager(
                     months,
                     flingBehavior = PagerDefaults.flingBehavior(months, snapAnimationSpec = if (reduced) snap() else spring(1f, 600f)),
                     beyondViewportPageCount = 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp)
+                        .padding(top = if (wide) 8.dp else 10.dp)
                         .testTag("study-window")
                         .semantics {
                             this[StudyWindowKey] = activeMonth.toString()
@@ -428,15 +408,16 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         )
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val maxPitch = 21.dp
+                        val maxPitch = if (wide) 14.5.dp else 16.5.dp
                         val gridWidth = minOf(maxWidth, maxPitch * columns)
                         val gridHeight = (gridWidth / columns) * 7
                         Column(Modifier.fillMaxWidth()) {
                             Text(
                                 "${dates.first().year}.${dates.first().monthValue}—${end.year}.${end.monthValue}",
                                 fontSize = 11.sp,
+                                lineHeight = 14.sp,
                                 color = palette.muted,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                                modifier = Modifier.padding(bottom = if (wide) 4.dp else 5.dp)
                             )
                             Canvas(
                                 Modifier
@@ -555,7 +536,32 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         Text(summaryText, fontSize = 12.sp, color = palette.muted, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (dayRows.isNotEmpty()) {
-                        Text(if (expanded) "收起 ⌃" else "时长构成 ⌄", fontSize = 11.sp, color = palette.muted)
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (expanded) 180f else 0f,
+                            animationSpec = if (reduced) snap() else spring(dampingRatio = 0.88f, stiffness = 520f),
+                            label = "breakdown-chevron"
+                        )
+                        val chevronColor = palette.muted.copy(alpha = 0.78f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(if (expanded) "收起" else "时长构成", fontSize = 11.sp, color = palette.muted)
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .graphicsLayer { rotationZ = chevronRotation }
+                                    .drawWithCache {
+                                        val stroke = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        val path = Path().apply {
+                                            moveTo(size.width * 0.14f, size.height * 0.34f)
+                                            lineTo(size.width * 0.50f, size.height * 0.68f)
+                                            lineTo(size.width * 0.86f, size.height * 0.34f)
+                                        }
+                                        onDrawBehind { drawPath(path, chevronColor, style = stroke) }
+                                    }
+                            )
+                        }
                     }
                 }
 
@@ -607,7 +613,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 }
 
                 if (dayRows.isNotEmpty()) {
-                    Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(palette.track))
+                    Spacer(Modifier.height(6.dp))
                 }
 
                 dayRows.forEach { row ->
@@ -675,14 +681,464 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                Column(Modifier.weight(1.05f)) { overviewBlock() }
+                Column(Modifier.weight(1.05f)) { overviewBlock(true) }
                 Column(Modifier.weight(1f)) { daysBlock(6.dp) }
             }
         } else {
             Column(Modifier.fillMaxWidth()) {
-                overviewBlock()
+                overviewBlock(false)
                 daysBlock(10.dp)
             }
+        }
+    }
+}
+
+@Composable
+private fun RollingRhythmSection(
+    rhythm: RhythmWindow,
+    today: LocalDate,
+    selected: LocalDate,
+    wide: Boolean,
+    goalPickerOpen: Boolean,
+    onToggleGoalPicker: () -> Unit,
+    onSelectGoal: (Int) -> Unit,
+    onSelectDay: (LocalDate) -> Unit
+) {
+    val palette = LocalPracticePalette.current
+    val reduced = LocalReduced.current
+    val onAccent = if (palette.dark) Color(0xff102e50) else Color.White
+    val goalChevronRotation by animateFloatAsState(
+        targetValue = if (goalPickerOpen) 180f else 0f,
+        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.88f, stiffness = 520f),
+        label = "goal-chevron"
+    )
+    val yAxisWidth = 26.dp
+    val chartHeight = if (wide) 44.dp else 56.dp
+    val ringSize = if (wide) 19.dp else 22.dp
+
+    Column(Modifier.fillMaxWidth()) {
+        // Row 1: Section title + lightweight daily goal capsule
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "近 7 天节律",
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.ink,
+                modifier = Modifier.weight(1f)
+            )
+            val chevronColor = palette.muted.copy(alpha = 0.78f)
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.background)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onToggleGoalPicker
+                    )
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .testTag("study-daily-goal"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    "目标 ${rhythm.goalMinutes} 分钟",
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.ink.copy(alpha = 0.85f),
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
+                Box(
+                    Modifier
+                        .size(9.dp)
+                        .graphicsLayer { rotationZ = goalChevronRotation }
+                        .drawWithCache {
+                            val stroke = Stroke(1.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            val path = Path().apply {
+                                moveTo(size.width * 0.14f, size.height * 0.34f)
+                                lineTo(size.width * 0.50f, size.height * 0.68f)
+                                lineTo(size.width * 0.86f, size.height * 0.34f)
+                            }
+                            onDrawBehind { drawPath(path, chevronColor, style = stroke) }
+                        }
+                )
+            }
+        }
+
+        // Row 2: Calm completion summary & prior 7-day daily average
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (wide) 1.dp else 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text("达标 ", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
+                Text(
+                    "${rhythm.reachedCount}/7",
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (rhythm.reachedCount > 0) palette.accent else palette.muted,
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
+                Text(" 天", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
+            }
+            Text(
+                "前 7 天日均 ${studyAverageDuration(rhythm.previous7DailyAvgMs)}",
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                color = palette.muted,
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
+        }
+
+        // Inline zero-chrome preset selector (no floating popup or harsh lines)
+        AnimatedVisibility(
+            visible = goalPickerOpen,
+            enter = if (reduced) EnterTransition.None else expandVertically(spring(1f, 560f)) + fadeIn(tween(140)),
+            exit = if (reduced) ExitTransition.None else shrinkVertically(tween(150)) + fadeOut(tween(100))
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.background)
+                    .padding(4.dp)
+                    .testTag("study-goal-picker"),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                DAILY_GOAL_PRESETS.forEach { preset ->
+                    val active = preset == rhythm.goalMinutes
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (active) palette.surface else Color.Transparent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onSelectGoal(preset) }
+                            )
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "${preset}分",
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (active) palette.accent else palette.muted,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+                }
+            }
+        }
+
+        // Middle: Vertical rounded-top bar chart + dashed daily goal line + right Y-axis
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (wide) 4.dp else 5.dp)
+                .height(chartHeight),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val gridColor = palette.track.copy(alpha = if (palette.dark) 0.55f else 0.72f)
+            val goalLineColor = palette.accent.copy(alpha = if (palette.dark) 0.72f else 0.58f)
+            val reachedBarColor = palette.accent
+            val partialBarColor = palette.accent.copy(alpha = if (palette.dark) 0.48f else 0.38f)
+            val selectedPartialBarColor = palette.accent.copy(alpha = if (palette.dark) 0.74f else 0.66f)
+
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pointerInput(rhythm.days) {
+                        detectTapGestures { point ->
+                            val col = ((point.x / size.width.toFloat()) * rhythm.days.size)
+                                .toInt()
+                                .coerceIn(0, rhythm.days.lastIndex)
+                            onSelectDay(rhythm.days[col].date)
+                        }
+                    }
+                    .drawWithCache {
+                        val vInset = 6.dp.toPx()
+                        val chartTop = vInset
+                        val chartBottom = (size.height - vInset).coerceAtLeast(chartTop + 1f)
+                        val chartSpan = chartBottom - chartTop
+                        val maxMs = (rhythm.yMaxMinutes * 60_000f).coerceAtLeast(60_000f)
+                        val goalY = chartBottom - (rhythm.goalMinutes.toFloat() / rhythm.yMaxMinutes.toFloat()).coerceIn(0f, 1f) * chartSpan
+                        val gridStroke = 0.8.dp.toPx()
+                        val goalStroke = 1.25.dp.toPx()
+                        val gridDash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 3.dp.toPx()), 0f)
+                        val goalDash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+                        val colWidth = size.width / rhythm.days.size
+                        val barWidth = minOf(10.dp.toPx(), colWidth * 0.38f)
+                        val topRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        val bottomRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                        val minBarH = 4.dp.toPx()
+
+                        val gridYs = rhythm.yTicks.map { tick ->
+                            tick to (chartBottom - (tick.toFloat() / rhythm.yMaxMinutes.toFloat()).coerceIn(0f, 1f) * chartSpan)
+                        }
+                        val barShapes = rhythm.days.mapIndexedNotNull { idx, day ->
+                            if (day.effectiveMs <= 0L) null
+                            else {
+                                val frac = (day.effectiveMs.toFloat() / maxMs).coerceIn(0f, 1f)
+                                val barH = (chartSpan * frac).coerceAtLeast(minBarH)
+                                val cx = colWidth * (idx + 0.5f)
+                                val left = cx - barWidth / 2f
+                                val top = (chartBottom - barH).coerceAtLeast(chartTop)
+                                val color = when {
+                                    day.goalReached -> reachedBarColor
+                                    day.date == selected -> selectedPartialBarColor
+                                    else -> partialBarColor
+                                }
+                                val path = Path().apply {
+                                    addRoundRect(
+                                        RoundRect(
+                                            left = left,
+                                            top = top,
+                                            right = left + barWidth,
+                                            bottom = chartBottom,
+                                            topLeftCornerRadius = topRadius,
+                                            topRightCornerRadius = topRadius,
+                                            bottomRightCornerRadius = bottomRadius,
+                                            bottomLeftCornerRadius = bottomRadius
+                                        )
+                                    )
+                                }
+                                path to color
+                            }
+                        }
+
+                        onDrawBehind {
+                            // Subtle horizontal dotted reference guides (skip exact overlap with goal line)
+                            gridYs.forEach { (tick, y) ->
+                                if (tick != rhythm.goalMinutes) {
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = gridStroke,
+                                        pathEffect = if (tick == 0) null else gridDash
+                                    )
+                                }
+                            }
+                            // Daily goal dashed line
+                            drawLine(
+                                color = goalLineColor,
+                                start = Offset(0f, goalY),
+                                end = Offset(size.width, goalY),
+                                strokeWidth = goalStroke,
+                                cap = StrokeCap.Round,
+                                pathEffect = goalDash
+                            )
+                            // Vertical rounded-top bars
+                            barShapes.forEach { (path, color) ->
+                                drawPath(path = path, color = color)
+                            }
+                        }
+                    }
+            )
+
+            // Right-side clean minute scale aligned to top & baseline
+            Column(
+                Modifier
+                    .width(yAxisWidth)
+                    .fillMaxHeight()
+                    .padding(start = 6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                rhythm.yTicks.reversed().forEach { tick ->
+                    val isGoalTick = tick == rhythm.goalMinutes
+                    Text(
+                        text = "$tick",
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = if (isGoalTick) FontWeight.Medium else FontWeight.Normal,
+                        color = if (isGoalTick) palette.accent.copy(alpha = 0.88f) else palette.muted.copy(alpha = 0.72f),
+                        textAlign = TextAlign.End,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
+            }
+        }
+
+        // Bottom: Weekday pills + circular completion status rings aligned 1:1 with the 7 bar columns
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (wide) 2.dp else 3.dp)
+                .testTag("study-rhythm-bars"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                rhythm.days.forEach { day ->
+                    val isToday = day.date == today
+                    val isSelected = day.date == selected
+                    val weekdayText = if (isToday) "今天" else "周${weekdayShortLabel(day.date.dayOfWeek)}"
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onSelectDay(day.date) }
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(if (wide) 2.dp else 3.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(
+                                    when {
+                                        isToday -> palette.accent
+                                        isSelected -> palette.accent.copy(alpha = if (palette.dark) 0.24f else 0.14f)
+                                        else -> Color.Transparent
+                                    }
+                                )
+                                .padding(horizontal = 4.dp, vertical = 1.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = weekdayText,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = if (isToday || isSelected) FontWeight.Medium else FontWeight.Normal,
+                                color = when {
+                                    isToday -> onAccent
+                                    isSelected -> palette.accent
+                                    else -> palette.muted
+                                },
+                                maxLines = 1
+                            )
+                        }
+                        DayCompletionBadge(
+                            day = day,
+                            isSelected = isSelected,
+                            isToday = isToday,
+                            badgeSize = ringSize,
+                            onAccent = onAccent
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(yAxisWidth))
+        }
+    }
+}
+
+@Composable
+private fun DayCompletionBadge(
+    day: RhythmDay,
+    isSelected: Boolean,
+    isToday: Boolean,
+    badgeSize: Dp,
+    onAccent: Color
+) {
+    val palette = LocalPracticePalette.current
+    val ringTrack = palette.track
+    val emptyFill = palette.background
+    val selectedHalo = palette.accent.copy(alpha = if (palette.dark) 0.55f else 0.42f)
+
+    Box(
+        Modifier
+            .size(badgeSize)
+            .drawWithCache {
+                val diameter = size.minDimension
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val circleRadius = diameter / 2f - 1.dp.toPx()
+                val haloRadius = diameter / 2f - 0.6.dp.toPx()
+                val arcStrokePx = 2.1.dp.toPx()
+                val arcInset = arcStrokePx / 2f + 0.8.dp.toPx()
+                val arcSize = Size(diameter - arcInset * 2f, diameter - arcInset * 2f)
+                val arcTopLeft = Offset(center.x - arcSize.width / 2f, center.y - arcSize.height / 2f)
+                val trackStroke = Stroke(width = 1.9.dp.toPx())
+                val progressStroke = Stroke(width = arcStrokePx, cap = StrokeCap.Round)
+                val haloStroke = Stroke(width = 1.2.dp.toPx())
+                val checkStroke = Stroke(
+                    width = (diameter * 0.08f).coerceIn(1.6.dp.toPx(), 2.dp.toPx()),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
+                val w = size.width
+                val h = size.height
+                val checkPath = if (day.goalReached) {
+                    Path().apply {
+                        moveTo(w * 0.29f, h * 0.52f)
+                        lineTo(w * 0.44f, h * 0.66f)
+                        lineTo(w * 0.72f, h * 0.36f)
+                    }
+                } else null
+                val sweep = if (!day.goalReached && day.effectiveMs > 0L) {
+                    (day.goalFraction * 360f).coerceIn(18f, 355f)
+                } else 0f
+
+                onDrawBehind {
+                    when {
+                        day.goalReached -> {
+                            drawCircle(color = palette.accent, radius = circleRadius, center = center)
+                            checkPath?.let { drawPath(it, color = onAccent, style = checkStroke) }
+                        }
+                        day.effectiveMs > 0L -> {
+                            drawArc(
+                                color = ringTrack,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
+                                style = trackStroke
+                            )
+                            drawArc(
+                                color = palette.accent,
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
+                                style = progressStroke
+                            )
+                        }
+                        else -> {
+                            drawCircle(color = emptyFill, radius = circleRadius, center = center)
+                        }
+                    }
+                    if (isSelected && !isToday && !day.goalReached) {
+                        drawCircle(
+                            color = selectedHalo,
+                            radius = haloRadius,
+                            center = center,
+                            style = haloStroke
+                        )
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        if (!day.goalReached) {
+            Text(
+                text = day.date.dayOfMonth.toString(),
+                fontSize = if (badgeSize <= 20.dp) 9.sp else 10.sp,
+                lineHeight = if (badgeSize <= 20.dp) 10.sp else 11.sp,
+                fontWeight = if (day.effectiveMs > 0L || isSelected) FontWeight.Medium else FontWeight.Normal,
+                color = when {
+                    day.effectiveMs > 0L -> palette.ink
+                    isSelected -> palette.accent
+                    else -> palette.muted.copy(alpha = 0.72f)
+                },
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
         }
     }
 }

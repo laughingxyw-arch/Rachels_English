@@ -189,6 +189,27 @@
   return String(raw || '').replace(/\s*[（(][^）)]*[A-Za-z][^）)]*[）)]/g, '').trim();
  }
 
+ function zhHighlightParts(sentenceZh, zhSpan, fallbackZh) {
+  const s = String(sentenceZh || '').trim();
+  if (!s) return null;
+  const explicit = String(zhSpan || '').trim();
+  if (explicit) {
+   const idx = s.indexOf(explicit);
+   if (idx >= 0) return { before: s.slice(0, idx), target: s.slice(idx, idx + explicit.length), after: s.slice(idx + explicit.length) };
+  }
+  const glosses = String(fallbackZh || '').split(/[；;]/).map(g => g.trim()).filter(g => g.length >= 2);
+  for (const g of glosses) {
+   const idx = s.indexOf(g);
+   if (idx >= 0) return { before: s.slice(0, idx), target: s.slice(idx, idx + g.length), after: s.slice(idx + g.length) };
+  }
+  return null;
+ }
+
+ function renderZhPromptHtml(promptZh, zhParts, okTone = false) {
+  if (!zhParts) return esc(promptZh);
+  return `<span class="quiz-zh-dim">${esc(zhParts.before)}</span><mark class="quiz-zh-hit${okTone ? ' ok' : ''}">${esc(zhParts.target)}</mark><span class="quiz-zh-dim">${esc(zhParts.after)}</span>`;
+ }
+
  function optionText(expr) {
   const t = String(expr?.text || '').trim();
   return t || String(expr?.phrase || '').trim();
@@ -619,9 +640,11 @@
     const targetOpt = optionText(card.expr);
     const cloze = clozeParts(card.expr.sentence, targetOpt);
     const promptZh = sanitizePromptZh(card.expr.sentenceZh) || sanitizePromptZh(card.expr.zh);
+    const zhParts = zhHighlightParts(promptZh, card.expr.zhSpan, card.expr.zh);
     const footnote = patternFootnote(card.expr);
     const sentenceRevealed = (card.mode === 'choice' && resolved) || revealedRecall;
     const okTone = card.mode === 'choice' && resolved && !missed;
+    const promptZhHtml = renderZhPromptHtml(promptZh, zhParts, okTone);
     const showReplay = resolved || revealedRecall || card.mode === 'listen';
     const memEntry = readMemory()[card.key];
     const showContextLink = showReplay && (missed || card.isRetry || (memEntry && memEntry.m > 0));
@@ -636,7 +659,7 @@
       const mainEn = cloze
        ? renderClozeHtml(cloze, true, 'listen', false)
        : `<div class="quiz-answer-phrase" style="margin-top:0">${esc(targetOpt)}</div>`;
-      promptBody = `${mainEn}<div class="quiz-prompt-zh quiz-listen-zh">${esc(promptZh)}</div>${footnote ? `<div class="quiz-orig">${esc(footnote)}</div>` : ''}`;
+      promptBody = `${mainEn}<div class="quiz-prompt-zh quiz-listen-zh">${promptZhHtml}</div>${footnote ? `<div class="quiz-orig">${esc(footnote)}</div>` : ''}`;
      }
     } else {
      const zhCls = cloze ? 'quiz-prompt-zh has-cloze' : 'quiz-prompt-zh';
@@ -647,7 +670,7 @@
       extra = `<div class="quiz-answer-phrase">${esc(targetOpt)}</div>`;
      }
      const footHtml = sentenceRevealed && footnote ? `<div class="quiz-orig">${esc(footnote)}</div>` : '';
-     promptBody = `<div class="${zhCls}">${esc(promptZh)}</div>${extra}${footHtml}`;
+     promptBody = `<div class="${zhCls}">${promptZhHtml}</div>${extra}${footHtml}`;
     }
 
     let bottomZone = '';

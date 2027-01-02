@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "printed out",
           "phrase": "print out sth.",
-          "zh": "打印出来"
+          "zh": "打印出来",
+          "zhSpan": "打印了"
         }
       ]
     },
@@ -49,7 +50,8 @@ window.LESSON = {
         {
           "text": "body double",
           "phrase": "a body double",
-          "zh": "替身（外形极像的替代者）"
+          "zh": "替身（外形极像的替代者）",
+          "zhSpan": "替身"
         }
       ]
     },
@@ -73,7 +75,8 @@ window.LESSON = {
         {
           "text": "What is it about this one that makes you think",
           "phrase": "What is it about ... that makes you think ...?",
-          "zh": "……到底是哪一点让你觉得……？"
+          "zh": "……到底是哪一点让你觉得……？",
+          "zhSpan": "这张照片到底是哪一点，让你觉得"
         }
       ]
     },
@@ -136,7 +139,8 @@ window.LESSON = {
         {
           "text": "look a ton alike",
           "phrase": "look a ton / a lot alike",
-          "zh": "长得超级像"
+          "zh": "长得超级像",
+          "zhSpan": "长得也太像了吧"
         }
       ]
     },
@@ -199,7 +203,8 @@ window.LESSON = {
         {
           "text": "make a big deal of it",
           "phrase": "make a big deal of sth.",
-          "zh": "小题大做；大惊小怪"
+          "zh": "小题大做；大惊小怪",
+          "zhSpan": "大做文章"
         }
       ]
     },
@@ -223,7 +228,8 @@ window.LESSON = {
         {
           "text": "something like that",
           "phrase": "something like that",
-          "zh": "那类事；差不多那样"
+          "zh": "那类事；差不多那样",
+          "zhSpan": "那种情况"
         }
       ]
     },
@@ -252,7 +258,8 @@ window.LESSON = {
         {
           "text": "attracted to",
           "phrase": "be attracted to sb./sth.",
-          "zh": "被……吸引；对……心动"
+          "zh": "被……吸引；对……心动",
+          "zhSpan": "让你心动"
         }
       ]
     }
