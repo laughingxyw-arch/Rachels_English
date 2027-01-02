@@ -1,4 +1,4 @@
-/* Official Website — minimal visual-first showcase with one-take spring morph */
+/* Official Website — minimal visual-first showcase with pure GPU compositor morph */
 .landing-body{
  margin:0;
  background:var(--bg);
@@ -6,6 +6,11 @@
  font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","PingFang SC","Noto Sans SC",sans-serif;
  -webkit-font-smoothing:antialiased;
  overflow-x:hidden;
+}
+.landing-body button,
+.landing-body a{
+ -webkit-tap-highlight-color:transparent;
+ touch-action:manipulation;
 }
 
 /* Sticky frosted nav */
@@ -114,7 +119,7 @@ html[data-theme="dark"] .btn-primary-lg{color:#0e1726}
 }
 .btn-soft-lg:hover{background:var(--selected);color:var(--accent);border-color:transparent}
 
-/* One-Take Interactive Device Morph Stage */
+/* Interactive Device Morph Stage (Zero layout reflow during transitions!) */
 .morph-stage{
  display:flex;
  flex-direction:column;
@@ -139,44 +144,85 @@ html[data-theme="dark"] .btn-primary-lg{color:#0e1726}
  width:calc((100% - 8px)/3);
  border-radius:999px;
  background:var(--selected);
- transition:transform .5s cubic-bezier(.22,1,.36,1);
+ transition:transform .46s cubic-bezier(.22,1,.36,1);
+ will-change:transform;
  pointer-events:none;
 }
-.morph-controls[data-mode="quiz"] .morph-pill-bg{transform:translateX(100%)}
-.morph-controls[data-mode="tablet"] .morph-pill-bg{transform:translateX(200%)}
+.morph-controls[data-mode="quiz"] .morph-pill-bg{transform:translate3d(100%,0,0)}
+.morph-controls[data-mode="tablet"] .morph-pill-bg{transform:translate3d(200%,0,0)}
 .morph-controls button{
  position:relative;
  z-index:1;
  min-width:96px;
  padding:7px 14px;
+ border:0;
  border-radius:999px;
  font-size:13px;
  font-weight:500;
  color:var(--muted);
  background:transparent;
- transition:color .25s var(--ease);
+ outline:none;
+ user-select:none;
+ -webkit-user-select:none;
+ transition:color .22s var(--ease);
 }
+.morph-controls button:focus{outline:none}
+.morph-controls button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent)}
 .morph-controls button[aria-pressed="true"]{color:var(--accent);font-weight:600}
 
-/* Morphing Hardware Shell (336px Portrait Phone <-> 780px Landscape Tablet) */
-.device-shell{
+/* Fixed-Height Stage holding pre-laid-out Portrait Phone & Landscape Tablet shells */
+.morph-frame-stage{
+ position:relative;
  width:100%;
- max-width:336px;
+ max-width:744px;
+ height:546px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ --tablet-scale:1;
+}
+
+.device-shell{
  border-radius:38px;
  padding:11px;
  background:var(--surface);
  border:1px solid color-mix(in srgb,var(--track) 82%,transparent);
  box-shadow:0 24px 60px rgba(20,35,60,.11),0 4px 14px rgba(20,35,60,.05);
- transition:max-width .76s cubic-bezier(.22,1,.36,1),border-radius .68s cubic-bezier(.22,1,.36,1),padding .68s cubic-bezier(.22,1,.36,1);
- will-change:max-width,border-radius;
+ transition:transform .52s cubic-bezier(.22,1,.36,1),opacity .36s cubic-bezier(.22,1,.36,1);
+ will-change:transform,opacity;
+ backface-visibility:hidden;
 }
 html[data-theme="dark"] .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4px 14px rgba(0,0,0,.28)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4px 14px rgba(0,0,0,.28)}}
 
-.device-shell[data-mode="tablet"]{
- max-width:780px;
+.phone-shell{
+ width:336px;
+ max-width:100%;
+ opacity:1;
+ transform:translate3d(0,0,0) scale(1);
+}
+.morph-frame-stage[data-mode="tablet"] .phone-shell{
+ opacity:0;
+ transform:translate3d(0,0,0) scale(.92);
+ pointer-events:none;
+}
+
+.tablet-shell{
+ position:absolute;
+ left:50%;
+ top:50%;
+ width:720px;
  border-radius:28px;
  padding:12px;
+ transform-origin:center center;
+ opacity:0;
+ transform:translate3d(-50%,-50%,0) scale(calc(var(--tablet-scale) * .92));
+ pointer-events:none;
+}
+.morph-frame-stage[data-mode="tablet"] .tablet-shell{
+ opacity:1;
+ transform:translate3d(-50%,-50%,0) scale(var(--tablet-scale));
+ pointer-events:auto;
 }
 
 .device-viewport{
@@ -186,34 +232,24 @@ html[data-theme="dark"] .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4
  height:524px;
  overflow:hidden;
  display:flex;
- transition:height .72s cubic-bezier(.22,1,.36,1),border-radius .68s cubic-bezier(.22,1,.36,1);
 }
-.device-shell[data-mode="tablet"] .device-viewport{
- height:472px;
+.tablet-viewport{
+ height:456px;
  border-radius:18px;
 }
 
-/* Tablet Left Sidebar — smoothly glides open during portrait -> landscape morph */
+/* Tablet Left Sidebar — fixed crisp layout (zero width reflow!) */
 .mock-sidebar{
- width:0;
- opacity:0;
- overflow:hidden;
+ width:224px;
  flex-shrink:0;
  background:var(--bg);
- border-right:0 solid var(--track);
+ border-right:1px solid var(--track);
  display:flex;
  flex-direction:column;
- padding:0;
- transition:width .72s cubic-bezier(.22,1,.36,1),opacity .48s var(--ease),padding .68s cubic-bezier(.22,1,.36,1),border-right-width .5s var(--ease);
-}
-.device-shell[data-mode="tablet"] .mock-sidebar{
- width:236px;
- opacity:1;
  padding:14px 11px;
- border-right-width:1px;
 }
 .mock-side-inner{
- width:212px;
+ width:100%;
  display:flex;
  flex-direction:column;
  gap:9px;
@@ -261,13 +297,21 @@ html[data-theme="dark"] .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4
 .mock-side-copy strong{font-size:12px;font-weight:550;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mock-side-copy span{font-size:10px;color:var(--muted)}
 
-/* Right Main Canvas — holds sliding Listen & Right-Swipe Quiz layers */
+/* Main Canvas */
 .device-canvas{
  position:relative;
  flex:1;
  min-width:0;
  height:100%;
  overflow:hidden;
+}
+.tablet-reader-body{
+ height:100%;
+ padding:16px 26px 16px;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ gap:10px;
 }
 
 /* Floating HyperOS-style Top Capsule inside the device preview */
@@ -276,7 +320,7 @@ html[data-theme="dark"] .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4
  top:10px;
  left:50%;
  z-index:8;
- transform:translate(-50%,-150%);
+ transform:translate3d(-50%,-160%,0);
  opacity:0;
  display:inline-flex;
  align-items:center;
@@ -308,9 +352,9 @@ html[data-theme="dark"] .device-shell{box-shadow:0 28px 68px rgba(0,0,0,.48),0 4
 html[data-theme="dark"] .mock-capsule-dot{background:rgba(82,201,158,.18);color:#52c99e}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mock-capsule-dot{background:rgba(82,201,158,.18);color:#52c99e}}
 @keyframes capsule-peek{
- 0%,12%{transform:translate(-50%,-160%);opacity:0}
- 20%,46%{transform:translate(-50%,0);opacity:1}
- 54%,100%{transform:translate(-50%,-160%);opacity:0}
+ 0%,12%{transform:translate3d(-50%,-160%,0);opacity:0}
+ 20%,46%{transform:translate3d(-50%,0,0);opacity:1}
+ 54%,100%{transform:translate3d(-50%,-160%,0);opacity:0}
 }
 
 /* One-Take Horizontal Track: Page 0 = Standalone Quiz (left), Page 1 = Lesson Reader (right) */
@@ -318,12 +362,12 @@ html[data-theme="dark"] .mock-capsule-dot{background:rgba(82,201,158,.18);color:
  display:flex;
  width:200%;
  height:100%;
- transform:translateX(-50%);
- transition:transform .72s cubic-bezier(.22,1,.36,1);
+ transform:translate3d(-50%,0,0);
+ transition:transform .56s cubic-bezier(.22,1,.36,1);
  will-change:transform;
 }
-.device-shell[data-mode="quiz"] .canvas-track{
- transform:translateX(0%);
+.morph-frame-stage[data-mode="quiz"] .canvas-track{
+ transform:translate3d(0,0,0);
 }
 .canvas-page{
  width:50%;
@@ -333,9 +377,6 @@ html[data-theme="dark"] .mock-capsule-dot{background:rgba(82,201,158,.18);color:
  flex-direction:column;
  justify-content:space-between;
  gap:10px;
-}
-.device-shell[data-mode="tablet"] .canvas-page{
- padding:16px 26px 16px;
 }
 
 /* Lesson Reader Mock */
@@ -349,7 +390,7 @@ html[data-theme="dark"] .mock-capsule-dot{background:rgba(82,201,158,.18);color:
 }
 .mock-back{display:inline-flex;align-items:center;gap:2px}
 .mock-topbar strong{font-size:13px;font-weight:600;color:var(--ink)}
-.mock-cards{display:flex;flex-direction:column;gap:9px;max-width:460px;width:100%;margin:0 auto}
+.mock-cards{display:flex;flex-direction:column;gap:9px;max-width:440px;width:100%;margin:0 auto}
 .mock-card{background:var(--surface);border-radius:16px;padding:13px 14px}
 .mock-card.active{background:var(--selected)}
 .mock-row{display:flex;gap:10px;align-items:flex-start}
@@ -396,8 +437,8 @@ html[data-theme="dark"] .mock-hl{background:rgba(245,185,66,.20);color:#f5f8ff}
  margin:0 auto;
  border-radius:24px;
  background:var(--glass);
- backdrop-filter:blur(18px) saturate(160%);
- -webkit-backdrop-filter:blur(18px) saturate(160%);
+ backdrop-filter:blur(16px) saturate(150%);
+ -webkit-backdrop-filter:blur(16px) saturate(150%);
  border:1px solid var(--glass-border);
  padding:10px 14px 9px;
  box-shadow:0 10px 26px rgba(18,32,54,.12),inset 0 1px 0 rgba(255,255,255,.16);
@@ -497,13 +538,17 @@ html[data-theme="dark"] .mock-dock{
  margin:0 auto;
 }
 .mock-quiz-hero{background:var(--surface);border-radius:20px;overflow:hidden}
-.mock-quiz-head{padding:15px 16px 13px}
-.mock-quiz-meta{display:flex;justify-content:space-between;font-size:11px;margin-bottom:9px}
+.mock-quiz-head{padding:14px 15px 12px}
+.mock-quiz-meta{display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px}
 .mock-rescue{color:var(--expr-swatch);font-weight:550}
 .mock-replay{color:var(--accent);font-weight:550}
-.mock-quiz-zh{font-size:18px;font-weight:600;color:var(--ink)}
+.mock-quiz-zh{font-size:15px;line-height:1.42;font-weight:600;color:var(--ink)}
+.mock-quiz-cloze{margin-top:6px;font-size:12px;line-height:1.5;color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.mock-cloze-hit{padding:1px 5px;border-radius:5px;background:rgba(46,158,120,.14);color:#228765;font-weight:600}
+html[data-theme="dark"] .mock-cloze-hit{background:rgba(82,201,158,.16);color:#52c99e}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mock-cloze-hit{background:rgba(82,201,158,.16);color:#52c99e}}
 .mock-quiz-sep{height:1px;background:var(--track);margin:0 14px}
-.mock-opt{display:flex;justify-content:space-between;padding:10px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--track) 55%,transparent)}
+.mock-opt{display:flex;justify-content:space-between;padding:9px 15px;font-size:13px;color:var(--muted);border-bottom:1px solid color-mix(in srgb,var(--track) 55%,transparent)}
 .mock-opt:last-child{border-bottom:0}
 .mock-opt.ok{background:rgba(46,158,120,.14);color:#228765;font-weight:600}
 html[data-theme="dark"] .mock-opt.ok{background:rgba(82,201,158,.16);color:#52c99e}
@@ -532,7 +577,7 @@ html[data-theme="dark"] .mock-gain-ok{color:#52c99e}
  min-height:20px;
 }
 
-/* 3 Minimal Visual Tiles (Zero Long Copy!) */
+/* 3 Minimal Visual Tiles */
 .visual-strip{
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
@@ -618,14 +663,14 @@ html[data-theme="dark"] .mock-gain-ok{color:#52c99e}
 .art-capsule-a{animation:cap-cycle-a 5.6s cubic-bezier(.22,1,.36,1) infinite}
 .art-capsule-b{animation:cap-cycle-b 5.6s cubic-bezier(.22,1,.36,1) infinite}
 @keyframes cap-cycle-a{
- 0%,42%{opacity:1;transform:translateY(0) scale(1)}
- 48%,94%{opacity:0;transform:translateY(-10px) scale(.94)}
- 100%{opacity:1;transform:translateY(0) scale(1)}
+ 0%,42%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+ 48%,94%{opacity:0;transform:translate3d(0,-10px,0) scale(.94)}
+ 100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
 @keyframes cap-cycle-b{
- 0%,46%{opacity:0;transform:translateY(10px) scale(.94)}
- 54%,92%{opacity:1;transform:translateY(0) scale(1)}
- 100%{opacity:0;transform:translateY(-10px) scale(.94)}
+ 0%,46%{opacity:0;transform:translate3d(0,10px,0) scale(.94)}
+ 54%,92%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+ 100%{opacity:0;transform:translate3d(0,-10px,0) scale(.94)}
 }
 .art-capsule-cta{
  padding:2px 7px;
@@ -670,22 +715,18 @@ html[data-theme="dark"] .mock-gain-ok{color:#52c99e}
 
 @media(max-width:860px){
  .visual-strip{grid-template-columns:1fr}
- .device-shell[data-mode="tablet"]{max-width:100%}
- .device-shell[data-mode="tablet"] .mock-sidebar{width:176px}
- .mock-side-inner{width:154px}
 }
 @media(max-width:560px){
  .landing-nav{padding:11px 16px}
  .landing-main{padding:0 16px 60px}
  .hero-center{padding:36px 0 24px}
  .morph-controls button{min-width:82px;padding:7px 10px;font-size:12px}
- .device-shell[data-mode="tablet"] .mock-sidebar{width:136px;padding:10px 8px}
- .mock-side-inner{width:120px}
- .mock-thumb{display:none}
+ .morph-frame-stage{height:480px}
+ .phone-shell .device-viewport{height:458px}
  .closing-strip{padding:24px 18px}
 }
 @media(prefers-reduced-motion:reduce){
- .device-shell,.device-viewport,.mock-sidebar,.canvas-track,.morph-pill-bg,.v-tile{transition:none!important}
+ .device-shell,.canvas-track,.morph-pill-bg,.v-tile{transition:none!important}
  .mock-capsule,.mock-trace,.art-wave i,.art-curve-line,.art-curve-pulse,.art-capsule-a,.art-capsule-b{animation:none!important}
  .art-curve-line{stroke-dashoffset:0}
  .art-capsule-b{opacity:0}

@@ -1,56 +1,63 @@
-# 原声练习 · Rachel’s English
+# 拾句
 
-极简原声跟读。课程封面来自原对白，点句子连续听原声，Drill 分段和整句默认各三遍，可在设置中调整为 2–5 遍；提供留白跟读、循环、默认关闭的中文翻译。
+> **听懂真实美语，有 10 秒就学 10 秒。**
 
-在线网页：https://rachels-english.pages.dev/
+极简、低负担的真实语境美语口语精听与语块抽查工具。随时开始，随时中断，随时继续——支持 **Android 手机竖屏**、**平板横屏双栏** 与 **免安装网页端**。
 
-## 安卓安装
+- **官方网站与在线试用**：[https://rachels-english.pages.dev/](https://rachels-english.pages.dev/)（[直接进入练习页](https://rachels-english.pages.dev/app.html)）
+- **Android 正式安装包**：前往 [GitHub Releases](https://github.com/laughingxyw-arch/Rachels_English/releases/latest) 下载最新 `rachels-english-v*.apk`（附 SHA-256 校验文件，支持 Android 8+，目标平台 Android 16；已安装版本可在「学习记录 → 更多设置 → 检查更新」直接应用内校验并覆盖升级）
 
-可直接下载 https://rachels-english.pages.dev/rachels-english.apk ，GitHub 的 **Releases** 页面也提供带版本号的正式 APK 及 SHA-256 校验文件。允许手机浏览器安装此来源的应用后安装。支持 Android 8+，目标平台 Android 16。
+---
 
-界面与首批课程内置 APK。启动先显示本地课程，后台同步云端课程列表；首页右上角可手动检查更新。点击新增或修订课程后下载并校验课程包，成功后安装到私有目录。断网仍可学习已下载课程。2.1.9 起支持后台及熄屏播放，系统媒体卡片可控制同一练习任务；2.1.11 提供课程封面、任务时长和拖动定位。
+## 核心特性
 
-Android 2.0 起使用 Kotlin + Jetpack Compose 原生界面和 Media3 播放器。课程来自静态 JSON，不加载远程程序代码。网页版独立保留。
+### 1. 原声精听与智能连读提示
+- 收录 26+ 门来自美剧、经典访谈、纽约街采与演讲的真实原声课程，全库统一 `-16 LUFS` 响度标准。
+- **自然完整单句切分**（约 10–17 词 / 2.8–5.5 秒），绝不在从句或动宾结构中间硬切；支持整句连续听读、Drill 分段复读（2–5 遍可调）、跟读留白与「先想后听」反射模式。
+- **视觉清爽、按需递提示**：默认只呈现英文原文、核心表达高亮与按需中文翻译；当你切到 `0.65×` 慢速精听或短时间内反复回听同一句时，自动展开 `spoken` 实听连读转写与 `cues` 连读要点。
+- **无打扰跟读跟随**：播放中 6 秒无手势操作自动平滑居中当前句并保留上下文视野，手指轻触随时接管。
+- **后台与熄屏播放**：原生 Media3（ExoPlayer）媒体会话，支持锁屏卡片控制、进度拖动与耳机拔出自动暂停。
 
-2.1 默认从所点句子连续播放至结束，循环则留在当前组。紧凑课程列表、蓝色声波图标和 48dp 播放控制统一视觉与触控体验；耳机连接、静音及低 / 高系统音量只作短暂提示，不测量实际声压。
+### 2. 表达本与右滑 FSRS 零压力抽查
+- 首页轻轻右滑一镜到底进入独立全屏「抽查」，**只抽学过的课程与已读句子**，学一个算一个，零任务负债感。
+- **原句语境挖空 + 原声实词**：四选一与主动回想直接展示原课中文对白与英文原句挖空（如 `Joey, I ____ tell you something.`），选项全部采用真实说出的活语块（`have got to`、`did our job`、`clog things up`），告别抽象词典公式；揭晓后原位高亮并附极轻「通用表达」脚注。
+- **FSRS（DSR）记忆调度**：根据反应耗时与提示使用情况自动调度，沿「四选一 → 主动回想 → 盲听原声」三阶递进，快遗忘时优先捞回；课内听音也能温和加固记忆。
+- **零羞耻阶梯退路**：真想不起来绝不逼着瞎蒙——底部提供 **`听原声提示 ▸`** 与 **`真忘了 · 看答案`**（无红叉、无卡片抖动），卡壳词右上角可 **`回原课 ›`** 直达对应原句语境。
+- **物理隔离的 `1.0×` 原速抽查播放器**：独立按需单次播放，不受主课程循环/反射/跟读模式干扰，不等播完随时切下一题 0ms 硬切零串音，不覆盖首页在听进度。
 
-## 编译与签名
+### 3. 多端适配、学习记录与每周自动上新
+- **平板横屏 30/70 双栏工作台**（宽屏自动启用，左选课右跟读/抽查/记录）与 **网页端浅色 / 深色 / 自动跟随系统主题**。
+- **学习记录与云端同步**：本周/今日/累计时长、近 7 天节律、历史热力图与收藏句库通过 Cloudflare Pages Functions + D1 跨设备同步，顶部灵动轻胶囊优雅反馈同步与更新状态；支持可选使用与错误诊断开关。
+- **每周自动上新酒窖**：`site/queue/` 预置已校验的精酿课程，GitHub Actions 每周五自动发布一节并部署到 Cloudflare Pages，手机下拉刷新即可同步新课，无需重装 APK。
 
-`.github/workflows/android.yml` 使用标准 Ubuntu 运行器编译，不需要电脑安装 Android SDK。正式版本标签触发编译与发布，也可在 Actions 手动运行验证构建。
+---
 
-APK 使用固定的私有签名密钥，密钥和密码通过 GitHub Secrets 注入，不提交仓库。后续版本可直接覆盖安装。Android versionCode 在版本文件中明确维护并严格递增。签名密钥本地备份位于工作区 `.local-signing/`（已忽略），请保留安全备份。
+## 技术架构与协作规范
 
-## 新增课程与部署
+- **Android 原生客户端**（`android/`）：Kotlin + Jetpack Compose + Media3（ExoPlayer），无 WebView 壳子，课程来自静态 JSON 与离线校验包（断网可学）。
+- **网页端与云端后端**（`site/dist/`、`cloud/`）：零构建原生 HTML / CSS / JS + Cloudflare Pages Functions + D1（严格运行在免费额度内，校验文件数与单文件体积上限）。
+- **性能与动画目标**：以小米 15 / Android 16 的 120Hz 体验为目标，遵循 [性能验收标准](docs/performance.md)（注重每帧重组/绘制/分配与局部玻璃过滤范围、手势可打断、减少动态效果与高对比度回退；真机帧时间未实测时明确标注「未验证」）。
 
-2026-10-04 新增 Booksmart：来自 `hLgMIwFeE88` 的 02:11:08 章节，约 17 秒原对白、7 句；默认 Drill 约 1 分 47 秒。课程通过云端目录同步，应用版本保持 2.1.11。[整理与验证记录](docs/booksmart-content.md)。
+### 常用本地校验命令
 
-1. 将课程 JS、干净音频和原对白封面加入 `site/dist`，更新 `courses.js`。
-2. 从完整对白母 WAV 导出连续音源，再生成单句与 Drill 切片；生成器复用 [连续音源制作流程](docs/continuous-audio.md)，不拼接切片还原原音。`python3 scripts/build_content.py` 生成课程包与 JSON 目录，`python3 scripts/check_content.py` 校验连续音源、时间轴与课程包。只有需要更新 APK 内置课程时才加 `--bundle-android`。包名含校验值，内容相同生成相同版本。
-3. `wrangler pages deploy cloud/dist --project-name rachels-english --branch main` 发布免费静态课程服务。
-4. 手机检查新课后下载；无须重新安装 APK。日常课程发布不会改动内置安卓资源，也不会触发安卓编译。
+开发电脑无需安装 Android SDK，Android 编译、Lint、单元测试与云端模拟器回归全部在 GitHub Actions 完成：
 
-Cloudflare 使用 Pages 静态资源；不使用 R2、数据库或付费 Worker。发布脚本检查 20,000 文件与单文件 25 MiB 免费限制。云端内容公开可访问，GitHub 中不保存原始长视频、凭据或私有签名密钥。
+```bash
+# 构建课程包与 catalog.json（静态发布）
+python3 scripts/build_content.py
 
-可在安卓编译时用 `-PcontentBaseUrl=https://你的课程地址/` 替换服务地址。
+# 校验全部课程音频、时间轴、哈希、翻译与表达精确匹配
+python3 scripts/check_content.py
 
-## 课程自动发布
+# 检查每周自动上新队列完整性
+python3 scripts/release_next_course.py --check-queue
 
-内容工作流独立检查课程包，不触发 APK 编译。本地已登录 Wrangler 可直接发布。若需要每次 GitHub 提交自动发布，另在仓库 Secrets 设置只限此账户的 `CLOUDFLARE_API_TOKEN`（Cloudflare Pages Edit），在 Secrets 设置 `CLOUDFLARE_ACCOUNT_ID`。未配置时自动部署步骤跳过，校验仍运行。不要把本地 OAuth 登录令牌当成永久部署密钥上传。
+# 运行云端 API 与同步/诊断单元测试
+npm test --prefix cloud
+```
 
-## 版本与发布
+### 版本与发布流程
 
-应用版本统一定义在 `release/version.properties`：版本名称采用主版本.次版本.修订版本，Android 版本代码每次发布严格递增。新增课程只更新内容目录，不改变应用版本。
-
-每个版本在 `release/v版本号.md` 维护更新、兼容性、验证和限制说明。推送与版本名称一致的 `v版本号` 标签后，GitHub Actions 执行 Release 编译、Lint、签名验证并发布带版本号的 APK 与 SHA-256 文件。手动运行工作流只生成构建产物，不创建 Release；同一版本不重复发布。签名保持不变，可覆盖安装。
-
-界面遵循共享元素的空间连续性及可打断的弹簧反馈，尊重减少动态效果。Android 自适应图标保持背景、前景和单色层；玻璃质感由绘制层实现，不依赖 Apple 平台的系统材质。
-
-动画和交互以小米 15 / Android 16 的 120Hz 体验为性能目标，遵循[性能验收标准](docs/performance.md)。模拟器功能通过不代表真机稳定 120Hz；未测量的性能明确标记为未验证。
-
-## Android 原生客户端（2.0 起）
-
-Android 使用 Kotlin、Jetpack Compose 与 Media3，不再通过 WebView 展示界面。课程模型、下载校验和本地缓存独立于 UI；Cloudflare 内容格式保持兼容。界面使用 Compose 共享元素转场、弹簧反馈、可拖动设置面板及跟随进度的返回手势。
-
-`python3 scripts/build_content.py --bundle-android` 会生成全部当前课程的内置 JSON、封面与音频，只有少量离线示例才适合内置；课程增加时保持按需下载，并核对 APK 大小预算。Android 不打包 HTML/JavaScript 界面。普通内容更新继续只需运行不带该选项的构建与部署。
-
-GitHub 构建还运行复读队列测试及 Android 云端模拟器测试，检查课程打开、实际音频进度、模式、翻译开关和返回操作。开发电脑无需安装 Android SDK。
+- 版本定义统一维护在 [release/version.properties](release/version.properties)，采用严格 SemVer 三段式 `0.y.z`（成长期保持 `0` 主版本，成熟对外后再进 `1.0.0`）：日常打磨递增修订号 `z`，里程碑级架构/核心功能才提升次版本 `y`；底层 Android `versionCode` 严格单调递增，确保覆盖安装 100% 保留本地数据。
+- 每个版本的更新与验证记录位于 `release/v<版本号>.md`。
+- 推送 `v<版本号>` 标签后，`.github/workflows/android.yml` 自动完成 Release 编译、Lint、单元测试、Android 模拟器原生交互回归、私钥签名校验，并在 GitHub Releases 发布正式 APK 与 `.sha256` 文件；日常课程更新走 `.github/workflows/content.yml` 独立部署至 Cloudflare Pages，不触发 APK 编译。
