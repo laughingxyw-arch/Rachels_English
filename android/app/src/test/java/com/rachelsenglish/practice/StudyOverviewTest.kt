@@ -89,4 +89,31 @@ class StudyOverviewTest {
   assertEquals("6 分钟",studyAverageDuration(5*60_000L+35_000L))
   assertEquals("1 小时 5 分钟",studyAverageDuration(65*60_000L))
  }
+ @Test fun monthCalendarComputesAlignedWeeksFutureFlagsAndGoalCounts(){
+  val today=LocalDate.of(2027,1,2)
+  val totals=mapOf(
+   LocalDate.of(2027,1,1) to 6*60_000L,
+   LocalDate.of(2027,1,2) to 3*60_000L,
+   LocalDate.of(2027,1,5) to 10*60_000L
+  )
+  // Jan 1, 2027 is Friday (dayOfWeek = 5 -> 4 leading blanks, 31 days -> 35 slots = 5 rows)
+  val jan=computeMonthCalendar(java.time.YearMonth.of(2027,1),today,totals,5)
+  assertEquals(4,jan.leadingBlanks)
+  assertEquals(5,jan.rows)
+  assertEquals(35,jan.cells.size)
+  assertNull(jan.cells[3].date)
+  assertEquals(LocalDate.of(2027,1,1),jan.cells[4].date)
+  assertFalse(jan.cells[4].inFuture)
+  assertFalse(jan.cells[5].inFuture)
+  assertTrue(jan.cells[6].inFuture)
+  assertEquals(2,jan.practicedDays)
+  assertEquals(1,jan.reachedDays)
+  assertEquals(9*60_000L,jan.totalMs)
+  // Nov 1, 2026 is Sunday (6 leading blanks + 30 days = 36 -> 6 rows)
+  val nov=computeMonthCalendar(java.time.YearMonth.of(2026,11),today,emptyMap(),5)
+  assertEquals(6,nov.leadingBlanks)
+  assertEquals(6,nov.rows)
+  assertEquals(42,nov.cells.size)
+  assertEquals(0,nov.practicedDays)
+ }
 }

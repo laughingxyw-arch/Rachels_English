@@ -324,30 +324,31 @@ class NativePracticeTest {
    val positions=mutableListOf<Float>()
    repeat(85){frame();positions.add(rule.onNodeWithTag("records-space",useUnmergedTree=true).fetchSemanticsNode().config[RecordsProgressKey]);if(it==5)screenshot("study-enter-mid")}
    assertTrue(positions.any {it>.05f&&it<.95f});assertEquals(1f,positions.last(),.001f)
-   listOf("更早三个月","更近三个月","前一天","后一天").forEach {rule.onNodeWithContentDescription(it).assertDoesNotExist()}
+   listOf("上个月","下个月","前一天","后一天").forEach {rule.onNodeWithContentDescription(it).assertDoesNotExist()}
    rule.onNodeWithText("少").assertDoesNotExist();rule.onNodeWithText("多").assertDoesNotExist()
    val today=java.time.LocalDate.now()
    rule.onNodeWithTag("study-days").performTouchInput {swipeRight(durationMillis=450)};repeat(85){frame()}
    assertEquals(today.minusDays(1).toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
    rule.onNodeWithTag("study-window").performTouchInput {swipeRight(durationMillis=450)};repeat(100){frame()}
-   assertEquals(java.time.YearMonth.from(today).minusMonths(3).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
+   assertEquals(java.time.YearMonth.from(today).minusMonths(1).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
    rule.onNodeWithTag("study-window").performTouchInput {swipeLeft(durationMillis=450)};repeat(100){frame()}
    assertEquals(java.time.YearMonth.from(today).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
    rule.onNodeWithTag("study-window").performTouchInput {swipeRight(durationMillis=300)};repeat(8){frame()}
    rule.onNodeWithTag("study-window").performTouchInput {swipeLeft(durationMillis=300)};repeat(100){frame()}
    assertEquals(java.time.YearMonth.from(today).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
-   val firstDate=java.time.YearMonth.from(today).minusMonths(2).atDay(1)
-   val monday=firstDate.minusDays((firstDate.dayOfWeek.value-1).toLong())
-   val columns=(java.time.temporal.ChronoUnit.DAYS.between(monday,today)/7+1).toInt()
+   val currentMonth=java.time.YearMonth.from(today)
+   val firstDate=currentMonth.atDay(1)
+   val firstCol=firstDate.dayOfWeek.value-1
+   val monthRows=(firstCol+currentMonth.lengthOfMonth()+6)/7
    val heatBounds=rule.onNodeWithTag("study-heatmap").fetchSemanticsNode().boundsInRoot
-   rule.onNodeWithTag("study-heatmap").performTouchInput {click(androidx.compose.ui.geometry.Offset(heatBounds.width/columns*.5f,heatBounds.height/7*(firstDate.dayOfWeek.value-.5f)))};repeat(100){frame()}
+   rule.onNodeWithTag("study-heatmap").performTouchInput {click(androidx.compose.ui.geometry.Offset(heatBounds.width/7f*(firstCol+.5f),heatBounds.height/monthRows*.5f))};repeat(100){frame()}
    assertEquals(firstDate.toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
    rule.onNodeWithTag("study-days").performTouchInput {swipeRight(durationMillis=450)};repeat(100){frame()}
    assertEquals(firstDate.minusDays(1).toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
-   assertEquals(java.time.YearMonth.from(today).minusMonths(3).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
+   assertEquals(currentMonth.minusMonths(1).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
    rule.onNodeWithTag("study-days").performTouchInput {swipeLeft(durationMillis=450)};repeat(100){frame()}
    assertEquals(firstDate.toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
-   assertEquals(java.time.YearMonth.from(today).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
+   assertEquals(currentMonth.toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
    val back=rule.activity.onBackPressedDispatcher
    rule.runOnUiThread {back.dispatchOnBackStarted(androidx.activity.BackEventCompat(0f,200f,0f,androidx.activity.BackEventCompat.EDGE_LEFT));back.dispatchOnBackProgressed(androidx.activity.BackEventCompat(60f,200f,.45f,androidx.activity.BackEventCompat.EDGE_LEFT))}
    repeat(5){frame()}

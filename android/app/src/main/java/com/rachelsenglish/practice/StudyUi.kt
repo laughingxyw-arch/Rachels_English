@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -132,7 +133,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     val reduced = LocalReduced.current
     val amber = remember(palette.dark) { expressionHighlightSwatch(palette.dark) }
     val currentMonth = remember(today) { YearMonth.from(today) }
-    val currentWindow = remember(today) { (ChronoUnit.MONTHS.between(YearMonth.of(1970, 1), currentMonth) / 3).toInt() }
+    val currentWindow = remember(today) { ChronoUnit.MONTHS.between(YearMonth.of(1970, 1), currentMonth).toInt() }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
     val selected = LocalDate.parse(selectedText).coerceAtMost(today)
     val months = rememberPagerState(initialPage = currentWindow) { currentWindow + 1 }
@@ -149,7 +150,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
         selectedText = date.toString()
         if (showWindow) {
             val distance = ChronoUnit.MONTHS.between(YearMonth.from(date), currentMonth).toInt().coerceAtLeast(0)
-            val target = (currentWindow - distance / 3).coerceAtLeast(0)
+            val target = (currentWindow - distance).coerceAtLeast(0)
             if (target != months.currentPage) scope.launch {
                 if (reduced) months.scrollToPage(target) else months.animateScrollToPage(target)
             }
@@ -161,9 +162,9 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     LaunchedEffect(months) {
         snapshotFlow { months.settledPage to months.isScrollInProgress }.collect { (page, moving) ->
             if (!moving) {
-                val month = currentMonth.minusMonths((currentWindow - page) * 3L)
+                val month = currentMonth.minusMonths((currentWindow - page).toLong())
                 val end = if (page == currentWindow) today else month.atEndOfMonth()
-                val first = month.minusMonths(2).atDay(1)
+                val first = month.atDay(1)
                 val date = LocalDate.parse(selectedText)
                 if (date < first || date > end) scope.launch { selectDay(end, showWindow = false) }
             }
@@ -176,7 +177,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 if (dayGesturePending) {
                     dayGesturePending = false
                     val distance = ChronoUnit.MONTHS.between(YearMonth.from(date), currentMonth).toInt().coerceAtLeast(0)
-                    val target = (currentWindow - distance / 3).coerceAtLeast(0)
+                    val target = (currentWindow - distance).coerceAtLeast(0)
                     if (target != months.currentPage) scope.launch {
                         if (reduced) months.scrollToPage(target) else months.animateScrollToPage(target)
                     }
@@ -185,7 +186,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
         }
     }
 
-    val activeMonth = currentMonth.minusMonths((currentWindow - months.settledPage) * 3L)
+    val activeMonth = currentMonth.minusMonths((currentWindow - months.settledPage).toLong())
     val monthTotal = remember(overview, activeMonth) { overview.byDay.filterKeys { YearMonth.from(it) == activeMonth }.values.sumOf { it.effectiveMs } }
     val todayTotal = overview.byDay[today]?.effectiveMs ?: 0L
     val rhythm = remember(totals, today, dailyGoalMinutes) { computeRhythmWindow(totals, today, dailyGoalMinutes) }
@@ -207,262 +208,216 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
         maxOf(168.dp, headerHeight + rowHeight * (overview.rowsByDay.values.maxOfOrNull { it.size } ?: 0))
     }
 
-    val overviewBlock: @Composable (Boolean) -> Unit = { wide ->
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Card 1: Core Overview pure-white grouped card (Hero: This Week; Bottom: Today | Month | Lifetime)
+    val overviewCard: @Composable () -> Unit = {
+        // Card 1: Core Overview pure-white grouped card (Hero: This Week; Bottom: Today | Month | Lifetime)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.surface)
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(palette.surface)
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                    .testTag("study-week")
+                    .semantics(mergeDescendants = true) {}
             ) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
-                        .testTag("study-week")
-                        .semantics(mergeDescendants = true) {}
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("本周练习", fontSize = 12.sp, color = palette.muted, modifier = Modifier.weight(1f))
-                        Text(
-                            "练习 ${overview.week.days} 天",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (overview.week.days > 0) palette.accent else palette.muted
-                        )
-                    }
-                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            studyDuration(overview.week.effectiveMs),
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.ink,
-                            style = TextStyle(fontFeatureSettings = "tnum")
-                        )
-                        if (lifetimeQuizCards > 0) {
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                "累计抽查 $lifetimeQuizCards 词" + if (lifetimeQuizRounds > 0) " · $lifetimeQuizRounds 轮" else "",
-                                fontSize = 11.sp,
-                                color = amber,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                        }
-                    }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("本周练习", fontSize = 12.sp, color = palette.muted, modifier = Modifier.weight(1f))
+                    Text(
+                        "练习 ${overview.week.days} 天",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (overview.week.days > 0) palette.accent else palette.muted
+                    )
                 }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        Modifier
-                            .weight(0.92f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("今日", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        studyDuration(overview.week.effectiveMs),
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.ink,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    if (lifetimeQuizCards > 0) {
+                        Spacer(Modifier.weight(1f))
                         Text(
-                            if (todayTotal > 0L) studyDuration(todayTotal)
-                            else if (overview.pendingTodayAudioMs > 0L) "${overview.pendingTodayAudioMs / 1000} 秒"
-                            else "0 分钟",
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (todayTotal > 0L) palette.accent else palette.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(top = 3.dp)
-                        )
-                    }
-                    Column(
-                        Modifier
-                            .weight(0.92f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
+                            "累计抽查 $lifetimeQuizCards 词" + if (lifetimeQuizRounds > 0) " · $lifetimeQuizRounds 轮" else "",
                             fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            color = palette.muted,
-                            maxLines = 1
-                        )
-                        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.Bottom) {
-                            Text(
-                                "${monthTotal / 60_000}",
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = palette.ink,
-                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                modifier = Modifier.alignByBaseline().testTag("study-month-minutes")
-                            )
-                            Text(" 分钟", fontSize = 11.sp, lineHeight = 18.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
-                        }
-                    }
-                    Column(
-                        Modifier
-                            .weight(1.16f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.background)
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
-                            .testTag("study-lifetime")
-                            .semantics(mergeDescendants = true) {},
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("累计", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
-                            Text("·", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
-                            Text(
-                                "练习 ${overview.lifetime.days} 天",
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
-                                color = palette.muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Text(
-                            studyDuration(overview.lifetime.effectiveMs),
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(top = 3.dp)
+                            color = amber,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
                 }
             }
-
-            // Card 2: Rolling 7-day goal rhythm & 3-month footprint (separated by whitespace, no harsh dividers)
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(palette.surface)
-                    .padding(horizontal = 16.dp, vertical = if (wide) 9.dp else 10.dp)
+                    .height(IntrinsicSize.Min)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                RollingRhythmSection(
-                    rhythm = rhythm,
+                Column(
+                    Modifier
+                        .weight(0.92f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.background)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("今日", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
+                    Text(
+                        if (todayTotal > 0L) studyDuration(todayTotal)
+                        else if (overview.pendingTodayAudioMs > 0L) "${overview.pendingTodayAudioMs / 1000} 秒"
+                        else "0 分钟",
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (todayTotal > 0L) palette.accent else palette.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
+                Column(
+                    Modifier
+                        .weight(0.92f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.background)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        if (activeMonth == currentMonth) "本月" else "${activeMonth.monthValue} 月",
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = palette.muted,
+                        maxLines = 1
+                    )
+                    Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            "${monthTotal / 60_000}",
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.ink,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.alignByBaseline().testTag("study-month-minutes")
+                        )
+                        Text(" 分钟", fontSize = 11.sp, lineHeight = 18.sp, color = palette.muted, modifier = Modifier.alignByBaseline())
+                    }
+                }
+                Column(
+                    Modifier
+                        .weight(1.16f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.background)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .testTag("study-lifetime")
+                        .semantics(mergeDescendants = true) {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("累计", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted, maxLines = 1)
+                        Text("·", fontSize = 11.sp, lineHeight = 15.sp, color = palette.muted.copy(alpha = 0.5f), maxLines = 1)
+                        Text(
+                            "练习 ${overview.lifetime.days} 天",
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            color = palette.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        studyDuration(overview.lifetime.effectiveMs),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    val rhythmCard: @Composable (Boolean) -> Unit = { wide ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.surface)
+                .padding(horizontal = 16.dp, vertical = if (wide) 12.dp else 9.dp)
+        ) {
+            RollingRhythmSection(
+                rhythm = rhythm,
+                today = today,
+                selected = selected,
+                wide = wide,
+                goalPickerOpen = goalPickerOpen,
+                onToggleGoalPicker = { goalPickerOpen = !goalPickerOpen },
+                onSelectGoal = { minutes ->
+                    onSelectDailyGoal(minutes)
+                    goalPickerOpen = false
+                },
+                onSelectDay = { date -> scope.launch { selectDay(date) } }
+            )
+        }
+    }
+
+    val monthCalendarCard: @Composable (Boolean) -> Unit = { wide ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.surface)
+                .padding(horizontal = 16.dp, vertical = if (wide) 12.dp else 9.dp)
+        ) {
+            HorizontalPager(
+                months,
+                flingBehavior = PagerDefaults.flingBehavior(months, snapAnimationSpec = if (reduced) snap() else spring(1f, 600f)),
+                beyondViewportPageCount = 1,
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("study-window")
+                    .semantics {
+                        this[StudyWindowKey] = activeMonth.toString()
+                        customActions = listOf(
+                            CustomAccessibilityAction("上个月") { browseWindow(-1) },
+                            CustomAccessibilityAction("下个月") { browseWindow(1) }
+                        )
+                    }
+            ) { page ->
+                val month = remember(page) { currentMonth.minusMonths((currentWindow - page).toLong()) }
+                val grid = remember(month, today, totals, dailyGoalMinutes) {
+                    computeMonthCalendar(month, today, totals, dailyGoalMinutes)
+                }
+                MonthHeatmapPage(
+                    grid = grid,
+                    totals = totals,
                     today = today,
                     selected = selected,
                     wide = wide,
-                    goalPickerOpen = goalPickerOpen,
-                    onToggleGoalPicker = { goalPickerOpen = !goalPickerOpen },
-                    onSelectGoal = { minutes ->
-                        onSelectDailyGoal(minutes)
-                        goalPickerOpen = false
-                    },
+                    isCurrentPage = page == months.currentPage,
                     onSelectDay = { date -> scope.launch { selectDay(date) } }
                 )
-                HorizontalPager(
-                    months,
-                    flingBehavior = PagerDefaults.flingBehavior(months, snapAnimationSpec = if (reduced) snap() else spring(1f, 600f)),
-                    beyondViewportPageCount = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = if (wide) 8.dp else 10.dp)
-                        .testTag("study-window")
-                        .semantics {
-                            this[StudyWindowKey] = activeMonth.toString()
-                            customActions = listOf(
-                                CustomAccessibilityAction("更早三个月") { browseWindow(-1) },
-                                CustomAccessibilityAction("更近三个月") { browseWindow(1) }
-                            )
-                        }
-                ) { page ->
-                    val month = remember(page) { currentMonth.minusMonths((currentWindow - page) * 3L) }
-                    val end = if (page == currentWindow) today else month.atEndOfMonth()
-                    val dates = remember(end) { studyDates(end).filter { it.toEpochDay() >= 0 } }
-                    val first = remember(dates) { dates.first().minusDays((dates.first().dayOfWeek.value - 1).toLong()) }
-                    val columns = remember(first, end) { (ChronoUnit.DAYS.between(first, end) / 7 + 1).toInt() }
-                    val colors = remember(palette) {
-                        listOf(
-                            palette.track,
-                            palette.accent.copy(alpha = .24f),
-                            palette.accent.copy(alpha = .46f),
-                            palette.accent.copy(alpha = .72f),
-                            palette.accent
-                        )
-                    }
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val maxPitch = if (wide) 14.5.dp else 16.5.dp
-                        val gridWidth = minOf(maxWidth, maxPitch * columns)
-                        val gridHeight = (gridWidth / columns) * 7
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(
-                                "${dates.first().year}.${dates.first().monthValue}—${end.year}.${end.monthValue}",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
-                                color = palette.muted,
-                                modifier = Modifier.padding(bottom = if (wide) 4.dp else 5.dp)
-                            )
-                            Canvas(
-                                Modifier
-                                    .width(gridWidth)
-                                    .height(gridHeight)
-                                    .testTag(if (page == months.currentPage) "study-heatmap" else "study-adjacent-heatmap")
-                                    .semantics {
-                                        contentDescription = "学习日历"
-                                        stateDescription = "$selected，${(totals[selected] ?: 0) / 60_000} 分钟"
-                                    }
-                                    .pointerInput(first, end, columns) {
-                                        detectTapGestures { point ->
-                                            val week = (point.x / (size.width.toFloat() / columns)).toInt().coerceIn(0, columns - 1)
-                                            val weekday = (point.y / (size.height.toFloat() / 7)).toInt().coerceIn(0, 6)
-                                            val date = first.plusDays((week * 7 + weekday).toLong())
-                                            if (date in dates) scope.launch { selectDay(date) }
-                                        }
-                                    }
-                            ) {
-                                val width = size.width / columns
-                                val height = size.height / 7
-                                val side = (minOf(width, height) - 3.dp.toPx()).coerceAtLeast(4.dp.toPx())
-                                val radius = CornerRadius(3.dp.toPx())
-                                val inset = 1.dp.toPx()
-                                val stepX = if (columns > 1) (size.width - side - inset * 2) / (columns - 1) else 0f
-                                val stepY = (size.height - side - inset * 2) / 6f
-                                dates.forEach { date ->
-                                    val offset = ChronoUnit.DAYS.between(first, date).toInt()
-                                    val x = inset + (offset / 7) * stepX
-                                    val y = inset + (offset % 7) * stepY
-                                    drawRoundRect(colors[studyHeatLevel(totals[date] ?: 0)], Offset(x, y), Size(side, side), radius)
-                                    if (date == selected) {
-                                        drawRoundRect(
-                                            palette.ink,
-                                            Offset(x - 1.dp.toPx(), y - 1.dp.toPx()),
-                                            Size(side + 2.dp.toPx(), side + 2.dp.toPx()),
-                                            radius,
-                                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }
@@ -636,15 +591,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (isQuiz) {
-                            Box(
-                                Modifier
-                                    .size(44.dp, 28.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(amber.copy(alpha = if (palette.dark) 0.22f else 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("抽查", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = amber)
-                            }
+                            StudyQuizBadge(dark = palette.dark)
                         } else if (course != null && repo != null) {
                             StudyMiniCover(course, repo)
                         }
@@ -676,21 +623,222 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 680.dp) {
+            // Balanced 2x2 tablet dashboard: Left = long-term (Overview + Full-width Month Calendar);
+            // Right = recent (Spacious 7-Day Rhythm + Day Details)
             Row(
-                Modifier.fillMaxWidth().testTag("study-landscape-columns"),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .testTag("study-landscape-columns"),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                Column(Modifier.weight(1.05f)) { overviewBlock(true) }
-                Column(Modifier.weight(1f)) { daysBlock(6.dp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    overviewCard()
+                    monthCalendarCard(true)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rhythmCard(true)
+                    daysBlock(0.dp)
+                }
             }
         } else {
-            Column(Modifier.fillMaxWidth()) {
-                overviewBlock(false)
-                daysBlock(10.dp)
+            Column(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                overviewCard()
+                rhythmCard(false)
+                monthCalendarCard(false)
+                daysBlock(0.dp)
             }
         }
     }
+}
+
+@Composable
+private fun MonthHeatmapPage(
+    grid: MonthCalendarGrid,
+    totals: Map<LocalDate, Long>,
+    today: LocalDate,
+    selected: LocalDate,
+    wide: Boolean,
+    isCurrentPage: Boolean,
+    onSelectDay: (LocalDate) -> Unit
+) {
+    val palette = LocalPracticePalette.current
+    val onAccent = if (palette.dark) Color(0xff102e50) else Color.White
+    val rowHeight = if (wide) 29.dp else 19.dp
+    val cellCorner = if (wide) 8.dp else 6.dp
+    val dayFont = if (wide) 11.sp else 10.sp
+    val heatColors = remember(palette) {
+        listOf(
+            palette.background,
+            palette.accent.copy(alpha = if (palette.dark) 0.26f else 0.18f),
+            palette.accent.copy(alpha = if (palette.dark) 0.46f else 0.38f),
+            palette.accent.copy(alpha = if (palette.dark) 0.72f else 0.68f),
+            palette.accent
+        )
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${grid.month.year} 年 ${grid.month.monthValue} 月",
+                fontSize = if (wide) 13.sp else 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.ink,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                if (grid.practicedDays > 0) "练习 ${grid.practicedDays} 天 · 达标 ${grid.reachedDays} 天" else "暂无练习",
+                fontSize = if (wide) 11.sp else 10.sp,
+                lineHeight = 14.sp,
+                color = palette.muted,
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
+        }
+
+        // Weekday column headers aligned 1:1 with the 7 full-width calendar columns
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (wide) 8.dp else 5.dp, bottom = if (wide) 4.dp else 3.dp)
+        ) {
+            listOf("一", "二", "三", "四", "五", "六", "日").forEach { label ->
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = palette.muted.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(rowHeight * grid.rows)
+                .testTag(if (isCurrentPage) "study-heatmap" else "study-adjacent-heatmap")
+                .semantics {
+                    contentDescription = "学习日历"
+                    stateDescription = "$selected，${(totals[selected] ?: 0) / 60_000} 分钟"
+                }
+                .pointerInput(grid) {
+                    detectTapGestures { point ->
+                        val col = ((point.x / size.width.toFloat()) * 7f).toInt().coerceIn(0, 6)
+                        val row = ((point.y / size.height.toFloat()) * grid.rows).toInt().coerceIn(0, grid.rows - 1)
+                        val cell = grid.cells.getOrNull(row * 7 + col)
+                        if (cell?.date != null && !cell.inFuture) {
+                            onSelectDay(cell.date)
+                        }
+                    }
+                }
+                .drawWithCache {
+                    val colW = size.width / 7f
+                    val rowH = size.height / grid.rows
+                    val gapX = if (wide) 4.dp.toPx() else 3.dp.toPx()
+                    val gapY = if (wide) 4.dp.toPx() else 2.5.dp.toPx()
+                    val tileW = (colW - gapX).coerceAtLeast(4.dp.toPx())
+                    val tileH = (rowH - gapY).coerceAtLeast(4.dp.toPx())
+                    val radius = CornerRadius(cellCorner.toPx(), cellCorner.toPx())
+                    val selectedStroke = Stroke(width = 1.5.dp.toPx())
+
+                    val tiles = grid.cells.mapIndexedNotNull { idx, cell ->
+                        val date = cell.date ?: return@mapIndexedNotNull null
+                        if (cell.inFuture) return@mapIndexedNotNull null
+                        val col = idx % 7
+                        val row = idx / 7
+                        val left = col * colW + (colW - tileW) / 2f
+                        val top = row * rowH + (rowH - tileH) / 2f
+                        val level = studyHeatLevel(totals[date] ?: 0L)
+                        Triple(Offset(left, top), heatColors[level], date == selected)
+                    }
+
+                    onDrawBehind {
+                        val tileSize = Size(tileW, tileH)
+                        tiles.forEach { (offset, color, isSel) ->
+                            drawRoundRect(color = color, topLeft = offset, size = tileSize, cornerRadius = radius)
+                            if (isSel) {
+                                drawRoundRect(
+                                    color = palette.ink.copy(alpha = 0.85f),
+                                    topLeft = offset,
+                                    size = tileSize,
+                                    cornerRadius = radius,
+                                    style = selectedStroke
+                                )
+                            }
+                        }
+                    }
+                }
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                for (r in 0 until grid.rows) {
+                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        for (c in 0 until 7) {
+                            val cell = grid.cells[r * 7 + c]
+                            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                val date = cell.date
+                                if (date != null) {
+                                    val level = if (cell.inFuture) 0 else studyHeatLevel(totals[date] ?: 0L)
+                                    val textColor = when {
+                                        cell.inFuture -> palette.muted.copy(alpha = 0.30f)
+                                        level >= 3 -> onAccent
+                                        level >= 1 -> palette.ink
+                                        date == today -> palette.accent
+                                        else -> palette.muted.copy(alpha = 0.72f)
+                                    }
+                                    Text(
+                                        text = date.dayOfMonth.toString(),
+                                        fontSize = dayFont,
+                                        lineHeight = dayFont,
+                                        fontWeight = if (date == today || date == selected || level >= 2) FontWeight.Medium else FontWeight.Normal,
+                                        color = textColor,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyQuizBadge(dark: Boolean) {
+    Box(
+        Modifier
+            .size(44.dp, 28.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .drawWithCache {
+                val gradient = Brush.linearGradient(
+                    colors = if (dark) listOf(Color(0xFFD08D2B), Color(0xFF9F6015))
+                    else listOf(Color(0xFFF6AD3C), Color(0xFFE07D19)),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height)
+                )
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val bolt = Path().apply {
+                    moveTo(cx + 1.2.dp.toPx(), cy - 6.8.dp.toPx())
+                    lineTo(cx - 4.6.dp.toPx(), cy + 0.8.dp.toPx())
+                    lineTo(cx - 0.3.dp.toPx(), cy + 0.8.dp.toPx())
+                    lineTo(cx - 1.4.dp.toPx(), cy + 6.8.dp.toPx())
+                    lineTo(cx + 4.6.dp.toPx(), cy - 0.9.dp.toPx())
+                    lineTo(cx + 0.3.dp.toPx(), cy - 0.9.dp.toPx())
+                    close()
+                }
+                onDrawBehind {
+                    drawRect(brush = gradient)
+                    drawPath(bolt, color = Color.White)
+                }
+            }
+    )
 }
 
 @Composable
@@ -713,20 +861,44 @@ private fun RollingRhythmSection(
         label = "goal-chevron"
     )
     val yAxisWidth = 26.dp
-    val chartHeight = if (wide) 44.dp else 56.dp
-    val ringSize = if (wide) 19.dp else 22.dp
+    val chartHeight = if (wide) 88.dp else 58.dp
+    val ringSize = if (wide) 24.dp else 22.dp
 
     Column(Modifier.fillMaxWidth()) {
-        // Row 1: Section title + lightweight daily goal capsule
+        // Header: Left stacks title + completion/average meta; Right stays clean with ONLY the goal pill
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "近 7 天节律",
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = palette.ink,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    "近 7 天节律",
+                    fontSize = if (wide) 13.sp else 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.ink
+                )
+                Row(
+                    Modifier.padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("达标 ", fontSize = if (wide) 11.sp else 10.sp, lineHeight = 13.sp, color = palette.muted)
+                    Text(
+                        "${rhythm.reachedCount}/7",
+                        fontSize = if (wide) 11.sp else 10.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (rhythm.reachedCount > 0) palette.accent else palette.muted,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    Text(
+                        " 天 · 前 7 天日均 ${studyAverageDuration(rhythm.previous7DailyAvgMs)}",
+                        fontSize = if (wide) 11.sp else 10.sp,
+                        lineHeight = 13.sp,
+                        color = palette.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
+            }
             val chevronColor = palette.muted.copy(alpha = 0.78f)
             Row(
                 Modifier
@@ -738,7 +910,7 @@ private fun RollingRhythmSection(
                         role = Role.Button,
                         onClick = onToggleGoalPicker
                     )
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
                     .testTag("study-daily-goal"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -766,34 +938,6 @@ private fun RollingRhythmSection(
                         }
                 )
             }
-        }
-
-        // Row 2: Calm completion summary & prior 7-day daily average
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = if (wide) 1.dp else 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text("达标 ", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
-                Text(
-                    "${rhythm.reachedCount}/7",
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (rhythm.reachedCount > 0) palette.accent else palette.muted,
-                    style = TextStyle(fontFeatureSettings = "tnum")
-                )
-                Text(" 天", fontSize = 10.sp, lineHeight = 13.sp, color = palette.muted)
-            }
-            Text(
-                "前 7 天日均 ${studyAverageDuration(rhythm.previous7DailyAvgMs)}",
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                color = palette.muted,
-                style = TextStyle(fontFeatureSettings = "tnum")
-            )
         }
 
         // Inline zero-chrome preset selector (no floating popup or harsh lines)
@@ -844,7 +988,7 @@ private fun RollingRhythmSection(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 4.dp else 5.dp)
+                .padding(top = if (wide) 10.dp else 7.dp)
                 .height(chartHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -961,7 +1105,7 @@ private fun RollingRhythmSection(
                     Text(
                         text = "$tick",
                         fontSize = 10.sp,
-                        lineHeight = 12.sp,
+                        lineHeight = 11.sp,
                         fontWeight = if (isGoalTick) FontWeight.Medium else FontWeight.Normal,
                         color = if (isGoalTick) palette.accent.copy(alpha = 0.88f) else palette.muted.copy(alpha = 0.72f),
                         textAlign = TextAlign.End,
@@ -975,7 +1119,7 @@ private fun RollingRhythmSection(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 2.dp else 3.dp)
+                .padding(top = if (wide) 6.dp else 4.dp)
                 .testTag("study-rhythm-bars"),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -995,7 +1139,7 @@ private fun RollingRhythmSection(
                                 onClick = { onSelectDay(day.date) }
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (wide) 2.dp else 3.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (wide) 4.dp else 3.dp)
                     ) {
                         Box(
                             Modifier

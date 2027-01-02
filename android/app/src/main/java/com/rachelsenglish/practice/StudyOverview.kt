@@ -1,10 +1,69 @@
 package com.rachelsenglish.practice
 
 import java.time.LocalDate
+import java.time.YearMonth
 
 const val DAILY_STUDY_THRESHOLD_MS = 60_000L
 const val DEFAULT_DAILY_GOAL_MINUTES = 5
 val DAILY_GOAL_PRESETS = listOf(3, 5, 10, 15, 20)
+
+data class MonthCalendarCell(
+    val date: LocalDate?,
+    val inFuture: Boolean
+)
+
+data class MonthCalendarGrid(
+    val month: YearMonth,
+    val leadingBlanks: Int,
+    val rows: Int,
+    val cells: List<MonthCalendarCell>,
+    val practicedDays: Int,
+    val reachedDays: Int,
+    val totalMs: Long
+)
+
+fun computeMonthCalendar(
+    month: YearMonth,
+    today: LocalDate,
+    totals: Map<LocalDate, Long>,
+    goalMinutes: Int = DEFAULT_DAILY_GOAL_MINUTES
+): MonthCalendarGrid {
+    val first = month.atDay(1)
+    val leadingBlanks = first.dayOfWeek.value - 1
+    val daysInMonth = month.lengthOfMonth()
+    val rows = (leadingBlanks + daysInMonth + 6) / 7
+    val goalMs = goalMinutes.coerceIn(1, 120) * 60_000L
+    var practiced = 0
+    var reached = 0
+    var totalMs = 0L
+    val cells = List(rows * 7) { idx ->
+        val dayNum = idx - leadingBlanks + 1
+        if (dayNum !in 1..daysInMonth) {
+            MonthCalendarCell(date = null, inFuture = false)
+        } else {
+            val date = month.atDay(dayNum)
+            val future = date > today
+            if (!future) {
+                val ms = (totals[date] ?: 0L).coerceAtLeast(0L)
+                if (ms > 0L) {
+                    practiced++
+                    totalMs += ms
+                }
+                if (ms >= goalMs) reached++
+            }
+            MonthCalendarCell(date = date, inFuture = future)
+        }
+    }
+    return MonthCalendarGrid(
+        month = month,
+        leadingBlanks = leadingBlanks,
+        rows = rows,
+        cells = cells,
+        practicedDays = practiced,
+        reachedDays = reached,
+        totalMs = totalMs
+    )
+}
 
 data class RhythmDay(
     val date: LocalDate,
