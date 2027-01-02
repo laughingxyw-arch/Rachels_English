@@ -96,6 +96,11 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.59 修复首页更新提醒与胶囊宽幅、移除分类灰线，升级月历为 1:1 圆角方格并加入学习记录进场动效：
+- 学习记录进场动效使用单个 `Animatable(0f -> 1f)`（`600ms FastOutSlowInEasing`，减少动态效果下直接为 `1f`）：7 天柱图生长、圆环扫弧、月历蓝阶涟漪插值与当日双色比例条全部在 `drawBehind` 阶段读取进度，零每帧重组与对象分配；本周时长数字滚涨隔离在独立的 `AnimatedStudyDurationText` 中按分钟离散刷新。
+- 首页 `HomeUpdateChip` 仅在离散 `appUpdateState` 变化时显示，`NoticePill` 与 `LibraryCategoryTabs` 移除冗余宽度约束与 1dp 灰线，无新增模糊过滤或离屏图层。
+- 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
+
 0.2.58 重构学习记录为满宽自然月历热力图、平板横屏 2×2 均衡仪表盘与抽查矢量徽章：
 - 满宽自然月历（`MonthHeatmapPage`）与抽查微渐变闪电徽章（`StudyQuizBadge`）全部采用单层 `drawWithCache` 缓存几何与画刷，不订阅 32ms 音频帧，不新增阴影、离屏图层或 GPU 模糊过滤；翻月沿用既有 `HorizontalPager`（`beyondViewportPageCount = 1`）并支持减少动态效果直切。
 - 平板横屏 2×2 布局将概览/月历与舒展版 7 天节律/当日明细均衡分摊至左右两栏，消除纵轴拥挤与底部大面积空洞。

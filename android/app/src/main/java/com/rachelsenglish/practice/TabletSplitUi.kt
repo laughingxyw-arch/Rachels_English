@@ -340,7 +340,8 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                 val statusColor = if (recordsVisible || todayMs > 0L) palette.accent else palette.muted
                 Row(
                     Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         "拾句",
@@ -349,6 +350,7 @@ internal fun readingColumnPadding(paneWidthDp: Int): Dp =
                         color = palette.ink,
                         modifier = Modifier.weight(1f)
                     )
+                    HomeUpdateChip(model)
                     Row(
                         Modifier
                             .heightIn(min = 38.dp)

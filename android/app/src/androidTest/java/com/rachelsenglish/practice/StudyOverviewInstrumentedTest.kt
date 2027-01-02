@@ -38,6 +38,7 @@ class StudyOverviewInstrumentedTest {
   rule.onNodeWithTag("study-week").assertTextContains("18 分钟").assertTextContains("练习 1 天")
   rule.onNodeWithTag("study-lifetime").assertTextContains("1 小时 33 分钟").assertTextContains("练习 2 天")
   rule.onNodeWithTag("study-breakdown").assertDoesNotExist()
+  rule.onNodeWithTag("study-days").performScrollTo()
   rule.onNodeWithTag("study-day-summary").performScrollTo().performClick()
   rule.onNodeWithTag("study-breakdown").performScrollTo().assertIsDisplayed()
   rule.onNodeWithText("听音 12 分钟 · 跟读 6 分钟").assertIsDisplayed()

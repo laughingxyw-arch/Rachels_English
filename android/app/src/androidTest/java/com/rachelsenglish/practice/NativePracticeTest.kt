@@ -327,8 +327,11 @@ class NativePracticeTest {
    listOf("上个月","下个月","前一天","后一天").forEach {rule.onNodeWithContentDescription(it).assertDoesNotExist()}
    rule.onNodeWithText("少").assertDoesNotExist();rule.onNodeWithText("多").assertDoesNotExist()
    val today=java.time.LocalDate.now()
+   fun reveal(tag: String){rule.mainClock.autoAdvance=true;rule.onNodeWithTag(tag).performScrollTo();rule.waitForIdle();rule.mainClock.autoAdvance=false}
+   reveal("study-days")
    rule.onNodeWithTag("study-days").performTouchInput {swipeRight(durationMillis=450)};repeat(85){frame()}
    assertEquals(today.minusDays(1).toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
+   reveal("study-window")
    rule.onNodeWithTag("study-window").performTouchInput {swipeRight(durationMillis=450)};repeat(100){frame()}
    assertEquals(java.time.YearMonth.from(today).minusMonths(1).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])
    rule.onNodeWithTag("study-window").performTouchInput {swipeLeft(durationMillis=450)};repeat(100){frame()}
@@ -340,9 +343,11 @@ class NativePracticeTest {
    val firstDate=currentMonth.atDay(1)
    val firstCol=firstDate.dayOfWeek.value-1
    val monthRows=(firstCol+currentMonth.lengthOfMonth()+6)/7
+   reveal("study-heatmap")
    val heatBounds=rule.onNodeWithTag("study-heatmap").fetchSemanticsNode().boundsInRoot
    rule.onNodeWithTag("study-heatmap").performTouchInput {click(androidx.compose.ui.geometry.Offset(heatBounds.width/7f*(firstCol+.5f),heatBounds.height/monthRows*.5f))};repeat(100){frame()}
    assertEquals(firstDate.toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
+   reveal("study-days")
    rule.onNodeWithTag("study-days").performTouchInput {swipeRight(durationMillis=450)};repeat(100){frame()}
    assertEquals(firstDate.minusDays(1).toString(),rule.onNodeWithTag("study-days").fetchSemanticsNode().config[StudySelectedDayKey])
    assertEquals(currentMonth.minusMonths(1).toString(),rule.onNodeWithTag("study-window").fetchSemanticsNode().config[StudyWindowKey])

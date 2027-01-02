@@ -315,19 +315,23 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var appUpdateState by mutableStateOf<AppUpdateState>(AppUpdateState.Idle);private set
     val hasAppUpdate: Boolean get()=appUpdateState is AppUpdateState.Available||appUpdateState is AppUpdateState.ReadyToInstall
     private var appUpdateJob: Job?=null
-    fun checkForAppUpdate(explicit: Boolean=true){
+    fun checkForAppUpdate(explicit: Boolean=true,forceSilent: Boolean=false){
         if(appUpdateState is AppUpdateState.Checking||appUpdateState is AppUpdateState.Downloading)return
         if(explicit)trackFeature("update_check_manual")
         if(!explicit){
             if(BuildConfig.DEBUG)return
-            val lastCheck=prefs.getLong("app-update-checked-at",0L)
-            if(System.currentTimeMillis()-lastCheck<12L*3_600_000L)return
+            if(!forceSilent){
+                val lastCheck=prefs.getLong("app-update-checked-at",0L)
+                if(System.currentTimeMillis()-lastCheck<30L*60_000L)return
+            }
         }
         appUpdateJob?.cancel()
         if(explicit)appUpdateState=AppUpdateState.Checking
         appUpdateJob=viewModelScope.launch {
             val result=AppUpdater.checkLatest(BuildConfig.VERSION_NAME)
-            prefs.edit().putLong("app-update-checked-at",System.currentTimeMillis()).apply()
+            if(result !is AppUpdateState.Failed){
+                prefs.edit().putLong("app-update-checked-at",System.currentTimeMillis()).apply()
+            }
             if(explicit||result is AppUpdateState.Available){
                 appUpdateState=result
             }
@@ -578,6 +582,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         onAction: (() -> Unit)?=null,
         durationMs: Long=2800L
     ){
+        if(noticeBanner?.kind==NoticeKind.UPDATE&&kind!=NoticeKind.UPDATE&&kind!=NoticeKind.ERROR)return
         messageIsError=kind==NoticeKind.ERROR
         message=text
         noticeBanner=NoticeBanner(text,detail,kind,actionLabel,onAction,durationMs)
@@ -591,6 +596,7 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         try {
             val previous=courses;val next=repository.sync();courses=next;prepareNextCourse()
             if(explicit&&!quietSuccess)showCapsule(if(next==previous)"已是最新" else "已更新课程",kind=NoticeKind.SUCCESS,durationMs=2400L)
+            if(explicit)checkForAppUpdate(explicit=false,forceSilent=true)
         }catch(e: Exception){
             trackError("course_sync_error",e.message?:e.javaClass.simpleName)
             if(explicit)showCapsule("课程同步失败",detail="已缓存课程仍可用",kind=NoticeKind.ERROR,durationMs=3400L)
