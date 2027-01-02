@@ -214,7 +214,7 @@ internal fun LibraryCategoryTabs(
         verticalAlignment = Alignment.CenterVertically
     ) {
         categories.forEachIndexed { idx, cat ->
-            val isSelected = (pagerState.currentPage - pageOffset) == idx
+            val isSelected = (pagerState.settledPage - pageOffset) == idx
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -310,6 +310,7 @@ internal fun SeriesStackedCover(
     val bitmap by produceState<android.graphics.Bitmap?>(repo.cachedCover(leadCourse), leadCourse.id, leadCourse.version) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { repo.cover(leadCourse) }
     }
+    val imageBitmap = remember(bitmap) { bitmap?.asImageBitmap() }
     Box(
         Modifier
             .padding(top = 4.dp)
@@ -326,9 +327,9 @@ internal fun SeriesStackedCover(
             }
     ) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(if (width >= 100.dp) 12.dp else 10.dp)).background(palette.selected)) {
-            bitmap?.let {
+            imageBitmap?.let {
                 androidx.compose.foundation.Image(
-                    it.asImageBitmap(),
+                    it,
                     null,
                     Modifier.fillMaxSize(),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop

@@ -26,7 +26,8 @@ val FrostedMaterialKey=SemanticsPropertyKey<Boolean>("FrostedMaterial")
 @Composable fun rememberBackdropSource(): BackdropSource {
     val layer=rememberGraphicsLayer();return remember(layer){BackdropSource(layer)}
 }
-@Composable fun Modifier.captureBackdrop(source: BackdropSource): Modifier {
+@Composable fun Modifier.captureBackdrop(source: BackdropSource,enabled: Boolean=true): Modifier {
+    if(!enabled)return this
     val view=LocalView.current
     return onGloballyPositioned {val screen=IntArray(2);view.getLocationOnScreen(screen);source.origin=it.positionInWindow()+Offset(screen[0].toFloat(),screen[1].toFloat())}
         .drawWithContent {source.layer.record {this@drawWithContent.drawContent()};drawLayer(source.layer)}

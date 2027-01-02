@@ -96,6 +96,13 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.55 针对首页左右横滑 120Hz 流畅度专项优化并新增真机硬件帧耗时诊断浮窗：
+- `MainActivity` 在非省电模式下主动请求当前物理分辨率最高刷新率显示模式（`preferredDisplayModeId` / `preferredRefreshRate`），省电模式下恢复系统默认。
+- 首页 `HorizontalPager` 课程卡片的 `sharedBounds` / `sharedElement` / `skipToLookaheadSize` 挂载与 `LibraryCategoryTabs` 语义选中态由 `currentPage` 切至 `settledPage`，避免滑动过 50% 中线时触发十几张卡片中途重组与 `SharedTransitionLayout` Lookahead 重测；将 `beyondViewportPageCount` 调整为 `2` 并用 `remember(bitmap)` 缓存 `asImageBitmap()`。
+- `captureBackdrop` 改为按需开启（`enabled`）：当首页无悬浮磨砂播放器、胶囊或设置面板时直接绘制内容，跳过全屏离屏 `GraphicsLayer` 录制与二次绘制。
+- 新增默认关闭的「120Hz 性能调试浮窗」（`PerfOverlay.kt`），仅在开启时注册后台线程 `Window.OnFrameMetricsAvailableListener` 与 `DisplayListener`，环状数组零分配采样，浮窗界面按 4Hz 节流刷新，不干扰主界面帧率。
+- 小米 15 / Android 16 实机 120Hz 帧时间与优化后实测数据**待真机打开浮窗实测验证**。
+
 0.2.54 物理隔离抽查音频播放并清洗中文题面剧透：
 - 抽查改用按需懒创建的独立 `quizPlayer`（固定 `1.0×` 正常语速、单次播完即停、切题递增 `quizAudioToken` 并立即停播清空媒体项），完全隔离主播放器循环/反射/跟读状态且不覆盖首页在听课程；未打开抽查时零额外播放器分配。
 - 中文题面括号英文注释清洗在目录构建期与客户端 `remember(activeCard.key)` 离散缓存执行，零每帧正则计算，不增加图层、阴影或 GPU 模糊过滤。

@@ -68,6 +68,11 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
         telemetry.setEnabled(enabled)
         telemetryEnabled=enabled
     }
+    var perfOverlay by mutableStateOf(prefs.getBoolean("perf-overlay",false));private set
+    fun updatePerfOverlay(enabled: Boolean){
+        perfOverlay=enabled
+        prefs.edit().putBoolean("perf-overlay",enabled).apply()
+    }
     fun trackFeature(event: String){
         telemetry.recordUsage(event,currentDay.toString())
     }
