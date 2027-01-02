@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "what's your take?",
           "phrase": "What's your take?",
-          "zh": "你的观点/看法是什么？"
+          "zh": "你的观点/看法是什么？",
+          "zhSpan": "你的观点是什么？"
         }
       ]
     },
@@ -49,7 +50,8 @@ window.LESSON = {
         {
           "text": "from back to front",
           "phrase": "from back to front",
-          "zh": "从后往前；倒序"
+          "zh": "从后往前；倒序",
+          "zhSpan": "从后往前"
         }
       ]
     },
@@ -78,12 +80,14 @@ window.LESSON = {
         {
           "text": "clog things up",
           "phrase": "clog sth. up",
-          "zh": "把通道/流程堵死、弄卡顿"
+          "zh": "把通道/流程堵死、弄卡顿",
+          "zhSpan": "把整条过道一路全堵死"
         },
         {
           "text": "all the way down the line",
           "phrase": "all the way down the line",
-          "zh": "一路顺延下去；牵连整条线"
+          "zh": "一路顺延下去；牵连整条线",
+          "zhSpan": "一路"
         }
       ]
     },
@@ -107,7 +111,8 @@ window.LESSON = {
         {
           "text": "in a rush",
           "phrase": "be in a rush (to do sth.)",
-          "zh": "急着/匆忙做某事"
+          "zh": "急着/匆忙做某事",
+          "zhSpan": "急着"
         }
       ]
     },
@@ -131,7 +136,8 @@ window.LESSON = {
         {
           "text": "to be honest with you",
           "phrase": "to be honest with you",
-          "zh": "跟你说实话；老实讲"
+          "zh": "跟你说实话；老实讲",
+          "zhSpan": "跟你说实话"
         }
       ]
     },
@@ -194,7 +200,8 @@ window.LESSON = {
         {
           "text": "a certain level of",
           "phrase": "a certain level of ...",
-          "zh": "一定程度的……"
+          "zh": "一定程度的……",
+          "zhSpan": "一定程度的"
         }
       ]
     },
@@ -235,7 +242,8 @@ window.LESSON = {
         {
           "text": "seat themselves",
           "phrase": "seat oneself",
-          "zh": "自己入座；找座位坐下"
+          "zh": "自己入座；找座位坐下",
+          "zhSpan": "入座"
         }
       ]
     },

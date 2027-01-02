@@ -1,5 +1,6 @@
 from pathlib import Path
-import json,hashlib,zipfile,io,wave,subprocess,tempfile
+import json,hashlib,zipfile,io,wave,subprocess,tempfile,re
+QUIZ_ZH_NOTE=re.compile(r'\s*[（(][^）)]*[A-Za-z][^）)]*[）)]')
 ROOT=Path(__file__).resolve().parents[1];DIST=ROOT/'cloud/dist'
 catalog=json.loads((DIST/'catalog.json').read_text());assert catalog['schemaVersion']==1
 for c in catalog['courses']:
@@ -13,6 +14,9 @@ for c in catalog['courses']:
    for expr in g.get('expressions',[]):
     assert expr.get('text') and expr.get('phrase') and expr.get('zh')
     assert expr['text'].lower() in full_text, f"{c['id']} g{i}: expression {expr['text']!r} not found in {full_text!r}"
+    if expr.get('zhSpan'):
+     clean_zh=QUIZ_ZH_NOTE.sub('',str(g.get('zh',''))).strip()
+     assert expr['zhSpan'] in clean_zh, f"{c['id']} g{i}: zhSpan {expr['zhSpan']!r} not found in {clean_zh!r}"
   for block in lesson['drill']:
    assert block['audioFile'] in names and len(block['plays'])==block['repeats']
   continuous=lesson.get('continuous')

@@ -98,6 +98,38 @@ internal fun sanitizeQuizPromptZh(raw: String): String =
     QuizZhEnglishNoteRegex.replace(raw, "").trim()
 
 /**
+ * Locates the exact Chinese substring inside [sentenceZh] corresponding to the tested expression
+ * so the learner's eye locks onto the target phrase in 0.1s without mentally diffing a 3-line sentence.
+ */
+internal fun quizZhHighlightParts(sentenceZh: String, zhSpan: String, fallbackZh: String): QuizClozeParts? {
+    val s = sentenceZh.trim()
+    if (s.isEmpty()) return null
+    val explicit = zhSpan.trim()
+    if (explicit.isNotEmpty()) {
+        val idx = s.indexOf(explicit)
+        if (idx >= 0) {
+            return QuizClozeParts(
+                before = s.substring(0, idx),
+                target = s.substring(idx, idx + explicit.length),
+                after = s.substring(idx + explicit.length)
+            )
+        }
+    }
+    val glosses = fallbackZh.split('；', ';').map { it.trim() }.filter { it.length >= 2 }
+    for (g in glosses) {
+        val idx = s.indexOf(g)
+        if (idx >= 0) {
+            return QuizClozeParts(
+                before = s.substring(0, idx),
+                target = s.substring(idx, idx + g.length),
+                after = s.substring(idx + g.length)
+            )
+        }
+    }
+    return null
+}
+
+/**
  * Prefers the exact spoken chunk from the original sentence (`text`, e.g. "have got to",
  * "did our job", "clog things up") over abstract dictionary templates (`do sth.`, `sb.`).
  */
@@ -1129,10 +1161,25 @@ internal fun ExpressionQuizPane(
                                                 sanitizeQuizPromptZh(activeCard.expression.sentenceZh)
                                                     .ifBlank { sanitizeQuizPromptZh(activeCard.expression.zh) }
                                             }
+                                            val zhParts = remember(activeCard.key, promptZh) {
+                                                quizZhHighlightParts(promptZh, activeCard.expression.zhSpan, activeCard.expression.zh)
+                                            }
                                             val footnote = remember(activeCard.key) { quizPatternFootnote(activeCard.expression) }
                                             val isSentenceRevealed = (activeCard.mode == QuizCardMode.CHOICE && cardResolved) || revealedRecall
                                             val clozeHitColor = if (activeCard.mode == QuizCardMode.CHOICE && cardResolved && !cardMissed) emerald else palette.accent
                                             val clozeHitBg = if (activeCard.mode == QuizCardMode.CHOICE && cardResolved && !cardMissed) emeraldBg else palette.selected
+                                            val promptZhAnnotated: AnnotatedString? = remember(zhParts, isSentenceRevealed, clozeHitColor, clozeHitBg, palette.ink) {
+                                                zhParts?.let { parts ->
+                                                    buildAnnotatedString {
+                                                        val ctxColor = palette.ink.copy(alpha = if (isSentenceRevealed) 0.86f else 0.72f)
+                                                        withStyle(SpanStyle(color = ctxColor)) { append(parts.before) }
+                                                        withStyle(SpanStyle(color = clozeHitColor, fontWeight = FontWeight.SemiBold, background = clozeHitBg)) {
+                                                            append(parts.target)
+                                                        }
+                                                        withStyle(SpanStyle(color = ctxColor)) { append(parts.after) }
+                                                    }
+                                                }
+                                            }
                                             val clozeText: AnnotatedString? = remember(cloze, isSentenceRevealed, clozeHitColor, clozeHitBg, palette.ink, palette.accent, palette.selected) {
                                                 cloze?.let { parts ->
                                                     buildAnnotatedString {
@@ -1185,14 +1232,24 @@ internal fun ExpressionQuizPane(
                                                         modifier = Modifier.testTag("quiz-recall-answer")
                                                     )
                                                 }
-                                                Text(
-                                                    text = promptZh,
-                                                    fontSize = 15.sp,
-                                                    lineHeight = 23.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = palette.ink.copy(alpha = 0.86f),
-                                                    modifier = Modifier.padding(top = 10.dp)
-                                                )
+                                                if (promptZhAnnotated != null) {
+                                                    Text(
+                                                        text = promptZhAnnotated,
+                                                        fontSize = 15.sp,
+                                                        lineHeight = 23.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        modifier = Modifier.padding(top = 10.dp)
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = promptZh,
+                                                        fontSize = 15.sp,
+                                                        lineHeight = 23.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = palette.ink.copy(alpha = 0.86f),
+                                                        modifier = Modifier.padding(top = 10.dp)
+                                                    )
+                                                }
                                                 if (footnote.isNotEmpty()) {
                                                     Text(
                                                         text = footnote,
@@ -1203,13 +1260,22 @@ internal fun ExpressionQuizPane(
                                                     )
                                                 }
                                             } else {
-                                                Text(
-                                                    text = promptZh,
-                                                    fontSize = if (clozeText != null) 20.sp else 23.sp,
-                                                    lineHeight = if (clozeText != null) 29.sp else 32.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = palette.ink
-                                                )
+                                                if (promptZhAnnotated != null) {
+                                                    Text(
+                                                        text = promptZhAnnotated,
+                                                        fontSize = if (clozeText != null) 20.sp else 23.sp,
+                                                        lineHeight = if (clozeText != null) 29.sp else 32.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = promptZh,
+                                                        fontSize = if (clozeText != null) 20.sp else 23.sp,
+                                                        lineHeight = if (clozeText != null) 29.sp else 32.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = palette.ink
+                                                    )
+                                                }
 
                                                 if (clozeText != null) {
                                                     Text(

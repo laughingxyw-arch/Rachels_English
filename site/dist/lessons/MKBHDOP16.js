@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "while we're here",
           "phrase": "while we're here",
-          "zh": "既然聊到这儿了；顺便提一句"
+          "zh": "既然聊到这儿了；顺便提一句",
+          "zhSpan": "既然聊到这儿了"
         }
       ]
     },
@@ -76,12 +77,14 @@ window.LESSON = {
         {
           "text": "staying snappy",
           "phrase": "stay snappy",
-          "zh": "保持流畅跟手；响应干脆"
+          "zh": "保持流畅跟手；响应干脆",
+          "zhSpan": "保持流畅跟手"
         },
         {
           "text": "over time",
           "phrase": "over time",
-          "zh": "随着时间推移；久而久之"
+          "zh": "随着时间推移；久而久之",
+          "zhSpan": "越用越顺"
         }
       ]
     },
@@ -144,7 +147,8 @@ window.LESSON = {
         {
           "text": "Just my two cents",
           "phrase": "just my two cents",
-          "zh": "个人拙见；仅代表我的一点看法"
+          "zh": "个人拙见；仅代表我的一点看法",
+          "zhSpan": "个人拙见"
         }
       ]
     },
@@ -173,7 +177,8 @@ window.LESSON = {
         {
           "text": "will be studied",
           "phrase": "sth. will be studied",
-          "zh": "（热梗）值得被写进教科书研究"
+          "zh": "（热梗）值得被写进教科书研究",
+          "zhSpan": "值得写进教科书研究"
         }
       ]
     },
@@ -214,12 +219,14 @@ window.LESSON = {
         {
           "text": "that take",
           "phrase": "one's take (on sth.)",
-          "zh": "那个观点/看法"
+          "zh": "那个观点/看法",
+          "zhSpan": "下结论"
         },
         {
           "text": "now here we are",
           "phrase": "now here we are",
-          "zh": "结果如今你看；果然走到这一步了"
+          "zh": "结果如今你看；果然走到这一步了",
+          "zhSpan": "可如今你看"
         }
       ]
     }

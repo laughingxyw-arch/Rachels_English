@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "that's the end of the run",
           "phrase": "the end of the run",
-          "zh": "一段旅程走到头了；画上句号"
+          "zh": "一段旅程走到头了；画上句号",
+          "zhSpan": "旅程结束了"
         }
       ]
     },
@@ -71,12 +72,14 @@ window.LESSON = {
         {
           "text": "leave a window open",
           "phrase": "leave a window open",
-          "zh": "留个活口；留一点余地"
+          "zh": "留个活口；留一点余地",
+          "zhSpan": "留扇活口"
         },
         {
           "text": "in case",
           "phrase": "in case",
-          "zh": "万一；以防"
+          "zh": "万一；以防",
+          "zhSpan": "万一"
         }
       ]
     },
@@ -100,7 +103,8 @@ window.LESSON = {
         {
           "text": "beg to",
           "phrase": "beg to do sth.",
-          "zh": "求之不得；恳求做某事"
+          "zh": "求之不得；恳求做某事",
+          "zhSpan": "求之不得"
         }
       ]
     },
@@ -124,7 +128,8 @@ window.LESSON = {
         {
           "text": "have so much fun doing",
           "phrase": "have fun doing sth.",
-          "zh": "做某事很开心"
+          "zh": "做某事很开心",
+          "zhSpan": "实在太开心了"
         }
       ]
     },
@@ -170,7 +175,8 @@ window.LESSON = {
         {
           "text": "figure out",
           "phrase": "figure out",
-          "zh": "想出办法；弄明白"
+          "zh": "想出办法；弄明白",
+          "zhSpan": "琢磨出"
         }
       ]
     },
@@ -211,7 +217,8 @@ window.LESSON = {
         {
           "text": "seems like",
           "phrase": "it seems like ...",
-          "zh": "看起来像是……；似乎……"
+          "zh": "看起来像是……；似乎……",
+          "zhSpan": "肯定非旺达莫属"
         }
       ]
     },
@@ -252,7 +259,8 @@ window.LESSON = {
         {
           "text": "make sense",
           "phrase": "make sense",
-          "zh": "说得通；合情合理"
+          "zh": "说得通；合情合理",
+          "zhSpan": "说得通"
         }
       ]
     },
@@ -293,7 +301,8 @@ window.LESSON = {
         {
           "text": "I'm open to ideas",
           "phrase": "be open to ideas",
-          "zh": "欢迎各种点子；持开放态度"
+          "zh": "欢迎各种点子；持开放态度",
+          "zhSpan": "对各种点子都持开放态度"
         }
       ]
     }

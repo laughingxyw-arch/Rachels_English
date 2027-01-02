@@ -25,7 +25,8 @@ window.LESSON = {
         {
           "text": "sleep on it",
           "phrase": "sleep on it",
-          "zh": "睡一觉再决定；缓一晚再考虑"
+          "zh": "睡一觉再决定；缓一晚再考虑",
+          "zhSpan": "再考虑一晚"
         }
       ]
     },
@@ -54,7 +55,8 @@ window.LESSON = {
         {
           "text": "the lack of sleep",
           "phrase": "lack of sleep",
-          "zh": "睡眠不足；缺觉"
+          "zh": "睡眠不足；缺觉",
+          "zhSpan": "缺觉"
         }
       ]
     },
@@ -122,7 +124,8 @@ window.LESSON = {
         {
           "text": "take my talents to South Beach",
           "phrase": "take one's talents to ...",
-          "zh": "（著名体育梗）把天赋带到某地；转投新东家"
+          "zh": "（著名体育梗）把天赋带到某地；转投新东家",
+          "zhSpan": "把我的天赋带到南海岸"
         }
       ]
     },
@@ -151,7 +154,8 @@ window.LESSON = {
         {
           "text": "woke up with",
           "phrase": "wake up with (a thought/conclusion)",
-          "zh": "一觉醒来就拿定的（想法/结论）"
+          "zh": "一觉醒来就拿定的（想法/结论）",
+          "zhSpan": "今早醒来时得出的"
         }
       ]
     },
@@ -192,7 +196,8 @@ window.LESSON = {
         {
           "text": "a lot of emotions",
           "phrase": "a lot of emotions",
-          "zh": "百感交集；很多情绪波动"
+          "zh": "百感交集；很多情绪波动",
+          "zhSpan": "很多情绪"
         }
       ]
     },
@@ -216,7 +221,8 @@ window.LESSON = {
         {
           "text": "love me for who I am",
           "phrase": "love sb. for who they are",
-          "zh": "因为某人本来的样子而爱他"
+          "zh": "因为某人本来的样子而爱他",
+          "zhSpan": "因为我本来的样子而爱我"
         }
       ]
     }

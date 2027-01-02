@@ -25,12 +25,14 @@ window.LESSON = {
         {
           "text": "did our job",
           "phrase": "do one's job",
-          "zh": "做好分内之事"
+          "zh": "做好分内之事",
+          "zhSpan": "做了分内之事"
         },
         {
           "text": "defended home court",
           "phrase": "defend home court",
-          "zh": "守住主场"
+          "zh": "守住主场",
+          "zhSpan": "守住了主场"
         }
       ]
     },
@@ -76,12 +78,14 @@ window.LESSON = {
         {
           "text": "put ourselves in jeopardy",
           "phrase": "put oneself in jeopardy",
-          "zh": "把自己置于险境"
+          "zh": "把自己置于险境",
+          "zhSpan": "把自己逼进了险境"
         },
         {
           "text": "go on the road",
           "phrase": "go on the road",
-          "zh": "去客场打比赛；外出奔波"
+          "zh": "去客场打比赛；外出奔波",
+          "zhSpan": "去客场"
         }
       ]
     },
@@ -105,7 +109,8 @@ window.LESSON = {
         {
           "text": "managed to do it",
           "phrase": "manage to do sth.",
-          "zh": "设法做到某事"
+          "zh": "设法做到某事",
+          "zhSpan": "总算做到了"
         }
       ]
     },
@@ -134,7 +139,8 @@ window.LESSON = {
         {
           "text": "see if we can't",
           "phrase": "see if one can't ...",
-          "zh": "看看能不能……（美式口语）"
+          "zh": "看看能不能……（美式口语）",
+          "zhSpan": "看看能不能"
         }
       ]
     },
@@ -175,7 +181,8 @@ window.LESSON = {
         {
           "text": "What's the story?",
           "phrase": "What's the story?",
-          "zh": "怎么回事？什么情况？"
+          "zh": "怎么回事？什么情况？",
+          "zhSpan": "怎么回事？"
         }
       ]
     },
@@ -204,7 +211,8 @@ window.LESSON = {
         {
           "text": "What's there to be happy about?",
           "phrase": "what's there to ... about?",
-          "zh": "有什么好……的？"
+          "zh": "有什么好……的？",
+          "zhSpan": "有什么好开心的？"
         }
       ]
     },
@@ -233,7 +241,8 @@ window.LESSON = {
         {
           "text": "Job's not finished",
           "phrase": "job's not finished",
-          "zh": "事还没办完；还没到松懈的时候"
+          "zh": "事还没办完；还没到松懈的时候",
+          "zhSpan": "事还没办完呢"
         }
       ]
     },
@@ -262,7 +271,8 @@ window.LESSON = {
         {
           "text": "I don't think so",
           "phrase": "I don't think so",
-          "zh": "我看未必；我不这么认为"
+          "zh": "我看未必；我不这么认为",
+          "zhSpan": "我看没有"
         }
       ]
     }

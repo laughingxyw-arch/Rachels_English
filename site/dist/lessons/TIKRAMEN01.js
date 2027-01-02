@@ -20,7 +20,8 @@ window.LESSON = {
         {
           "text": "drove me fucking insane",
           "phrase": "drive sb. insane",
-          "zh": "把某人逼疯"
+          "zh": "把某人逼疯",
+          "zhSpan": "快把我逼疯了"
         }
       ]
     },
@@ -49,12 +50,14 @@ window.LESSON = {
         {
           "text": "right off the bat",
           "phrase": "right off the bat",
-          "zh": "一上来就；开门见山"
+          "zh": "一上来就；开门见山",
+          "zhSpan": "一上来"
         },
         {
           "text": "hit me with",
           "phrase": "hit sb. with sth.",
-          "zh": "突然抛给某人……；劈头来一句……"
+          "zh": "突然抛给某人……；劈头来一句……",
+          "zhSpan": "甩给我一句"
         }
       ]
     },
@@ -78,7 +81,8 @@ window.LESSON = {
         {
           "text": "A-okay",
           "phrase": "A-okay",
-          "zh": "完全没问题；好得很"
+          "zh": "完全没问题；好得很",
+          "zhSpan": "完全没问题"
         }
       ]
     },
@@ -102,7 +106,8 @@ window.LESSON = {
         {
           "text": "See if I fucking care",
           "phrase": "see if I care",
-          "zh": "鬼才在乎；我才不管呢"
+          "zh": "鬼才在乎；我才不管呢",
+          "zhSpan": "鬼才在乎呢"
         }
       ]
     },
@@ -131,7 +136,8 @@ window.LESSON = {
         {
           "text": "dumb as rocks",
           "phrase": "dumb as rocks",
-          "zh": "蠢得像石头一样；笨透了"
+          "zh": "蠢得像石头一样；笨透了",
+          "zhSpan": "蠢得跟石头一样"
         }
       ]
     },
@@ -160,7 +166,8 @@ window.LESSON = {
         {
           "text": "in all seriousness",
           "phrase": "in all seriousness",
-          "zh": "一本正经地；极其认真地"
+          "zh": "一本正经地；极其认真地",
+          "zhSpan": "一本正经地"
         }
       ]
     },

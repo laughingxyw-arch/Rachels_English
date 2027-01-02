@@ -127,5 +127,25 @@ class ExpressionQuizTest {
             "B，吃素随便；C，鬼才在乎呢。",
             sanitizeQuizPromptZh("B（Be），吃素随便；C（See），鬼才在乎呢。")
         )
+
+        // Exact in-sentence Chinese target highlight locks attention onto the tested clause.
+        val zhSpanParts = quizZhHighlightParts(
+            sentenceZh = "哦，不知道呢，大概跟迈克一起过吧，就是我最近在约会的那个男生。",
+            zhSpan = "就是我最近在约会的那个男生",
+            fallbackZh = "正在和某人约会/交往"
+        )
+        assertNotNull(zhSpanParts)
+        assertEquals("哦，不知道呢，大概跟迈克一起过吧，", zhSpanParts!!.before)
+        assertEquals("就是我最近在约会的那个男生", zhSpanParts.target)
+        assertEquals("。", zhSpanParts.after)
+
+        // Falls back cleanly to matching gloss when explicit zhSpan is absent.
+        val fallbackParts = quizZhHighlightParts(
+            sentenceZh = "她们竟然一本正经地问我，辣鸡肉拉面是不是素食。",
+            zhSpan = "",
+            fallbackZh = "一本正经地；极其认真地"
+        )
+        assertNotNull(fallbackParts)
+        assertEquals("一本正经地", fallbackParts!!.target)
     }
 }

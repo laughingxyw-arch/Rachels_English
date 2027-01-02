@@ -20,7 +20,8 @@ window.LESSON = {
         {
           "text": "the standard answer",
           "phrase": "the standard answer",
-          "zh": "标准答案；常规说法"
+          "zh": "标准答案；常规说法",
+          "zhSpan": "标准答案"
         }
       ]
     },
@@ -61,7 +62,8 @@ window.LESSON = {
         {
           "text": "work for you",
           "phrase": "work for sb.",
-          "zh": "对某人行得通；适合某人"
+          "zh": "对某人行得通；适合某人",
+          "zhSpan": "行不通"
         }
       ]
     },
@@ -90,7 +92,8 @@ window.LESSON = {
         {
           "text": "the right fit",
           "phrase": "be the right fit",
-          "zh": "真正契合；最合适的选择"
+          "zh": "真正契合；最合适的选择",
+          "zhSpan": "真正适合自己"
         }
       ]
     },
@@ -119,7 +122,8 @@ window.LESSON = {
         {
           "text": "scale in business",
           "phrase": "scale (a business)",
-          "zh": "把生意做大规模；规模化扩张"
+          "zh": "把生意做大规模；规模化扩张",
+          "zhSpan": "在生意上是怎么做大规模的"
         }
       ]
     },
@@ -165,7 +169,8 @@ window.LESSON = {
         {
           "text": "pay attention to",
           "phrase": "pay attention to sth.",
-          "zh": "密切关注；留心……"
+          "zh": "密切关注；留心……",
+          "zhSpan": "随时留意"
         }
       ]
     },
@@ -245,7 +250,8 @@ window.LESSON = {
         {
           "text": "make it work",
           "phrase": "make it work",
-          "zh": "想办法把事做成；让它运转起来"
+          "zh": "想办法把事做成；让它运转起来",
+          "zhSpan": "想办法把事做成"
         }
       ]
     },
@@ -274,12 +280,14 @@ window.LESSON = {
         {
           "text": "make ends meet",
           "phrase": "make ends meet",
-          "zh": "收支平衡；勉强维持生计"
+          "zh": "收支平衡；勉强维持生计",
+          "zhSpan": "收支平衡"
         },
         {
           "text": "stay productive",
           "phrase": "stay productive",
-          "zh": "保持高效产出"
+          "zh": "保持高效产出",
+          "zhSpan": "保持高效产出"
         }
       ]
     }
