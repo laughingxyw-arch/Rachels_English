@@ -96,6 +96,9 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.61 将学习记录中的抽查记录彻底独立为按日词组清单复盘（口径 A），不折算假分钟：
+- `flattenExpressions` 与每日抽查词组映射按离散 `courses` 与 `quizDaily` 缓存；`StudyDayQuizSection` 使用静态 `FlowRow` 胶囊与有界 `AnimatedVisibility` 展开释义，月历纯抽查日暖琥珀小点复用既有 `MonthHeatmapPage` 单层 `drawWithCache`，无新增阴影、离屏图层或模糊过滤；小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
+
 0.2.60 统一全应用四处返回按钮为 `GlyphButton` 纯矢量箭头并移除抽查顶栏冗余「原声」开关：
 - 所有页面复用既有 `GlyphButton` 缓存矢量路径（`drawWithCache`），减少自定义节点与文字测量，不新增动画、图层或模糊过滤；小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
 

@@ -68,7 +68,12 @@ data class QuizMemoryEntry(
     val stability: Double = 0.0,
     val difficulty: Double = 5.0
 )
-data class QuizDailyStat(val cards: Int = 0, val rounds: Int = 0)
+data class QuizDailyStat(
+    val cards: Int = 0,
+    val rounds: Int = 0,
+    val exprKeys: List<String> = emptyList(),
+    val missedKeys: Set<String> = emptySet()
+)
 
 data class FlatExpression(
     val key: String,
@@ -248,17 +253,32 @@ internal fun parseQuizDaily(raw: String?): Map<String, QuizDailyStat> {
     val out = LinkedHashMap<String, QuizDailyStat>()
     raw.lineSequence().forEach { line ->
         val parts = line.split('|')
-        if (parts.size == 3 && parts[0].isNotBlank()) {
+        if ((parts.size == 3 || parts.size == 5) && parts[0].isNotBlank()) {
             val c = parts[1].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
             val r = parts[2].toIntOrNull()?.coerceAtLeast(0) ?: return@forEach
-            out[parts[0]] = QuizDailyStat(cards = c, rounds = r)
+            val exprKeys = if (parts.size == 5 && parts[3].isNotBlank()) {
+                parts[3].split(',').filter { it.isNotBlank() }.distinct()
+            } else emptyList()
+            val missedKeys = if (parts.size == 5 && parts[4].isNotBlank()) {
+                parts[4].split(',').filter { it.isNotBlank() }.toSet()
+            } else emptySet()
+            out[parts[0]] = QuizDailyStat(cards = c, rounds = r, exprKeys = exprKeys, missedKeys = missedKeys)
         }
     }
     return out
 }
 
 internal fun serializeQuizDaily(daily: Map<String, QuizDailyStat>): String =
-    daily.entries.joinToString("\n") { (k, v) -> "${k.replace('|', '_')}|${v.cards}|${v.rounds}" }
+    daily.entries.joinToString("\n") { (k, v) ->
+        val cleanDay = k.replace('|', '_')
+        if (v.exprKeys.isEmpty() && v.missedKeys.isEmpty()) {
+            "$cleanDay|${v.cards}|${v.rounds}"
+        } else {
+            val keysStr = v.exprKeys.joinToString(",") { it.replace('|', '_').replace(',', '_') }
+            val missedStr = v.missedKeys.joinToString(",") { it.replace('|', '_').replace(',', '_') }
+            "$cleanDay|${v.cards}|${v.rounds}|$keysStr|$missedStr"
+        }
+    }
 
 /**
  * Picks one next zero-pressure card from the learned pool using FSRS DSR priority:

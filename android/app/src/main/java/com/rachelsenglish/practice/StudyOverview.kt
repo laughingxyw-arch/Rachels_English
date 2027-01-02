@@ -144,7 +144,7 @@ data class StudyOverview(
     val pendingTodayAudioMs: Long = 0L
 )
 fun studyOverview(rows: List<StudyDay>,today: LocalDate): StudyOverview {
-    val grouped = rows.filter { it.audioMs > 0 || it.shadowMs > 0 }
+    val grouped = rows.filter { it.course != EXPRESSION_QUIZ_COURSE_ID && (it.audioMs > 0 || it.shadowMs > 0) }
         .groupBy { LocalDate.parse(it.day) }
         .filterKeys { it <= today }
     val qualified = grouped.filterValues { records -> records.sumOf { it.audioMs } >= DAILY_STUDY_THRESHOLD_MS }
