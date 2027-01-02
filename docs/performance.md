@@ -96,6 +96,9 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.60 统一全应用四处返回按钮为 `GlyphButton` 纯矢量箭头并移除抽查顶栏冗余「原声」开关：
+- 所有页面复用既有 `GlyphButton` 缓存矢量路径（`drawWithCache`），减少自定义节点与文字测量，不新增动画、图层或模糊过滤；小米 15 / Android 16 真机 120Hz 帧时间**未验证**。
+
 0.2.59 修复首页更新提醒与胶囊宽幅、移除分类灰线，升级月历为 1:1 圆角方格并加入学习记录进场动效：
 - 学习记录进场动效使用单个 `Animatable(0f -> 1f)`（`600ms FastOutSlowInEasing`，减少动态效果下直接为 `1f`）：7 天柱图生长、圆环扫弧、月历蓝阶涟漪插值与当日双色比例条全部在 `drawBehind` 阶段读取进度，零每帧重组与对象分配；本周时长数字滚涨隔离在独立的 `AnimatedStudyDurationText` 中按分钟离散刷新。
 - 首页 `HomeUpdateChip` 仅在离散 `appUpdateState` 变化时显示，`NoticePill` 与 `LibraryCategoryTabs` 移除冗余宽度约束与 1dp 灰线，无新增模糊过滤或离屏图层。
