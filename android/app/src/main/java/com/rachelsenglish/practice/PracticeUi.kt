@@ -658,8 +658,9 @@ val ReadingSceneActiveKey=SemanticsPropertyKey<Boolean>("ReadingSceneActive")
             }
             val statusLabel=todayLabel.ifEmpty {"学习记录"}
             val statusColor=if(todayMs>0L)Accent else Muted
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("拾句",fontSize=28.sp,fontWeight=FontWeight.Medium,color=Ink,modifier=Modifier.weight(1f))
+                HomeUpdateChip(model)
                 Row(Modifier.heightIn(min=44.dp).clip(RoundedCornerShape(10.dp))
                     .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=records)
                     .semantics(mergeDescendants=true){contentDescription="学习记录"}
@@ -1271,6 +1272,39 @@ private fun formatSpeed(speed: Float): String = when {
         }
     }
 }
+@Composable internal fun HomeUpdateChip(model: PracticeModel) {
+    val state=model.appUpdateState
+    val downloading=state is AppUpdateState.Downloading
+    if(!model.hasAppUpdate&&!downloading)return
+    val palette=LocalPracticePalette.current
+    val label=when(state){
+        is AppUpdateState.Downloading -> "更新中"
+        is AppUpdateState.ReadyToInstall -> "安装新版"
+        else -> "新版本"
+    }
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(palette.selected)
+            .clickable(
+                enabled=!downloading,
+                interactionSource=remember {MutableInteractionSource()},
+                indication=null,
+                role=Role.Button,
+                onClick={
+                    if(state is AppUpdateState.ReadyToInstall)model.installReadyAppUpdate()
+                    else model.downloadAndInstallAppUpdate()
+                }
+            )
+            .padding(horizontal=9.dp,vertical=5.dp)
+            .testTag("home-update-chip"),
+        verticalAlignment=Alignment.CenterVertically,
+        horizontalArrangement=Arrangement.spacedBy(5.dp)
+    ) {
+        Box(Modifier.size(5.dp).clip(RoundedCornerShape(999.dp)).background(palette.accent))
+        Text(label,fontSize=11.sp,lineHeight=14.sp,fontWeight=FontWeight.Medium,color=palette.accent,maxLines=1)
+    }
+}
 @Composable internal fun NoticePill(model: PracticeModel,modifier: Modifier) {
     val banner=model.noticeBanner
     var last by remember {mutableStateOf(NoticeBanner(""))}
@@ -1301,7 +1335,7 @@ private fun formatSpeed(speed: Float): String = when {
     ) {
         FrostedSurface(
             Modifier
-                .widthIn(min=132.dp,max=340.dp)
+                .widthIn(max=340.dp)
                 .clickable(
                     interactionSource=remember {MutableInteractionSource()},
                     indication=null,
@@ -1318,9 +1352,9 @@ private fun formatSpeed(speed: Float): String = when {
             weight=SurfaceWeight.Chip
         ) {
             Row(
-                Modifier.padding(start=12.dp,end=if(shown.actionLabel.isNotEmpty())10.dp else 16.dp,top=9.dp,bottom=9.dp),
+                Modifier.padding(start=12.dp,end=if(shown.actionLabel.isNotEmpty())10.dp else 14.dp,top=8.dp,bottom=8.dp),
                 verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(9.dp)
+                horizontalArrangement=Arrangement.spacedBy(8.dp)
             ) {
                 Canvas(Modifier.size(22.dp)) {
                     drawCircle(badgeColor.copy(alpha=0.14f))

@@ -1,6 +1,8 @@
 package com.rachelsenglish.practice
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -191,6 +194,15 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
     val todayTotal = overview.byDay[today]?.effectiveMs ?: 0L
     val rhythm = remember(totals, today, dailyGoalMinutes) { computeRhythmWindow(totals, today, dailyGoalMinutes) }
     var goalPickerOpen by rememberSaveable { mutableStateOf(false) }
+    val entrance = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(reduced) {
+        if (reduced) {
+            entrance.snapTo(1f)
+        } else if (entrance.value < 1f) {
+            entrance.animateTo(1f, animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing))
+        }
+    }
+    val entranceProgress: () -> Float = { entrance.value }
 
     val browseWindow: (Int) -> Boolean = { delta ->
         val target = (months.settledPage + delta).coerceIn(0, currentWindow)
@@ -233,12 +245,10 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     )
                 }
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        studyDuration(overview.week.effectiveMs),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.ink,
-                        style = TextStyle(fontFeatureSettings = "tnum")
+                    AnimatedStudyDurationText(
+                        targetMs = overview.week.effectiveMs,
+                        progress = entranceProgress,
+                        color = palette.ink
                     )
                     if (lifetimeQuizCards > 0) {
                         Spacer(Modifier.weight(1f))
@@ -371,6 +381,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                 selected = selected,
                 wide = wide,
                 goalPickerOpen = goalPickerOpen,
+                entranceProgress = entranceProgress,
                 onToggleGoalPicker = { goalPickerOpen = !goalPickerOpen },
                 onSelectGoal = { minutes ->
                     onSelectDailyGoal(minutes)
@@ -416,6 +427,7 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     selected = selected,
                     wide = wide,
                     isCurrentPage = page == months.currentPage,
+                    entranceProgress = entranceProgress,
                     onSelectDay = { date -> scope.launch { selectDay(date) } }
                 )
             }
@@ -520,23 +532,36 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
                     }
                 }
 
-                // 3dp dual-tone visual ratio bar (Audio blue + Shadow/Quiz amber) immediately visible
+                // 3dp dual-tone visual ratio bar (Audio blue + Shadow/Quiz amber) smoothly fills left-to-right
                 if (dayRows.isNotEmpty() && dayTotals.effectiveMs > 0L) {
                     val audioRatio = (dayTotals.audioMs.toFloat() / dayTotals.effectiveMs.toFloat()).coerceIn(0f, 1f)
+                    val trackTint = palette.track.copy(alpha = 0.6f)
+                    val amberFill = amber.copy(alpha = 0.78f)
                     Box(
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp, bottom = 6.dp)
                             .height(3.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(amber.copy(alpha = 0.78f))
+                            .background(trackTint)
                             .drawBehind {
-                                val w = size.width * audioRatio
-                                if (w > 0f) {
+                                val raw = entranceProgress().coerceIn(0f, 1f)
+                                val eased = raw * (2f - raw)
+                                val totalW = size.width * eased
+                                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                                if (totalW > 0f) {
+                                    drawRoundRect(
+                                        color = amberFill,
+                                        size = Size(totalW, size.height),
+                                        cornerRadius = radius
+                                    )
+                                }
+                                val audioW = totalW * audioRatio
+                                if (audioW > 0f) {
                                     drawRoundRect(
                                         color = palette.accent,
-                                        size = Size(w, size.height),
-                                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                                        size = Size(audioW, size.height),
+                                        cornerRadius = radius
                                     )
                                 }
                             }
@@ -657,6 +682,33 @@ private fun weekdayShortLabel(dow: DayOfWeek): String = when (dow) {
 }
 
 @Composable
+private fun AnimatedStudyDurationText(
+    targetMs: Long,
+    progress: () -> Float,
+    color: Color
+) {
+    val label by remember(targetMs) {
+        derivedStateOf {
+            val p = progress().coerceIn(0f, 1f)
+            if (p >= 0.995f || targetMs <= 0L) {
+                studyDuration(targetMs)
+            } else {
+                val eased = 1f - (1f - p) * (1f - p)
+                val curMs = (targetMs * eased).toLong()
+                studyDuration(curMs)
+            }
+        }
+    }
+    Text(
+        text = label,
+        fontSize = 28.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        style = TextStyle(fontFeatureSettings = "tnum")
+    )
+}
+
+@Composable
 private fun MonthHeatmapPage(
     grid: MonthCalendarGrid,
     totals: Map<LocalDate, Long>,
@@ -664,13 +716,14 @@ private fun MonthHeatmapPage(
     selected: LocalDate,
     wide: Boolean,
     isCurrentPage: Boolean,
+    entranceProgress: () -> Float,
     onSelectDay: (LocalDate) -> Unit
 ) {
     val palette = LocalPracticePalette.current
     val onAccent = if (palette.dark) Color(0xff102e50) else Color.White
-    val rowHeight = if (wide) 29.dp else 19.dp
-    val cellCorner = if (wide) 8.dp else 6.dp
-    val dayFont = if (wide) 11.sp else 10.sp
+    val rowHeight = if (wide) 32.dp else 34.dp
+    val cellCorner = 9.dp
+    val dayFont = 11.sp
     val heatColors = remember(palette) {
         listOf(
             palette.background,
@@ -704,7 +757,7 @@ private fun MonthHeatmapPage(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (wide) 8.dp else 5.dp, bottom = if (wide) 4.dp else 3.dp)
+                .padding(top = if (wide) 8.dp else 6.dp, bottom = 4.dp)
         ) {
             listOf("一", "二", "三", "四", "五", "六", "日").forEach { label ->
                 Text(
@@ -740,32 +793,46 @@ private fun MonthHeatmapPage(
                 .drawWithCache {
                     val colW = size.width / 7f
                     val rowH = size.height / grid.rows
-                    val gapX = if (wide) 4.dp.toPx() else 3.dp.toPx()
-                    val gapY = if (wide) 4.dp.toPx() else 2.5.dp.toPx()
-                    val tileW = (colW - gapX).coerceAtLeast(4.dp.toPx())
-                    val tileH = (rowH - gapY).coerceAtLeast(4.dp.toPx())
+                    val gap = 4.dp.toPx()
+                    val tileSide = (minOf(colW, rowH) - gap).coerceAtLeast(4.dp.toPx())
+                    val tileSize = Size(tileSide, tileSide)
                     val radius = CornerRadius(cellCorner.toPx(), cellCorner.toPx())
                     val selectedStroke = Stroke(width = 1.5.dp.toPx())
+                    val baseBg = heatColors[0]
+                    val selColor = palette.ink.copy(alpha = 0.85f)
 
                     val tiles = grid.cells.mapIndexedNotNull { idx, cell ->
                         val date = cell.date ?: return@mapIndexedNotNull null
                         if (cell.inFuture) return@mapIndexedNotNull null
                         val col = idx % 7
                         val row = idx / 7
-                        val left = col * colW + (colW - tileW) / 2f
-                        val top = row * rowH + (rowH - tileH) / 2f
+                        val left = col * colW + (colW - tileSide) / 2f
+                        val top = row * rowH + (rowH - tileSide) / 2f
                         val level = studyHeatLevel(totals[date] ?: 0L)
-                        Triple(Offset(left, top), heatColors[level], date == selected)
+                        MonthHeatTile(
+                            offset = Offset(left, top),
+                            color = heatColors[level],
+                            level = level,
+                            isSel = date == selected,
+                            orderFrac = ((date.dayOfMonth - 1) / 30f).coerceIn(0f, 1f)
+                        )
                     }
 
                     onDrawBehind {
-                        val tileSize = Size(tileW, tileH)
-                        tiles.forEach { (offset, color, isSel) ->
-                            drawRoundRect(color = color, topLeft = offset, size = tileSize, cornerRadius = radius)
-                            if (isSel) {
+                        val p = entranceProgress().coerceIn(0f, 1f)
+                        tiles.forEach { tile ->
+                            val fill = if (tile.level == 0 || p >= 0.995f) {
+                                tile.color
+                            } else {
+                                val tp = ((p - tile.orderFrac * 0.30f) / 0.70f).coerceIn(0f, 1f)
+                                val eased = tp * (2f - tp)
+                                lerp(baseBg, tile.color, eased)
+                            }
+                            drawRoundRect(color = fill, topLeft = tile.offset, size = tileSize, cornerRadius = radius)
+                            if (tile.isSel) {
                                 drawRoundRect(
-                                    color = palette.ink.copy(alpha = 0.85f),
-                                    topLeft = offset,
+                                    color = selColor,
+                                    topLeft = tile.offset,
                                     size = tileSize,
                                     cornerRadius = radius,
                                     style = selectedStroke
@@ -848,6 +915,7 @@ private fun RollingRhythmSection(
     selected: LocalDate,
     wide: Boolean,
     goalPickerOpen: Boolean,
+    entranceProgress: () -> Float,
     onToggleGoalPicker: () -> Unit,
     onSelectGoal: (Int) -> Unit,
     onSelectDay: (LocalDate) -> Unit
@@ -1030,7 +1098,7 @@ private fun RollingRhythmSection(
                         val gridYs = rhythm.yTicks.map { tick ->
                             tick to (chartBottom - (tick.toFloat() / rhythm.yMaxMinutes.toFloat()).coerceIn(0f, 1f) * chartSpan)
                         }
-                        val barShapes = rhythm.days.mapIndexedNotNull { idx, day ->
+                        val barSpecs = rhythm.days.mapIndexedNotNull { idx, day ->
                             if (day.effectiveMs <= 0L) null
                             else {
                                 val frac = (day.effectiveMs.toFloat() / maxMs).coerceIn(0f, 1f)
@@ -1057,11 +1125,12 @@ private fun RollingRhythmSection(
                                         )
                                     )
                                 }
-                                path to color
+                                RhythmBarSpec(idx, left, barH, color, path)
                             }
                         }
 
                         onDrawBehind {
+                            val p = entranceProgress().coerceIn(0f, 1f)
                             // Subtle horizontal dotted reference guides (skip exact overlap with goal line)
                             gridYs.forEach { (tick, y) ->
                                 if (tick != rhythm.goalMinutes) {
@@ -1083,9 +1152,25 @@ private fun RollingRhythmSection(
                                 cap = StrokeCap.Round,
                                 pathEffect = goalDash
                             )
-                            // Vertical rounded-top bars
-                            barShapes.forEach { (path, color) ->
-                                drawPath(path = path, color = color)
+                            // Vertical rounded-top bars growing smoothly from baseline
+                            barSpecs.forEach { bar ->
+                                if (p >= 0.995f) {
+                                    drawPath(path = bar.fullPath, color = bar.color)
+                                } else {
+                                    val bp = ((p - bar.idx * 0.045f) / 0.68f).coerceIn(0f, 1f)
+                                    val eased = bp * (2f - bp)
+                                    val curH = bar.barH * eased
+                                    if (curH > 0.5f) {
+                                        val curTop = (chartBottom - curH).coerceAtLeast(chartTop)
+                                        val r = minOf(barWidth / 2f, curH / 2f)
+                                        drawRoundRect(
+                                            color = bar.color,
+                                            topLeft = Offset(bar.left, curTop),
+                                            size = Size(barWidth, chartBottom - curTop),
+                                            cornerRadius = CornerRadius(r, r)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1124,7 +1209,7 @@ private fun RollingRhythmSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                rhythm.days.forEach { day ->
+                rhythm.days.forEachIndexed { idx, day ->
                     val isToday = day.date == today
                     val isSelected = day.date == selected
                     val weekdayText = if (isToday) "今天" else "周${weekdayShortLabel(day.date.dayOfWeek)}"
@@ -1169,10 +1254,12 @@ private fun RollingRhythmSection(
                         }
                         DayCompletionBadge(
                             day = day,
+                            dayIndex = idx,
                             isSelected = isSelected,
                             isToday = isToday,
                             badgeSize = ringSize,
-                            onAccent = onAccent
+                            onAccent = onAccent,
+                            entranceProgress = entranceProgress
                         )
                     }
                 }
@@ -1185,10 +1272,12 @@ private fun RollingRhythmSection(
 @Composable
 private fun DayCompletionBadge(
     day: RhythmDay,
+    dayIndex: Int,
     isSelected: Boolean,
     isToday: Boolean,
     badgeSize: Dp,
-    onAccent: Color
+    onAccent: Color,
+    entranceProgress: () -> Float
 ) {
     val palette = LocalPracticePalette.current
     val ringTrack = palette.track
@@ -1229,10 +1318,17 @@ private fun DayCompletionBadge(
                 } else 0f
 
                 onDrawBehind {
+                    val p = entranceProgress().coerceIn(0f, 1f)
+                    val rp = ((p - dayIndex * 0.045f) / 0.68f).coerceIn(0f, 1f)
+                    val eased = rp * (2f - rp)
                     when {
                         day.goalReached -> {
-                            drawCircle(color = palette.accent, radius = circleRadius, center = center)
-                            checkPath?.let { drawPath(it, color = onAccent, style = checkStroke) }
+                            val r = circleRadius * (0.70f + 0.30f * eased)
+                            drawCircle(color = palette.accent.copy(alpha = 0.25f + 0.75f * eased), radius = r, center = center)
+                            val checkAlpha = ((eased - 0.30f) / 0.70f).coerceIn(0f, 1f)
+                            if (checkAlpha > 0f) {
+                                checkPath?.let { drawPath(it, color = onAccent.copy(alpha = checkAlpha), style = checkStroke) }
+                            }
                         }
                         day.effectiveMs > 0L -> {
                             drawArc(
@@ -1244,15 +1340,18 @@ private fun DayCompletionBadge(
                                 size = arcSize,
                                 style = trackStroke
                             )
-                            drawArc(
-                                color = palette.accent,
-                                startAngle = -90f,
-                                sweepAngle = sweep,
-                                useCenter = false,
-                                topLeft = arcTopLeft,
-                                size = arcSize,
-                                style = progressStroke
-                            )
+                            val curSweep = sweep * eased
+                            if (curSweep > 0.5f) {
+                                drawArc(
+                                    color = palette.accent,
+                                    startAngle = -90f,
+                                    sweepAngle = curSweep,
+                                    useCenter = false,
+                                    topLeft = arcTopLeft,
+                                    size = arcSize,
+                                    style = progressStroke
+                                )
+                            }
                         }
                         else -> {
                             drawCircle(color = emptyFill, radius = circleRadius, center = center)
@@ -1286,6 +1385,22 @@ private fun DayCompletionBadge(
         }
     }
 }
+
+private data class MonthHeatTile(
+    val offset: Offset,
+    val color: Color,
+    val level: Int,
+    val isSel: Boolean,
+    val orderFrac: Float
+)
+
+private data class RhythmBarSpec(
+    val idx: Int,
+    val left: Float,
+    val barH: Float,
+    val color: Color,
+    val fullPath: Path
+)
 
 @Composable
 private fun StudyMiniCover(course: Course, repo: CourseRepository) {

@@ -189,12 +189,6 @@ internal fun LibraryCategoryTabs(
             .fillMaxWidth()
             .height(height)
             .drawBehind {
-                val trackHeight = 1.dp.toPx()
-                drawRect(
-                    color = palette.track,
-                    topLeft = Offset(0f, size.height - trackHeight),
-                    size = Size(size.width, trackHeight)
-                )
                 val tabWidth = size.width / categories.size
                 val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction - pageOffset)
                     .coerceIn(0f, (categories.size - 1).toFloat())
