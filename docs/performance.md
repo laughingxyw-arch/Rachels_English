@@ -96,6 +96,13 @@
 - 学习记录 7 天节律柱状图与当日听音/跟读 3dp 细比例条均为静态纯色绘制，热力图与 32ms 音频帧完全隔离。
 - 小米 15 / Android 16 与平板真机 120Hz 帧时间**未验证**。
 
+0.2.56 基于小米 15 / Android 16 真机 `v0.2.55` 硬件 `FrameMetrics` 实测数据（120Hz 模式下竖向快滑 `P95 6.6–6.7ms / Max 7.0–7.9ms / UI 2.9ms / GPU 1.9–2.2ms` 达标；但左右横滑切页时飙升至 `P95 17.5ms / Max 18.4ms / UI 13.2ms / GPU 7.1ms`），专项根治首页横滑 4 项瓶颈：
+- `libraryTab` 改为 `rememberSaveable { intArrayOf(0) }` 非重组容器，横滑落页不再触发 `PracticeApp` 根树全量重组；移除首页静态顶栏冗余 `verticalScroll`。
+- 首页卡片 `sharedBounds / sharedElement / skipToLookaheadSize` 改为仅对当前激活/转场中的单张课程卡（`activeSharedId`）挂载，并将 `coverBadge` 动画提升至 `Library` 顶层全页复用 1 份，消除横滑切页时的 `SharedTransitionLayout` Lookahead 重测尖峰。
+- `CourseRepository.coverCache` 从 `8MB` 扩至 `16MB` 以完整容纳 26+ 门课解码封面，避免横滑反复淘汰重传 GPU 纹理；首页 5 页 `HorizontalPager` 调整为 `beyondViewportPageCount = 4` 全常驻，避免横滑至「影视」时中途新建 `LazyVerticalGrid`。
+- `PerfOverlay` 改为按硬件 `FrameMetrics.VSYNC_TIMESTAMP` 去重统计 FPS（不超过实际刷新率）并移至顶部居中不遮挡标签。
+- 小米 15 / Android 16 升级 `0.2.56` 后的横滑实测数据**待真机复测验证**。
+
 0.2.55 针对首页左右横滑 120Hz 流畅度专项优化并新增真机硬件帧耗时诊断浮窗：
 - `MainActivity` 在非省电模式下主动请求当前物理分辨率最高刷新率显示模式（`preferredDisplayModeId` / `preferredRefreshRate`），省电模式下恢复系统默认。
 - 首页 `HorizontalPager` 课程卡片的 `sharedBounds` / `sharedElement` / `skipToLookaheadSize` 挂载与 `LibraryCategoryTabs` 语义选中态由 `currentPage` 切至 `settledPage`，避免滑动过 50% 中线时触发十几张卡片中途重组与 `SharedTransitionLayout` Lookahead 重测；将 `beyondViewportPageCount` 调整为 `2` 并用 `remember(bitmap)` 缓存 `asImageBitmap()`。

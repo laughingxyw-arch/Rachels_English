@@ -25,7 +25,8 @@ class CourseRepository(private val context: Context) {
     private val prefs=context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE)
     private val courseLocks=java.util.concurrent.ConcurrentHashMap<String,Mutex>()
     private val syncMutex=Mutex()
-    private val coverCache=object: android.util.LruCache<String,Bitmap>(8*1024*1024) {
+    // 16 MB keeps all 26+ decoded course covers warm in RAM/GPU so horizontal category swipes never evict and re-upload textures.
+    private val coverCache=object: android.util.LruCache<String,Bitmap>(16*1024*1024) {
         override fun sizeOf(key: String,value: Bitmap)=value.byteCount
     }
     fun cachedCover(c: Course): Bitmap?=coverCache.get("${c.id}/${c.version}")

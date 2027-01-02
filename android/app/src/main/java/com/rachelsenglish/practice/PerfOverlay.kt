@@ -58,6 +58,7 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
     private var ringFilled = 0
     private var stampCursor = 0
     private var stampFilled = 0
+    private var lastStampNs = 0L
     private var sampleCount = 0
     private var overrunCount = 0
     private var currentHz = 60f
@@ -68,7 +69,7 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
     }
 
     @Synchronized
-    fun record(totalDurationNs: Long, uiDurationNs: Long, gpuDurationNs: Long, nowNs: Long, refreshHz: Float = currentHz) {
+    fun record(totalDurationNs: Long, uiDurationNs: Long, gpuDurationNs: Long, vsyncTimestampNs: Long, refreshHz: Float = currentHz) {
         if (totalDurationNs <= 0L) return
         updateRefreshRate(refreshHz)
         val idx = ringCursor
@@ -78,9 +79,13 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
         ringCursor = (idx + 1) % windowSize
         if (ringFilled < windowSize) ringFilled++
 
-        stampNs[stampCursor] = nowNs
-        stampCursor = (stampCursor + 1) % stampNs.size
-        if (stampFilled < stampNs.size) stampFilled++
+        // Deduplicate identical hardware VSYNC timestamps so batched callbacks never inflate FPS above refreshHz.
+        if (vsyncTimestampNs > 0L && vsyncTimestampNs != lastStampNs) {
+            lastStampNs = vsyncTimestampNs
+            stampNs[stampCursor] = vsyncTimestampNs
+            stampCursor = (stampCursor + 1) % stampNs.size
+            if (stampFilled < stampNs.size) stampFilled++
+        }
 
         sampleCount++
         val budgetNs = (1_000_000_000.0 / currentHz.toDouble()).toLong()
@@ -94,6 +99,7 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
         ringFilled = 0
         stampCursor = 0
         stampFilled = 0
+        lastStampNs = 0L
         sampleCount = 0
         overrunCount = 0
     }
@@ -102,13 +108,15 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
     fun snapshot(nowNs: Long): FramePerfSnapshot {
         val hz = currentHz
         val budgetMs = 1000f / hz
-        val cutoff = nowNs - 1_000_000_000L
+        val refNow = if (lastStampNs > 0L && kotlin.math.abs(nowNs - lastStampNs) < 3_000_000_000L) maxOf(nowNs, lastStampNs) else nowNs
+        val cutoff = refNow - 1_000_000_000L
         var fps = 0
         for (i in 0 until stampFilled) {
             if (stampNs[i] >= cutoff) fps++
         }
+        val cappedFps = fps.coerceAtMost(hz.roundToInt())
         if (ringFilled == 0) {
-            return FramePerfSnapshot(refreshHz = hz, budgetMs = budgetMs, recentFps = fps)
+            return FramePerfSnapshot(refreshHz = hz, budgetMs = budgetMs, recentFps = cappedFps)
         }
         val n = ringFilled
         val totals = LongArray(n) { totalNs[it] }.apply { sort() }
@@ -118,7 +126,7 @@ internal class FrameMetricsAggregator(private val windowSize: Int = 60) {
         return FramePerfSnapshot(
             refreshHz = hz,
             budgetMs = budgetMs,
-            recentFps = fps,
+            recentFps = cappedFps,
             sampleCount = sampleCount,
             p95TotalMs = totals[p95Idx] / 1_000_000f,
             maxTotalMs = totals[n - 1] / 1_000_000f,
@@ -178,7 +186,8 @@ internal fun PerfDiagnosticsOverlay(
                     metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION).coerceAtLeast(0L) +
                     metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION).coerceAtLeast(0L)
             }
-            aggregator.record(total, ui, gpu, System.nanoTime())
+            val vsyncNs = metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP).takeIf { it > 0L } ?: System.nanoTime()
+            aggregator.record(total, ui, gpu, vsyncNs)
         }
         val displayManager = activity.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         val displayListener = object : DisplayManager.DisplayListener {
