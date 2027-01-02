@@ -42,7 +42,7 @@
  font-size:16px;
  letter-spacing:-.3px;
 }
-.landing-brand img{width:26px;height:26px;border-radius:7px;display:block}
+.landing-brand img{width:28px;height:28px;border-radius:7px;display:block}
 .landing-nav-actions{display:flex;align-items:center;gap:10px}
 .landing-try-pill{
  display:inline-flex;
@@ -429,7 +429,6 @@ html[data-theme="dark"] .mock-hl{background:rgba(245,185,66,.20);color:#f5f8ff}
 .mock-footnote strong{display:block;color:var(--accent);font-weight:500}
 .mock-dock-wrap{
  padding-top:8px;
- background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--bg) 88%,transparent) 42%,var(--bg) 100%);
 }
 .mock-dock{
  max-width:340px;
@@ -540,7 +539,24 @@ html[data-theme="dark"] .mock-dock{
 .mock-quiz-hero{background:var(--surface);border-radius:20px;overflow:hidden}
 .mock-quiz-head{padding:14px 15px 12px}
 .mock-quiz-meta{display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px}
+.mock-today-pill{
+ display:inline-flex;
+ align-items:center;
+ padding:3px 9px;
+ border-radius:999px;
+ background:var(--surface);
+ color:var(--ink);
+ font-weight:550;
+ font-variant-numeric:tabular-nums;
+}
+.mock-icon-arrow{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ color:var(--muted);
+}
 .mock-rescue{color:var(--expr-swatch);font-weight:550}
+.mock-stage{color:var(--accent);font-weight:550}
 .mock-replay{color:var(--accent);font-weight:550}
 .mock-quiz-zh{font-size:15px;line-height:1.42;font-weight:600;color:var(--ink)}
 .mock-quiz-cloze{margin-top:6px;font-size:12px;line-height:1.5;color:color-mix(in srgb,var(--ink) 78%,transparent)}

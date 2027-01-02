@@ -4,8 +4,9 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>拾句 · 有 10 秒就学 10 秒</title>
- <meta name="description" content="真实美语原声跟读、右滑零压力 FSRS 原句抽查，支持手机竖屏与平板横屏双栏。">
- <link rel="icon" href="icon.svg">
+ <meta name="description" content="真实美语原声跟读、单句听满 3 遍智能解锁 FSRS 进阶抽查，支持易混辨析、纯中直觉说英与手机/平板双端。">
+ <link rel="icon" type="image/png" href="app-icon.png">
+ <link rel="apple-touch-icon" href="app-icon.png">
  <script>try{var t=localStorage.getItem('practice.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="landing.css">
@@ -15,7 +16,7 @@
  <div class="landing-nav-wrap">
   <nav class="landing-nav" aria-label="主导航">
    <a class="landing-brand" href="./">
-    <img src="icon.svg" alt="" width="26" height="26">
+    <img src="app-icon.png" alt="" width="28" height="28">
     <span>拾句</span>
    </a>
    <div class="landing-nav-actions">
@@ -61,25 +62,25 @@
         <!-- Left Page: Standalone Full-Screen Right-Swipe Quiz -->
         <div class="canvas-page">
          <div class="mock-topbar">
-          <span>今日已刷 4 词</span>
-          <span><span style="color:var(--accent);font-weight:550">原声</span> &nbsp; 课程 ›</span>
+          <span class="mock-today-pill">今日已刷 4 词 ▾</span>
+          <span class="mock-icon-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></span>
          </div>
          <div class="mock-quiz-wrap">
           <div class="mock-quiz-hero">
            <div class="mock-quiz-head">
             <div class="mock-quiz-meta">
-             <span class="mock-rescue">快忘了 · 辣鸡肉拉面 · 第 6 句</span>
+             <span class="mock-stage">易混辨析 · 辣鸡肉拉面 · 第 6 句</span>
              <span class="mock-replay">再听 ▸</span>
             </div>
-            <div class="mock-quiz-zh">她们竟然一本正经地问我，辣鸡肉拉面是不是素食。</div>
+            <div class="mock-quiz-zh">她们竟然<mark class="mock-cloze-hit">一本正经地</mark>问我，辣鸡肉拉面是不是素食。</div>
             <div class="mock-quiz-cloze">They, <mark class="mock-cloze-hit">in all seriousness</mark>, asked me if the spicy chicken ramen was vegetarian.</div>
            </div>
            <div class="mock-quiz-sep"></div>
            <div>
-            <div class="mock-opt"><span>right off the bat</span></div>
+            <div class="mock-opt"><span>in all fairness</span></div>
             <div class="mock-opt ok"><span>in all seriousness</span><span>✓</span></div>
-            <div class="mock-opt"><span>did our job</span></div>
-            <div class="mock-opt"><span>clog things up</span></div>
+            <div class="mock-opt"><span>in all honesty</span></div>
+            <div class="mock-opt"><span>for all I know</span></div>
            </div>
           </div>
           <div class="mock-gain-pill">
@@ -93,7 +94,7 @@
         <!-- Right Page: Portrait Lesson Reading -->
         <div class="canvas-page listen-page">
          <div class="mock-topbar">
-          <span class="mock-back"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>课程</span>
+          <span class="mock-back" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>
           <strong>辣鸡肉拉面是素食？</strong>
           <span style="font-variant-numeric:tabular-nums">06 / 07</span>
          </div>
@@ -272,8 +273,8 @@
       <text x="128" y="45" fill="var(--muted)" font-size="10">快忘时自动捞回</text>
      </svg>
     </div>
-    <h3>FSRS 原句零压力抽查</h3>
-    <p>只抽学过的原句实词，四选一 → 脱口而出 → 盲听三阶递进。</p>
+    <h3>FSRS 真原声进阶抽查</h3>
+    <p>听满 3 遍或收藏自动入池；四选一 → 易混辨析 → 纯中说英 → 盲听自动升级，随时复盘今日词组。</p>
    </article>
 
    <article class="v-tile">
@@ -327,7 +328,7 @@
   const modes = ['listen', 'quiz', 'tablet'];
   const captions = {
    listen: '竖屏单手跟读 · 自动居中跟随，听不懂时悄悄展开连读',
-   quiz: '首页轻轻右滑 · 原句挖空实词抽查，刷一词算一词',
+   quiz: '首页轻轻右滑 · 从易混辨析到纯中说英自动进阶，点「今日已刷」随时复盘',
    tablet: '横屏自动切换双栏 · 左选课右跟读，手机平板记录同步'
   };
   let idx = 0;

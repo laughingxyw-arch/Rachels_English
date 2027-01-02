@@ -19,12 +19,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,6 +43,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -88,7 +94,9 @@ data class QuizCard(
     val mode: QuizCardMode,
     val options: List<String>,
     val isRetry: Boolean = false,
-    val rescueHint: Boolean = false
+    val rescueHint: Boolean = false,
+    val hardChoice: Boolean = false,
+    val pureZhRecall: Boolean = false
 )
 
 internal data class QuizClozeParts(val before: String, val target: String, val after: String)
@@ -311,6 +319,55 @@ internal fun serializeQuizDaily(daily: Map<String, QuizDailyStat>): String =
  * - Smoothly upgrades retrieval stage with memory stability: CHOICE -> RECALL -> LISTEN (blind audio)
  * - Avoids repeating the most recently served cards.
  */
+internal fun buildQuizCardForExpression(
+    chosen: FlatExpression,
+    pool: List<FlatExpression>,
+    allExpressions: List<FlatExpression>,
+    entry: QuizMemoryEntry?,
+    turnIndex: Int,
+    muted: Boolean = false,
+    nowMs: Long = System.currentTimeMillis(),
+    isRetry: Boolean = false,
+    random: Random = Random.Default
+): QuizCard {
+    val poolOptions = pool.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
+    val allOptions = allExpressions.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
+    val canChoice = allOptions.size >= 4
+    val mode = fsrsTargetMode(entry, canChoice, muted, turnIndex)
+    val hardChoice = mode == QuizCardMode.CHOICE && fsrsHardChoice(entry)
+    val pureZhRecall = mode == QuizCardMode.RECALL && fsrsPureZhRecall(entry)
+
+    val options = if (mode == QuizCardMode.CHOICE) {
+        val targetText = quizOptionText(chosen.expression)
+        val distractors = if (hardChoice) {
+            pickConfusableDistractors(chosen, allExpressions, random)
+        } else {
+            val targetLower = targetText.lowercase()
+            val samePoolDistractors = poolOptions.filter { it.lowercase() != targetLower }.shuffled(random)
+            val extraDistractors = allOptions
+                .filter { it.lowercase() != targetLower && samePoolDistractors.none { d -> d.equals(it, ignoreCase = true) } }
+                .shuffled(random)
+            (samePoolDistractors + extraDistractors).take(3)
+        }
+        (listOf(targetText) + distractors).shuffled(random)
+    } else emptyList()
+
+    val r = fsrsRetrievability(entry, nowMs)
+    val rescueHint = entry != null && entry.seen > 0 && r < 0.90
+
+    return QuizCard(
+        key = chosen.key,
+        course = chosen.course,
+        expression = chosen.expression,
+        mode = mode,
+        options = options,
+        isRetry = isRetry,
+        rescueHint = rescueHint,
+        hardChoice = hardChoice,
+        pureZhRecall = pureZhRecall
+    )
+}
+
 internal fun pickNextQuizCard(
     pool: List<FlatExpression>,
     allExpressions: List<FlatExpression>,
@@ -336,35 +393,16 @@ internal fun pickNextQuizCard(
     // Slight variety among top 2 candidates so consecutive sessions feel fresh.
     val topSlice = scored.take(minOf(2, scored.size))
     val chosen = topSlice[random.nextInt(topSlice.size)]
-    val chosenEntry = memory[chosen.key]
-
-    val poolOptions = pool.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
-    val allOptions = allExpressions.map { quizOptionText(it.expression) }.distinctBy { it.lowercase() }
-    val canChoice = allOptions.size >= 4
-    val mode = fsrsTargetMode(chosenEntry, canChoice, muted, turnIndex)
-
-    val options = if (mode == QuizCardMode.CHOICE) {
-        val targetText = quizOptionText(chosen.expression)
-        val targetLower = targetText.lowercase()
-        val samePoolDistractors = poolOptions.filter { it.lowercase() != targetLower }.shuffled(random)
-        val extraDistractors = allOptions
-            .filter { it.lowercase() != targetLower && samePoolDistractors.none { d -> d.equals(it, ignoreCase = true) } }
-            .shuffled(random)
-        val distractors = (samePoolDistractors + extraDistractors).take(3)
-        (listOf(targetText) + distractors).shuffled(random)
-    } else emptyList()
-
-    val r = fsrsRetrievability(chosenEntry, nowMs)
-    val rescueHint = chosenEntry != null && chosenEntry.seen > 0 && r < 0.90
-
-    return QuizCard(
-        key = chosen.key,
-        course = chosen.course,
-        expression = chosen.expression,
-        mode = mode,
-        options = options,
+    return buildQuizCardForExpression(
+        chosen = chosen,
+        pool = pool,
+        allExpressions = allExpressions,
+        entry = memory[chosen.key],
+        turnIndex = turnIndex,
+        muted = muted,
+        nowMs = nowMs,
         isRetry = false,
-        rescueHint = rescueHint
+        random = random
     )
 }
 
@@ -592,6 +630,7 @@ internal fun ExpressionQuizPane(
     var batchCleared by remember { mutableIntStateOf(0) }
     var batchStruggled by remember { mutableStateOf<Map<String, QuizCard>>(emptyMap()) }
     var showMilestone by remember { mutableStateOf(false) }
+    var showTodaySheet by remember { mutableStateOf(false) }
     var milestoneTitle by remember { mutableStateOf("") }
     var milestoneKey by remember { mutableIntStateOf(0) }
     var wordSparkleKey by remember { mutableIntStateOf(0) }
@@ -768,15 +807,61 @@ internal fun ExpressionQuizPane(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val todayCount = model.todayQuizCards
-                Text(
-                    text = if (todayCount > 0) "今日已刷 $todayCount 词" else "随手刷一词",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                    color = if (todayCount > 0) palette.ink else palette.muted,
-                    modifier = Modifier.testTag("quiz-today-count")
-                )
+                val todayStat = model.quizDayStatOn(today)
+                val todayCount = todayStat.cards
+                val todayHasDetails = todayCount > 0 || todayStat.exprKeys.isNotEmpty()
+                if (todayHasDetails) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.surface)
+                            .clickable(
+                                enabled = isActivePage,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    model.trackFeature("quiz_today_drawer_open")
+                                    showTodaySheet = true
+                                }
+                            )
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .testTag("quiz-today-count"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = if (todayCount > 0) "今日已刷 $todayCount 词" else "今日 ${todayStat.exprKeys.size} 词",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            color = palette.ink
+                        )
+                        val chevronColor = palette.muted
+                        Box(
+                            Modifier
+                                .size(9.dp)
+                                .drawWithCache {
+                                    val stroke = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    val path = Path().apply {
+                                        moveTo(size.width * 0.15f, size.height * 0.34f)
+                                        lineTo(size.width * 0.5f, size.height * 0.70f)
+                                        lineTo(size.width * 0.85f, size.height * 0.34f)
+                                    }
+                                    onDrawBehind { drawPath(path, chevronColor, style = stroke) }
+                                }
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "随手刷一词",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        color = palette.muted,
+                        modifier = Modifier.testTag("quiz-today-count")
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 if (onClose != null) {
                     GlyphButton(
@@ -1119,13 +1204,20 @@ internal fun ExpressionQuizPane(
                                                 val prefix = when {
                                                     activeCard.isRetry -> "再巩固 · "
                                                     activeCard.mode == QuizCardMode.LISTEN -> "盲听直觉 · "
+                                                    activeCard.pureZhRecall -> "纯中直觉 · "
+                                                    activeCard.hardChoice -> "易混辨析 · "
                                                     activeCard.rescueHint -> "快忘了 · 帮你捞回来 · "
                                                     else -> ""
+                                                }
+                                                val eyebrowColor = when {
+                                                    activeCard.isRetry || activeCard.rescueHint -> amber
+                                                    activeCard.pureZhRecall || activeCard.hardChoice -> palette.accent
+                                                    else -> palette.muted
                                                 }
                                                 Text(
                                                     text = prefix + "${quizShortCourseTitle(activeCard.course.title)} · 第 ${activeCard.expression.group + 1} 句",
                                                     fontSize = 11.sp,
-                                                    color = if (activeCard.isRetry || activeCard.rescueHint) amber else palette.muted,
+                                                    color = eyebrowColor,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
@@ -1277,24 +1369,37 @@ internal fun ExpressionQuizPane(
                                                     )
                                                 }
                                             } else {
+                                                val hideEnglishSkeleton = activeCard.mode == QuizCardMode.RECALL && activeCard.pureZhRecall && !revealedRecall
+                                                val zhFontSize = if (hideEnglishSkeleton || clozeText == null) 22.sp else 20.sp
+                                                val zhLineHeight = if (hideEnglishSkeleton || clozeText == null) 32.sp else 29.sp
                                                 if (promptZhAnnotated != null) {
                                                     Text(
                                                         text = promptZhAnnotated,
-                                                        fontSize = if (clozeText != null) 20.sp else 23.sp,
-                                                        lineHeight = if (clozeText != null) 29.sp else 32.sp,
+                                                        fontSize = zhFontSize,
+                                                        lineHeight = zhLineHeight,
                                                         fontWeight = FontWeight.Medium
                                                     )
                                                 } else {
                                                     Text(
                                                         text = promptZh,
-                                                        fontSize = if (clozeText != null) 20.sp else 23.sp,
-                                                        lineHeight = if (clozeText != null) 29.sp else 32.sp,
+                                                        fontSize = zhFontSize,
+                                                        lineHeight = zhLineHeight,
                                                         fontWeight = FontWeight.Medium,
                                                         color = palette.ink
                                                     )
                                                 }
 
-                                                if (clozeText != null) {
+                                                if (hideEnglishSkeleton) {
+                                                    Text(
+                                                        text = "不看英文提示，直接用英文说出高亮部分",
+                                                        fontSize = 12.sp,
+                                                        lineHeight = 18.sp,
+                                                        color = palette.muted,
+                                                        modifier = Modifier
+                                                            .padding(top = 12.dp)
+                                                            .testTag("quiz-pure-zh-cue")
+                                                    )
+                                                } else if (clozeText != null) {
                                                     Text(
                                                         text = clozeText,
                                                         fontSize = if (activeCard.mode == QuizCardMode.RECALL) (if (revealedRecall) 18.sp else 16.sp) else 15.sp,
@@ -1607,6 +1712,311 @@ internal fun ExpressionQuizPane(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = emerald
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showTodaySheet) {
+        val todayStat = model.quizDayStatOn(today)
+        val exprMap = remember(allFlat) { allFlat.associateBy { it.key } }
+        TodayQuizSheet(
+            stat = todayStat,
+            exprMap = exprMap,
+            memory = model.quizMemory,
+            emerald = emerald,
+            emeraldBg = emeraldBg,
+            amber = amber,
+            onPlayAudio = { flat -> model.playQuizSentence(flat.course, flat.expression.group) },
+            onOpenCourseSentence = onOpenCourseSentence?.let { opener ->
+                { flat ->
+                    model.stopQuizAudio()
+                    showTodaySheet = false
+                    opener(flat.course, flat.expression.group)
+                }
+            },
+            onDrillMissed = { missedList ->
+                model.stopQuizAudio()
+                showTodaySheet = false
+                if (missedList.isNotEmpty()) {
+                    model.trackFeature("quiz_today_drill_missed")
+                    showMilestone = false
+                    val baseTurn = cardTurn + 1
+                    cardTurn = baseTurn
+                    lastGainBanner = ""
+                    val cards = missedList.mapIndexed { idx, flat ->
+                        buildQuizCardForExpression(
+                            chosen = flat,
+                            pool = activePool.ifEmpty { allFlat },
+                            allExpressions = allFlat,
+                            entry = model.quizMemory[flat.key],
+                            turnIndex = baseTurn + idx,
+                            muted = model.quizMuted,
+                            isRetry = true
+                        )
+                    }
+                    currentCard = cards.first()
+                    val queued = cards.drop(1).mapIndexed { i, c -> (baseTurn + i + 1) to c }
+                    val existing = retryQueue.filter { q -> cards.none { it.key == q.second.key } }
+                    retryQueue = queued + existing
+                }
+            },
+            onDismiss = {
+                model.stopQuizAudio()
+                showTodaySheet = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TodayQuizSheet(
+    stat: QuizDailyStat,
+    exprMap: Map<String, FlatExpression>,
+    memory: Map<String, QuizMemoryEntry>,
+    emerald: Color,
+    emeraldBg: Color,
+    amber: Color,
+    onPlayAudio: (FlatExpression) -> Unit,
+    onOpenCourseSentence: ((FlatExpression) -> Unit)?,
+    onDrillMissed: (List<FlatExpression>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalPracticePalette.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close: () -> Unit = {
+        scope.launch {
+            sheetState.hide()
+            onDismiss()
+        }
+        Unit
+    }
+    val resolved = remember(stat.exprKeys, stat.missedKeys, exprMap) {
+        stat.exprKeys.mapNotNull { key ->
+            val flat = exprMap[key] ?: return@mapNotNull null
+            flat to (key in stat.missedKeys)
+        }.sortedByDescending { it.second }
+    }
+    val missedList = remember(resolved) { resolved.filter { it.second }.map { it.first } }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("quiz-today-sheet"),
+        sheetMaxWidth = 560.dp,
+        containerColor = Color.Transparent,
+        scrimColor = if (palette.dark) Color.Black.copy(alpha = 0.44f) else Color(0xff172539).copy(alpha = 0.16f),
+        dragHandle = null,
+        sheetState = sheetState
+    ) {
+        FrostedSurface(Modifier.fillMaxWidth(), radius = 28.dp, weight = SurfaceWeight.Panel) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .padding(top = 12.dp, bottom = 24.dp)
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 12.dp)
+                        .size(28.dp, 3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(palette.muted.copy(alpha = 0.3f))
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "今日已学词组",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.ink
+                        )
+                        val subtitle = buildString {
+                            if (resolved.isNotEmpty()) {
+                                append("共 ${resolved.size} 个词组")
+                                if (stat.cards > resolved.size) append(" · 刷过 ${stat.cards} 次")
+                            } else {
+                                append("今日已刷 ${stat.cards} 次")
+                            }
+                            if (missedList.isNotEmpty()) append(" · ${missedList.size} 个曾卡壳")
+                        }
+                        Text(
+                            text = subtitle,
+                            fontSize = 12.sp,
+                            color = palette.muted,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    GlyphButton("关闭今日词组", "close", close, edge = Alignment.CenterEnd)
+                }
+
+                if (missedList.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.selected)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onDrillMissed(missedList) }
+                            )
+                            .testTag("quiz-today-drill-missed"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "重刷今日卡壳的 ${missedList.size} 个词组 ›",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.accent
+                        )
+                    }
+                }
+
+                if (resolved.isEmpty()) {
+                    Text(
+                        text = "接下来新刷的词组会自动收录在这里，方便随时回听原声和复盘。",
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                        color = palette.muted,
+                        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)
+                    )
+                } else {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
+                            .heightIn(max = 400.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        resolved.forEach { (flat, hadMiss) ->
+                            val phraseLabel = flat.expression.phrase.ifBlank { flat.expression.text }
+                            val gloss = shortExpressionGloss(flat.expression.zh).ifBlank { flat.expression.zh }
+                            val fam = fsrsFamiliarity(memory[flat.key])
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(palette.background)
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(6.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(if (hadMiss) amber else emerald)
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = phraseLabel,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (fam != FsrsFamiliarity.UNSEEN) {
+                                            Text(
+                                                text = fam.label,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = when (fam) {
+                                                    FsrsFamiliarity.INTUITIVE -> emerald
+                                                    FsrsFamiliarity.LEARNING -> palette.accent
+                                                    else -> palette.muted
+                                                },
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(
+                                                        when (fam) {
+                                                            FsrsFamiliarity.INTUITIVE -> emeraldBg
+                                                            FsrsFamiliarity.LEARNING -> palette.selected
+                                                            else -> palette.surface
+                                                        }
+                                                    )
+                                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                    if (gloss.isNotBlank()) {
+                                        Text(
+                                            text = gloss,
+                                            fontSize = 12.sp,
+                                            lineHeight = 17.sp,
+                                            color = palette.muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(top = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = "${quizShortCourseTitle(flat.course.title)} · 第 ${flat.expression.group + 1} 句",
+                                        fontSize = 11.sp,
+                                        color = palette.muted.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                                val accentColor = palette.accent
+                                Box(
+                                    Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(palette.selected)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = { onPlayAudio(flat) }
+                                        )
+                                        .semantics { contentDescription = "听原声" }
+                                        .drawWithCache {
+                                            val p = Path().apply {
+                                                moveTo(size.width * 0.40f, size.height * 0.30f)
+                                                lineTo(size.width * 0.72f, size.height * 0.50f)
+                                                lineTo(size.width * 0.40f, size.height * 0.70f)
+                                                close()
+                                            }
+                                            onDrawBehind { drawPath(p, accentColor) }
+                                        }
+                                )
+                                if (onOpenCourseSentence != null) {
+                                    Text(
+                                        text = "原课 ›",
+                                        fontSize = 12.sp,
+                                        color = palette.muted,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                                role = Role.Button,
+                                                onClick = { onOpenCourseSentence(flat) }
+                                            )
+                                            .padding(horizontal = 4.dp, vertical = 6.dp)
                                     )
                                 }
                             }
