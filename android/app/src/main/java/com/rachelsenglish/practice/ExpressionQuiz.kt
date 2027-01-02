@@ -734,42 +734,15 @@ internal fun ExpressionQuizPane(
                     modifier = Modifier.testTag("quiz-today-count")
                 )
                 Spacer(Modifier.weight(1f))
-                Text(
-                    text = if (model.quizMuted) "静音" else "原声",
-                    fontSize = 13.sp,
-                    color = if (model.quizMuted) palette.muted else palette.accent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = {
-                                model.toggleQuizMuted()
-                                if (model.quizMuted) model.stopQuizAudio()
-                            }
-                        )
-                        .testTag("quiz-mute-toggle")
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                )
                 if (onClose != null) {
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onClose
-                            )
-                            .testTag("quiz-close")
-                            .padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text("课程", fontSize = 13.sp, color = palette.muted)
-                        Text("›", fontSize = 15.sp, color = palette.muted.copy(alpha = 0.7f))
-                    }
+                    GlyphButton(
+                        label = "返回首页",
+                        glyph = "forward",
+                        click = onClose,
+                        interactive = isActivePage,
+                        edge = Alignment.CenterEnd,
+                        modifier = Modifier.testTag("quiz-close")
+                    )
                 }
             }
 

@@ -336,35 +336,13 @@ internal fun shortExpressionGloss(zh: String): String =
         item(key = "expr-header") {
             Column(Modifier.padding(bottom = 8.dp)) {
                 if (showBack) {
-                    val backColor = palette.ink
-                    Row(
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Button,
-                                onClick = back
-                            )
-                            .testTag("expression-book-back")
-                            .semantics { contentDescription = "返回课程" },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier
-                                .size(12.dp, 21.dp)
-                                .drawWithCache {
-                                    val stroke = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                                    val path = Path().apply {
-                                        moveTo(size.width * .72f, size.height * .25f)
-                                        lineTo(size.width * .12f, size.height * .5f)
-                                        lineTo(size.width * .72f, size.height * .75f)
-                                    }
-                                    onDrawBehind { drawPath(path, backColor, style = stroke) }
-                                }
-                        )
-                        Text("课程", fontSize = 13.sp, color = palette.muted, modifier = Modifier.padding(start = 6.dp))
-                    }
+                    GlyphButton(
+                        label = "返回课程",
+                        glyph = "back",
+                        click = back,
+                        edge = Alignment.CenterStart,
+                        modifier = Modifier.testTag("expression-book-back")
+                    )
                 }
                 Row(
                     Modifier

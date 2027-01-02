@@ -845,17 +845,7 @@ private fun formatSpeed(speed: Float): String = when {
             item(key="header") {
                 Column(Modifier.padding(bottom=10.dp)) {
                     if(showBack) {
-                        val backColor=Ink
-                        Row(Modifier.heightIn(min=48.dp)
-                            .clickable(interactionSource=remember {MutableInteractionSource()},indication=null,role=Role.Button,onClick=model::leaveReading)
-                            .semantics {contentDescription="返回课程"},verticalAlignment=Alignment.CenterVertically) {
-                            Box(Modifier.size(12.dp,21.dp).drawWithCache {
-                                val stroke=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
-                                val path=Path().apply {moveTo(size.width*.72f,size.height*.25f);lineTo(size.width*.12f,size.height*.5f);lineTo(size.width*.72f,size.height*.75f)}
-                                onDrawBehind {drawPath(path,backColor,style=stroke)}
-                            })
-                            Text("课程",fontSize=13.sp,color=Muted,modifier=Modifier.padding(start=6.dp))
-                        }
+                        GlyphButton("返回课程","back",model::leaveReading,edge=Alignment.CenterStart)
                     }
                     Row(Modifier.padding(top=if(showBack)2.dp else 8.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                         if(isPhrasebook) {
@@ -1411,7 +1401,7 @@ private fun formatSpeed(speed: Float): String = when {
         }
     }
 }
-@Composable internal fun GlyphButton(label: String,glyph: String,click: ()->Unit,enabled: Boolean=true,longClick: (() -> Unit)?=null,longLabel: String="",interactive: Boolean=true,edge: Alignment=Alignment.Center) {
+@Composable internal fun GlyphButton(label: String,glyph: String,click: ()->Unit,enabled: Boolean=true,longClick: (() -> Unit)?=null,longLabel: String="",interactive: Boolean=true,edge: Alignment=Alignment.Center,modifier: Modifier=Modifier) {
     val interaction=remember {MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
     val ink=Ink;val muted=Muted;val accent=Accent
     val highlight=if(LocalPracticePalette.current.dark)Color.White.copy(alpha=.07f) else Color.White.copy(alpha=.75f)
@@ -1428,6 +1418,7 @@ private fun formatSpeed(speed: Float): String = when {
                 "previous"->listOf(makePath(19f,5f,9f,12f,19f,19f,19f,5f) to false)
                 "next"->listOf(makePath(5f,5f,15f,12f,5f,19f,5f,5f) to false)
                 "back"->if(edge==Alignment.CenterStart)listOf(makePath(9f,6f,3f,12f,9f,18f) to false) else listOf(makePath(14f,6f,8f,12f,14f,18f) to false)
+                "forward"->if(edge==Alignment.CenterEnd)listOf(makePath(15f,6f,21f,12f,15f,18f) to false) else listOf(makePath(10f,6f,16f,12f,10f,18f) to false)
                 "all"->listOf(makePath(16f,14f,21f,17f,16f,20f,close=true) to true)
                 "refresh"->listOf(makePath(16f,3f,20f,7f,15f,8f) to false)
                 "external"->listOf(makePath(9f,5f,5f,5f,5f,19f,19f,19f,19f,15f) to false,makePath(14f,5f,19f,5f,19f,10f) to false)
@@ -1445,7 +1436,7 @@ private fun formatSpeed(speed: Float): String = when {
                     "history"->{drawRoundRect(color,Offset(4*s,4*s),androidx.compose.ui.geometry.Size(16*s,16*s),androidx.compose.ui.geometry.CornerRadius(3*s),style=stroke);listOf(8f,12f,16f).forEach {x->listOf(8f,12f,16f).forEach {y->drawCircle(color,1f*s,Offset(x*s,y*s))}}}
                     "refresh"->drawArc(color,35f,280f,false,Offset(4*s,4*s),androidx.compose.ui.geometry.Size(16*s,16*s),style=stroke)
                     "external"->line(19f,5f,11f,13f)
-                    "play","back"->Unit
+                    "play","back","forward"->Unit
                     else->listOf(5f,12f,19f).forEach {drawCircle(color,1.4f*s,Offset(it*s,12f*s))}
                 }
             }
@@ -1455,15 +1446,15 @@ private fun formatSpeed(speed: Float): String = when {
     // Retained fade-out content must not intercept the destination's touches.
     // Keep drawing identical; remove input nodes instead of merely hiding them.
     if(!interactive){
-        Box(Modifier.size(48.dp).clearAndSetSemantics {}.drawBehind {
+        Box(modifier.size(48.dp).clearAndSetSemantics {}.drawBehind {
             if(glyph=="play"||glyph=="pause")drawCircle(Brush.verticalGradient(listOf(highlight,accent.copy(alpha=.025f))),radius=20.dp.toPx())
         },contentAlignment=edge){content()}
     }else if(longClick==null&&edge==Alignment.Center){
-        IconButton(onClick=click,enabled=enabled,interactionSource=interaction,modifier=Modifier.size(48.dp).drawBehind {
+        IconButton(onClick=click,enabled=enabled,interactionSource=interaction,modifier=modifier.size(48.dp).drawBehind {
             if(glyph=="play"||glyph=="pause")drawCircle(Brush.verticalGradient(listOf(highlight,accent.copy(alpha=if(pressed).10f else .025f))),radius=20.dp.toPx()*scale.value)
         }.semantics {contentDescription=label}) {content()}
     }else if(longClick==null){
-        Box(Modifier.size(48.dp).clickable(interactionSource=interaction,indication=null,enabled=enabled,role=Role.Button,onClick=click)
+        Box(modifier.size(48.dp).clickable(interactionSource=interaction,indication=null,enabled=enabled,role=Role.Button,onClick=click)
             .semantics {contentDescription=label},contentAlignment=edge){content()}
     }else{
         val haptic=LocalHapticFeedback.current
@@ -1471,7 +1462,7 @@ private fun formatSpeed(speed: Float): String = when {
         val longConfiguration=remember(configuration){object: androidx.compose.ui.platform.ViewConfiguration by configuration {override val longPressTimeoutMillis=450L}}
         val longAction={haptic.performHapticFeedback(HapticFeedbackType.LongPress);longClick()}
         CompositionLocalProvider(androidx.compose.ui.platform.LocalViewConfiguration provides longConfiguration){
-            Box(Modifier.size(48.dp).combinedClickable(interactionSource=interaction,indication=null,role=Role.Button,
+            Box(modifier.size(48.dp).combinedClickable(interactionSource=interaction,indication=null,role=Role.Button,
                 onClick={if(enabled)click()},onLongClickLabel=longLabel,onLongClick=longAction,hapticFeedbackEnabled=false)
                 .semantics {contentDescription=label;customActions=listOf(CustomAccessibilityAction(longLabel){longAction();true})},contentAlignment=edge){content()}
         }

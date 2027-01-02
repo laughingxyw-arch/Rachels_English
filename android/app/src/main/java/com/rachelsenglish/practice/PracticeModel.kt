@@ -260,12 +260,13 @@ class PracticeModel(application: Application): AndroidViewModel(application) {
     var currentDay by mutableStateOf(java.time.LocalDate.now());private set
     var quizMemory by mutableStateOf(parseQuizMemory(prefs.getString("quiz-memory-v1",null)));private set
     var quizDaily by mutableStateOf(parseQuizDaily(prefs.getString("quiz-daily-v1",null)));private set
-    var quizMuted by mutableStateOf(prefs.getBoolean("quiz-muted",false));private set
+    // Quiz audio follows system media volume directly; keep unmuted so removing the top-bar toggle never strands users in silence.
+    val quizMuted: Boolean = false
     val todayQuizCards: Int get()=quizDaily[currentDay.toString()]?.cards?:0
     val lifetimeQuizCards: Int get()=quizDaily.values.sumOf {it.cards}
     val lifetimeQuizRounds: Int get()=quizDaily.values.sumOf {it.rounds}
     fun quizCardsOn(day: java.time.LocalDate): Int = quizDaily[day.toString()]?.cards?:0
-    fun toggleQuizMuted(){quizMuted=!quizMuted;prefs.edit().putBoolean("quiz-muted",quizMuted).apply()}
+    fun toggleQuizMuted(){}
     fun recordQuizAnswer(exprKey: String,missed: Boolean,responseMs: Long=3_500L,usedHint: Boolean=false){
         refreshCurrentDay()
         val now=System.currentTimeMillis()
