@@ -78,13 +78,11 @@ class StudyOverviewInstrumentedTest {
   val window=rule.onNodeWithTag("study-window").fetchSemanticsNode().boundsInRoot
   val days=rule.onNodeWithTag("study-days").fetchSemanticsNode().boundsInRoot
   assertTrue("Wide layout must place day details to the right of calendar",days.left>=window.right-2f)
-  val firstDate=java.time.YearMonth.from(today).minusMonths(2).atDay(1)
-  val monday=firstDate.minusDays((firstDate.dayOfWeek.value-1).toLong())
-  val columns=(java.time.temporal.ChronoUnit.DAYS.between(monday,today)/7+1).toInt()
   val heat=rule.onNodeWithTag("study-heatmap").fetchSemanticsNode().boundsInRoot
-  val cellW=heat.width/columns
-  val cellH=heat.height/7f
-  assertEquals("Heatmap cells must remain compact squares on wide screens",cellW,cellH,2.5f)
+  assertTrue("Monthly heatmap must span full calendar card width",heat.width>=window.width-4f)
+  val nov=computeMonthCalendar(java.time.YearMonth.from(today),today,emptyMap())
+  val cellH=heat.height/nov.rows.toFloat()
+  assertTrue("Monthly calendar rows must stay spacious on wide screens, got $cellH",cellH>=20f)
  }
  @Test fun tabletLandscapeShowsSidebarAndDetailSplitWithRightAnchoredPlayer(){
   val model=(rule.activity.application as PracticeApplication).model
